@@ -137,6 +137,20 @@ function stripHtmlTags(html: string): string {
 	return unescapeXml(stripFootnoteRefs(html).replace(/<[^>]+>/g, '')).trim();
 }
 
+const ESCAPABLE_PREFIX_CHARS = new Set(['@', '~', '>', '#', '*', '/', '_', '[']);
+
+function tryUnescapeSyntaxLine(origLine: string, stripped: string): string | null {
+	if (
+		stripped.startsWith('\\') &&
+		stripped.length > 1 &&
+		ESCAPABLE_PREFIX_CHARS.has(stripped.charAt(1))
+	) {
+		const backslashIdx = origLine.indexOf('\\');
+		return origLine.slice(0, backslashIdx) + origLine.slice(backslashIdx + 1);
+	}
+	return null;
+}
+
 function findClosingDelimiter(str: string, openIdx: number, marker: '*' | '/' | '_'): number {
 	for (let j = openIdx + 1; j < str.length; j++) {
 		if (str[j] === marker) {
@@ -743,6 +757,19 @@ export function parseTxtToChapters(
 				continue;
 			}
 
+			const unescapedBlockLine = tryUnescapeSyntaxLine(origLine, stripped);
+			if (unescapedBlockLine !== null) {
+				const activeChapter = ensureChapterOpen();
+				const formatted = applyInlineFormatting(
+					unescapedBlockLine.trim(),
+					customDefinitions,
+					footnoteContext
+				);
+				activeChapter.html += `  <p>${formatted}</p>\n`;
+				lineIdx++;
+				continue;
+			}
+
 			// In letter or poem, allow @@! or @! heading styles with no-toc
 			const blockHeadingMatch = stripped.match(/^(@{1,2})!(t|p)?\s+(.+)$/);
 			if (blockHeadingMatch) {
@@ -960,22 +987,11 @@ export function parseTxtToChapters(
 			continue;
 		}
 
-		let isEscaped = false;
-		let lineToProcess = origLine;
-		if (
-			stripped.startsWith('\\') &&
-			stripped.length > 1 &&
-			['@', '~', '>', '#', '*', '/', '_', '['].includes(stripped.charAt(1))
-		) {
-			isEscaped = true;
-			const backslashIdx = origLine.indexOf('\\');
-			lineToProcess = origLine.slice(0, backslashIdx) + origLine.slice(backslashIdx + 1);
-		}
-
-		if (isEscaped) {
+		const unescapedLine = tryUnescapeSyntaxLine(origLine, stripped);
+		if (unescapedLine !== null) {
 			const activeChapter = ensureChapterOpen();
 			const formatted = applyInlineFormatting(
-				lineToProcess.trim(),
+				unescapedLine.trim(),
 				customDefinitions,
 				footnoteContext
 			);

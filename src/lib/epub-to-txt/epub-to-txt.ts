@@ -124,6 +124,7 @@ const NAMED_ENTITIES: Record<string, string> = {
 	'&yuml;': 'ÿ',
 	'&ccedil;': 'ç',
 	'&ntilde;': 'ñ',
+	'&scaron;': 'š',
 	'&eth;': 'ð',
 	'&thorn;': 'þ',
 	'&szlig;': 'ß'
@@ -815,7 +816,7 @@ function extractHeadingPlainTitle(el: DomElementNode): string {
 	const walk = (nodes: DomNode[]) => {
 		for (const n of nodes) {
 			if (n.type === 'text') {
-				out += n.text;
+				out += decodeHtmlEntities(n.text);
 			} else if (n.tag === 'br') {
 				out += ' ';
 			} else if (!isNoterefNode(n)) {
@@ -1000,6 +1001,16 @@ function convertBlockquoteDom(el: DomElementNode, ctx?: InlineRenderContext): st
 
 function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 	const stanzas: string[] = [];
+	const shouldEscapeProse = Boolean(ctx?.docPath);
+
+	const pushEscapedLines = (rawText: string, outLines: string[]) => {
+		for (const line of rawText.split('\n')) {
+			const t = line.trim();
+			if (t) {
+				outLines.push(shouldEscapeProse ? escapeProseTxtSyntaxLines(t) : t);
+			}
+		}
+	};
 
 	const collectPoemLines = (nodes: DomNode[], outLines: string[]) => {
 		let inlineBuf: DomNode[] = [];
@@ -1008,10 +1019,7 @@ function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 			const text = normalizeInlineLines(renderInlineDomNodes(inlineBuf, DEFAULT_INLINE_STYLE, ctx));
 			inlineBuf = [];
 			if (text) {
-				for (const line of text.split('\n')) {
-					const t = line.trim();
-					if (t) outLines.push(t);
-				}
+				pushEscapedLines(text, outLines);
 			}
 		};
 
@@ -1027,10 +1035,7 @@ function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 				flushInline();
 				const text = renderInlineFromElement(child, false, ctx);
 				if (text) {
-					for (const line of text.split('\n')) {
-						const t = line.trim();
-						if (t) outLines.push(t);
-					}
+					pushEscapedLines(text, outLines);
 				}
 				continue;
 			}
@@ -1093,13 +1098,17 @@ function joinSegments(segments: OutputSegment[]): string {
 
 function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 	const items: OutputSegment[] = [];
+	const shouldEscapeProse = Boolean(ctx?.docPath);
 
 	const collectLetterNodes = (nodes: DomNode[]) => {
 		let inlineBuf: DomNode[] = [];
 		const flushInline = () => {
 			if (inlineBuf.length === 0) return;
-			const text = normalizeInlineLines(renderInlineDomNodes(inlineBuf, DEFAULT_INLINE_STYLE, ctx));
+			const rawText = normalizeInlineLines(
+				renderInlineDomNodes(inlineBuf, DEFAULT_INLINE_STYLE, ctx)
+			);
 			inlineBuf = [];
+			const text = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawText) : rawText;
 			if (text) {
 				items.push({ kind: 'line', text });
 			}
@@ -1159,7 +1168,10 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 					if (hasClass(child, 'no-dropcap')) {
 						items.push({ kind: 'line', text: `!D ${text}` });
 					} else {
-						items.push({ kind: 'line', text });
+						items.push({
+							kind: 'line',
+							text: shouldEscapeProse ? escapeProseTxtSyntaxLines(text) : text
+						});
 					}
 				}
 				continue;

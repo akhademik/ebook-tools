@@ -4,6 +4,23 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Fix Mất Mục Lục Tiêu Đề Có Ký Tự Đặc Biệt, Thoát Ký Tự Trong `[poem]`/`[letter]` Hai Chiều & Giải Mã `&scaron;`)
+
+- Thêm/sửa:
+  - **Sửa So Sánh Nhãn TOC Trong `extractHeadingPlainTitle()` (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Dùng `decodeHtmlEntities(n.text)` khi gom plain text từ DOM heading thay vì `n.text` thô, giúp khớp chính xác với nhãn `nav.xhtml` / `toc.ncx` đã giải mã khi tiêu đề chứa `&`, `<`, `>`, `"`, `'` (như `@@ Tom & Jerry`, `@ O'Neil`), ngăn suy luận nhầm thành `@@!` / `@!` và mất mục lục qua các vòng round-trip.
+  - **Thoát Ký Tự Đầu Dòng Trong `[poem]` & `[letter]` Hai Chiều (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/parser/txt-parser.ts`)**:
+    - Áp dụng `escapeProseTxtSyntaxLines()` cho các đoạn chữ thường (`inlineBuf`, `<p>`) trong `convertPoemDom()` và `convertLetterDom()` (tránh thoát các thẻ thật do converter tạo ra như `[poem]`, `~`/`>`, `@@!`/`@!`, `!D`).
+    - Tách helper `tryUnescapeSyntaxLine()` dùng chung trong `txt-parser.ts` cho cả bên trong `blockStack` (`[poem]`, `[letter]`) lẫn luồng thường để gỡ `\` ở `\>`, `\~`, `\@!`, `\[M]`, `\[1]`, `\[new]`, `\[poem]`, `\[info]` khi đóng gói lại.
+  - **Giải Mã `&scaron;` / `&Scaron;` (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Bổ sung `'&scaron;': 'š'` vào `NAMED_ENTITIES` (hỗ trợ cả `&Scaron;` → `Š`).
+  - **Kiểm Thử (`tests/epub-to-txt.test.ts`)**:
+    - Thêm test round-trip 3 vòng với `@@ Tom & Jerry`, `@ O'Neil & <Bạn>`, `@ "ăn cơm" > "uống trà"` kiểm tra giữ nguyên TOC trong `nav.xhtml` và `toc.ncx`, cùng test `&scaron;`/`&Scaron;` và thoát/gỡ `\` trong `div.poem` & `div.letter`.
+- Kết quả pipeline: format ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (538/538 pass, 24 files) | knip ✅ | graphify: đã cập nhật (`5206` nodes, `11644` edges, `283` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Fix Double-Escape TOC/Title, Giữ Ngoặc Vuông `Tên gốc`, Giải Mã `&Dagger;`, Bold Qua `<br>` & Thoát Ký Tự Đầu Dòng EPUB → TXT)
 
 - Thêm/sửa:
