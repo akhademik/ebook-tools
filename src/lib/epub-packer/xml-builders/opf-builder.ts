@@ -31,7 +31,8 @@ export function buildContentOpf(
 	activeFonts: string[] = [],
 	ornaments: OrnamentsConfig | null = null,
 	images: IllustrationImageItem[] = [],
-	hasJacket?: boolean
+	hasJacket?: boolean,
+	svgChapterFileNames?: Set<string>
 ): string {
 	Logger.debug('[EpubPacker]', 'buildContentOpf called', {
 		chaptersCount: chapters.length,
@@ -103,8 +104,13 @@ export function buildContentOpf(
 	for (let i = 0; i < chapters.length; i++) {
 		const c = chapters[i];
 		const uniqueId = getUniqueOpfId(usedIds, c.xmlId || `item-${i}`);
+		const hasSvg =
+			Boolean(svgChapterFileNames?.has(c.fileName)) ||
+			Boolean(c.features?.hasSvg) ||
+			/<svg\b/i.test(c.html || '');
+		const svgProperty = hasSvg ? ' properties="svg"' : '';
 		manifestItems.push(
-			`<item id="${escapeXmlAttribute(uniqueId)}" href="text/${escapeXmlAttribute(c.fileName)}.xhtml" media-type="application/xhtml+xml"/>`
+			`<item id="${escapeXmlAttribute(uniqueId)}" href="text/${escapeXmlAttribute(c.fileName)}.xhtml" media-type="application/xhtml+xml"${svgProperty}/>`
 		);
 		spineItems.push(`<itemref idref="${escapeXmlAttribute(uniqueId)}"/>`);
 	}

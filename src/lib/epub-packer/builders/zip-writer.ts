@@ -119,9 +119,50 @@ export async function assembleEpubZip(
 	}
 
 	const hasJacket = Boolean(jacket && jacket.enabled);
+	const builtTextFiles: Array<{ fileName: string; xhtmlContent: string }> = [];
+	const svgChapterFileNames = new Set<string>();
+
+	for (let i = 0; i < chapters.length; i++) {
+		if (signal?.aborted) throw new DOMException('Packing aborted', 'AbortError');
+		const chapter = chapters[i];
+		const isJacket = chapter.fileName === 'jacket';
+		const isCover = chapter.fileName === 'cover';
+		let localCss = '';
+		if (isCover) {
+			localCss = coverCss;
+		}
+		const xhtmlContent = buildChapterXhtml(
+			meta,
+			chapter,
+			isJacket || isCover || preserveParagraphs,
+			localCss,
+			ornaments,
+			fonts?.lineBreakerId
+		);
+		const xhtmlCheck = validateXhtmlWellFormed(xhtmlContent);
+		if (!xhtmlCheck.valid) {
+			throw new Error(
+				`File ${chapter.fileName}.xhtml có lỗi cú pháp XML/XHTML: ${xhtmlCheck.error}`
+			);
+		}
+		if (/<svg\b/i.test(xhtmlContent)) {
+			svgChapterFileNames.add(chapter.fileName);
+		}
+		builtTextFiles.push({ fileName: chapter.fileName, xhtmlContent });
+	}
+
 	oebps.file(
 		'content.opf',
-		buildContentOpf(meta, chapters, !!coverBlob, activeFonts, ornaments, safeImages, hasJacket)
+		buildContentOpf(
+			meta,
+			chapters,
+			!!coverBlob,
+			activeFonts,
+			ornaments,
+			safeImages,
+			hasJacket,
+			svgChapterFileNames
+		)
 	);
 	const navXhtml = buildNavXhtml(meta, chapters);
 	const navCheck = validateXhtmlWellFormed(navXhtml);
@@ -198,30 +239,8 @@ export async function assembleEpubZip(
 
 	const textFolder = oebps.folder('text');
 	if (textFolder) {
-		for (let i = 0; i < chapters.length; i++) {
-			if (signal?.aborted) throw new DOMException('Packing aborted', 'AbortError');
-			const chapter = chapters[i];
-			const isJacket = chapter.fileName === 'jacket';
-			const isCover = chapter.fileName === 'cover';
-			let localCss = '';
-			if (isCover) {
-				localCss = coverCss;
-			}
-			const xhtmlContent = buildChapterXhtml(
-				meta,
-				chapter,
-				isJacket || isCover || preserveParagraphs,
-				localCss,
-				ornaments,
-				fonts?.lineBreakerId
-			);
-			const xhtmlCheck = validateXhtmlWellFormed(xhtmlContent);
-			if (!xhtmlCheck.valid) {
-				throw new Error(
-					`File ${chapter.fileName}.xhtml có lỗi cú pháp XML/XHTML: ${xhtmlCheck.error}`
-				);
-			}
-			textFolder.file(chapter.fileName + '.xhtml', xhtmlContent);
+		for (const file of builtTextFiles) {
+			textFolder.file(file.fileName + '.xhtml', file.xhtmlContent);
 		}
 	}
 }

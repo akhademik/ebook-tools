@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-29 10:09
-- Đã hoàn thành: Cập nhật nội dung mẫu khung Xem trước Font (Bước 4) sang văn phong sách thật tiếng Việt (Phương án 3: `PHẦN THỨ NHẤT`, `Nghệ Thuật Của Sự Tĩnh Lặng`, `Ghi chép bên tách trà buổi sáng`, Dropcap `Đ`, trích dẫn Leonardo da Vinci); đồng bộ thuật ngữ UI từ `phông`/`Phông` sang `font`/`Font`; tối ưu inject CSS động cho `style.css` chỉ sinh duy nhất `.line-breaker-{n}`; giới hạn thẻ `___` chỉ dùng đứng riêng và tự động áp dụng Dropcap sau `___`. Toàn bộ pipeline đạt chuẩn (522/522 unit tests trong 24 files + 26/26 E2E tests pass).
+- Cập nhật lần cuối: 2026-11-29 11:09
+- Đã hoàn thành: Khắc phục 3 vấn đề từ `TASK.MD`: (1) tự động khai báo `properties="svg"` trong `content.opf` cho mọi file XHTML có SVG (`___` line breaker và jacket mẫu 12–17), xử lý triệt để lỗi EPUBCheck `OPF-014`; (2) cập nhật trạng thái hủy đóng gói khi ảnh/nguồn sách thay đổi giữa lúc đang chạy lần đầu thay vì kẹt `"Đang tải font chữ..."`; (3) đối chiếu mục lục `nav.xhtml` / `toc.ncx` khi trích xuất EPUB → TXT để phục hồi chính xác `@@!` / `@!` cho tiêu đề ẩn (`no-toc`). Giữ nguyên hành vi bypass hoàn toàn khi bật tùy chọn bỏ qua lỗi cú pháp TXT; giữ nguyên nội dung mẫu Preview Phương án 3 và bảng tra cứu [txt-syntax-guide.html](docs/txt-syntax-guide.html). Toàn bộ pipeline đạt chuẩn (525/525 unit tests trong 24 files + 26/26 E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

@@ -702,6 +702,7 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		const zip = await JSZip.loadAsync(epubBuffer);
 		const chap1 = await zip.file('OEBPS/text/chap_01.xhtml')?.async('text');
 		const styleCss = await zip.file('OEBPS/styles/style.css')?.async('text');
+		const contentOpf = await zip.file('OEBPS/content.opf')?.async('text');
 		expect(chap1).toBeDefined();
 		expect((chap1!.match(/class="line-breaker-12"/g) || []).length).toBe(1);
 		expect(chap1).toContain('<p>___</p>');
@@ -710,6 +711,9 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			'.line-breaker-12',
 			'.line-breaker-12'
 		]);
+		expect(contentOpf).toContain(
+			'href="text/chap_01.xhtml" media-type="application/xhtml+xml" properties="svg"'
+		);
 	});
 
 	test('should show ignore-syntax checkbox above TXT error and allow packing when checked', async ({

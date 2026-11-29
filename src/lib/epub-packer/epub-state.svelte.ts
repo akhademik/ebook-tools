@@ -123,6 +123,7 @@ export class EpubState {
 		reason = 'Dữ liệu sách đã thay đổi, vui lòng bấm "Đóng gói file EPUB" để tạo bản mới.'
 	): void {
 		const hadOutput = Boolean(this.epubBlob);
+		const wasProcessing = this.processing;
 		this.packGeneration++;
 		if (this.packAbortController) {
 			this.packAbortController.abort();
@@ -133,8 +134,10 @@ export class EpubState {
 		}
 		this.epubBlob = null;
 		this.packedInputSignature = null;
-		if (hadOutput && !this.isError) {
-			this.status = reason;
+		if ((hadOutput || wasProcessing) && !this.isError) {
+			this.status = wasProcessing
+				? `Đã hủy đóng gói: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`
+				: reason;
 		}
 	}
 

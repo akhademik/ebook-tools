@@ -991,5 +991,33 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			// Nested line-breaker-* divs inside letter/poem/letter-box are ignored; center-page keeps its standalone ___
 			expect(txt.match(/^___$/gm)?.length).toBe(5);
 		});
+
+		it('recovers @@! and @! for no-toc headings stripped during packing by matching against nav.xhtml TOC', async () => {
+			const { parseTxtToChapters } = await import('../src/lib/epub-packer/parser/txt-parser');
+			const { buildEpubBlob } = await import('../src/lib/epub-packer/epub-packer');
+
+			const rawTxt = [
+				'@@ Chương 1: Công Khai',
+				'@! Mục Ẩn Trong Chương',
+				'@ Mục Hiện Trong Mục Lục',
+				'@@! Tiêu Đề H1 Ẩn',
+				'Nội dung đoạn văn.'
+			].join('\n');
+
+			const chapters = parseTxtToChapters(rawTxt);
+			const blob = await buildEpubBlob(
+				{ title: 'No-TOC Roundtrip', author: 'Tester' },
+				chapters,
+				undefined,
+				false
+			);
+			const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+			const extracted = await extractEpubToTxt(zip);
+
+			expect(extracted.text).toContain('@@ Chương 1: Công Khai');
+			expect(extracted.text).toContain('@! Mục Ẩn Trong Chương');
+			expect(extracted.text).toContain('@ Mục Hiện Trong Mục Lục');
+			expect(extracted.text).toContain('@@! Tiêu Đề H1 Ẩn');
+		});
 	});
 });

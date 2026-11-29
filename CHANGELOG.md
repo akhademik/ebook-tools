@@ -4,6 +4,22 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Khai Báo `properties="svg"` Trong OPF Chuẩn EPUBCheck, Fix Kẹt Status Khi Hủy Đóng Gói & Phục Hồi `@!`/`@@!` Theo TOC)
+
+- Thêm/sửa:
+  - **Khai Báo `properties="svg"` Cho XHTML Chứa SVG (`src/lib/epub-packer/xml-builders/opf-builder.ts`, `src/lib/epub-packer/builders/zip-writer.ts`, `src/lib/types/epub.type.ts`)**:
+    - Render và kiểm tra XHTML các chương/jacket trước khi ghi `content.opf`, thu thập các file có `<svg\b` (bao gồm 15 mẫu line breaker `___` và bìa phụ jacket 12–17) để gắn `properties="svg"` vào mục `<item>` tương ứng trong `<manifest>`, khắc phục hoàn toàn lỗi EPUBCheck `OPF-014`.
+  - **Reset Trạng Thái Khi Hủy Đóng Gói Đang Chạy (`src/lib/epub-packer/epub-state.svelte.ts`)**:
+    - Cập nhật `invalidateOutput()` xử lý trường hợp `wasProcessing === true` kể cả khi `epubBlob` đang là `null`, tránh kẹt thông báo `"Đang tải font chữ..."` khi thay đổi ảnh/nguồn lúc đang đóng gói lần đầu.
+  - **Phục Hồi `@@!` / `@!` Khi Trích Xuất EPUB → TXT (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Xây dựng `buildTocHeadingIndex()` từ `nav.xhtml` (hoặc fallback `toc.ncx`) và đối chiếu qua `isHeadingExcludedFromToc()` để giữ đúng `@@!` / `@!` với các tiêu đề bị ẩn khỏi mục lục sau khi `chapter-builder.ts` lược bỏ class `no-toc`.
+  - **Kiểm Thử (`tests/epub-packer-lifecycle.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Bổ sung unit test & E2E kiểm tra `properties="svg"` trên chương và jacket, trạng thái hủy khi đang đóng gói và round-trip `@@!` / `@!`.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 errors, 0 warnings) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (525/525 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5192` nodes, `11579` edges, `263` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/xml-builders/opf-builder.ts`, `src/lib/epub-packer/builders/zip-writer.ts`, `src/lib/types/epub.type.ts`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/epub-packer-lifecycle.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Cập Nhật Nội Dung Mẫu Khung Xem Trước Font Chuẩn Trang Sách Thật)
 
 - Thêm/sửa:

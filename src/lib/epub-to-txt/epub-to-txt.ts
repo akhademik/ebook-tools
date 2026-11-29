@@ -215,9 +215,20 @@ interface InlineStyleState {
 	preserveNewlines: boolean;
 }
 
+interface TocTargetBucket {
+	fragments: Set<string>;
+	bareTitles: Map<string, number>;
+}
+
+interface TocHeadingIndex {
+	hasTocEntries: boolean;
+	byPath: Map<string, TocTargetBucket>;
+}
+
 interface InlineRenderContext {
 	docPath: string;
 	footnotes: FootnoteRegistry;
+	tocIndex?: TocHeadingIndex;
 }
 
 interface ExtractedFootnoteAside {
@@ -778,13 +789,73 @@ const BLOCK_LEVEL_TAGS = new Set([
 	'ul'
 ]);
 
+function normalizeTocTitle(raw: string): string {
+	return raw.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function isNoterefNode(el: DomElementNode): boolean {
+	if (el.tag === 'a') {
+		const epubType = (getAttr(el, 'epub:type') || '').toLowerCase();
+		return hasClass(el, 'noteref') || epubType.split(/\s+/).includes('noteref');
+	}
+	return el.tag === 'sup' && hasClass(el, 'noteref');
+}
+
+function extractHeadingPlainTitle(el: DomElementNode): string {
+	let out = '';
+	const walk = (nodes: DomNode[]) => {
+		for (const n of nodes) {
+			if (n.type === 'text') {
+				out += n.text;
+			} else if (!isNoterefNode(n)) {
+				walk(n.children);
+			}
+		}
+	};
+	walk(el.children);
+	return normalizeTocTitle(out);
+}
+
+/**
+ * Checks if attributes indicate exclusion from TOC (no-toc),
+ * or whether a TOC-equipped EPUB omits this heading from its navigation entries.
+ */
+function isHeadingExcludedFromToc(
+	attrs: string,
+	el: DomElementNode,
+	ctx?: InlineRenderContext
+): boolean {
+	if (isNoToc(attrs)) return true;
+	const tocIndex = ctx?.tocIndex;
+	if (!tocIndex?.hasTocEntries || !ctx?.docPath) {
+		return false;
+	}
+	const bucket = tocIndex.byPath.get(ctx.docPath);
+	if (!bucket) {
+		return true;
+	}
+	const headingId = (getAttr(el, 'id') || '').trim();
+	if (headingId && bucket.fragments.has(headingId)) {
+		return false;
+	}
+	const plainTitle = extractHeadingPlainTitle(el);
+	if (plainTitle) {
+		const count = bucket.bareTitles.get(plainTitle) ?? 0;
+		if (count > 0) {
+			bucket.bareTitles.set(plainTitle, count - 1);
+			return false;
+		}
+	}
+	return true;
+}
+
 function convertHeadingElementToTxt(
 	attrs: string,
 	el: DomElementNode,
 	level: 1 | 2,
 	ctx?: InlineRenderContext
 ): string {
-	const notoc = isNoToc(attrs);
+	const notoc = isHeadingExcludedFromToc(attrs, el, ctx);
 	const isLeft = isLeftAligned(attrs);
 	const isRight = isRightAligned(attrs);
 
@@ -1047,8 +1118,9 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 			}
 			if (/^h[3-6]$/.test(child.tag)) {
 				flushInline();
+				const hPrefix = isHeadingExcludedFromToc(child.rawAttrs, child, ctx) ? '@!' : '@';
 				const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
-				if (title) items.push({ kind: 'block', text: `@ ${title}` });
+				if (title) items.push({ kind: 'block', text: `${hPrefix} ${title}` });
 				continue;
 			}
 			if (child.tag === 'figure') {
@@ -1239,8 +1311,9 @@ function renderNodesToSegments(
 		}
 		if (/^h[3-6]$/.test(tag)) {
 			flushInlineBuffer();
+			const hPrefix = isHeadingExcludedFromToc(node.rawAttrs, node, ctx) ? '@!' : '@';
 			const title = renderInlineFromElement(node, false, ctx).replace(/\n+/g, ' ').trim();
-			if (title) outSegments.push({ kind: 'block', text: `@ ${title}` });
+			if (title) outSegments.push({ kind: 'block', text: `${hPrefix} ${title}` });
 			continue;
 		}
 
@@ -1667,6 +1740,113 @@ function isReadableDocumentItem(href: string, mediaType: string): boolean {
 	return cleanHref.endsWith('.xhtml') || cleanHref.endsWith('.html') || cleanHref.endsWith('.htm');
 }
 
+function recordTocTarget(
+	index: TocHeadingIndex,
+	baseDocPath: string,
+	rawHref: string | undefined,
+	labelText: string
+): void {
+	if (!rawHref) return;
+	const trimmed = rawHref.trim();
+	if (!trimmed || /^(?:https?:|mailto:|javascript:|#)/i.test(trimmed)) return;
+
+	const hashIdx = trimmed.indexOf('#');
+	let hrefPath = hashIdx !== -1 ? trimmed.slice(0, hashIdx) : trimmed;
+	let fragment = hashIdx !== -1 ? trimmed.slice(hashIdx + 1) : '';
+
+	hrefPath = hrefPath.split('?')[0];
+	if (!hrefPath) return;
+	try {
+		hrefPath = decodeURIComponent(hrefPath);
+	} catch {
+		// keep raw hrefPath
+	}
+	try {
+		fragment = decodeURIComponent(fragment);
+	} catch {
+		// keep raw fragment
+	}
+
+	const resolvedPath = resolveRelativePath(baseDocPath, hrefPath);
+	let bucket = index.byPath.get(resolvedPath);
+	if (!bucket) {
+		bucket = { fragments: new Set<string>(), bareTitles: new Map<string, number>() };
+		index.byPath.set(resolvedPath, bucket);
+	}
+
+	if (fragment) {
+		bucket.fragments.add(fragment);
+	} else {
+		const normTitle = normalizeTocTitle(labelText);
+		if (normTitle) {
+			bucket.bareTitles.set(normTitle, (bucket.bareTitles.get(normTitle) ?? 0) + 1);
+		}
+	}
+	index.hasTocEntries = true;
+}
+
+async function buildTocHeadingIndex(
+	zip: JSZip,
+	opfPath: string,
+	manifest: Map<string, { href: string; mediaType: string; properties: string[] }>,
+	budget: ReturnType<typeof createZipExtractionBudget>
+): Promise<TocHeadingIndex> {
+	const index: TocHeadingIndex = {
+		hasTocEntries: false,
+		byPath: new Map<string, TocTargetBucket>()
+	};
+
+	const manifestEntries = Array.from(manifest.values());
+	const navItem = manifestEntries.find((item) => {
+		const clean = item.href.split('?')[0].split('#')[0].toLowerCase();
+		return item.properties.includes('nav') || clean === 'nav.xhtml' || clean.endsWith('/nav.xhtml');
+	});
+
+	if (navItem) {
+		const navPath = resolveRelativePath(opfPath, navItem.href.split('?')[0].split('#')[0]);
+		const navXml = await readSafeZipEntryText(zip, navPath, { budget });
+		if (navXml !== null) {
+			const navDom = parseHtmlToDom(navXml);
+			const tocNav =
+				findElements(navDom, (el) => {
+					if (el.tag !== 'nav') return false;
+					const epubType = (getAttr(el, 'epub:type') || '').toLowerCase().split(/\s+/);
+					const role = (getAttr(el, 'role') || '').toLowerCase();
+					return epubType.includes('toc') || role === 'doc-toc';
+				})[0] || findElements(navDom, (el) => el.tag === 'nav')[0];
+
+			if (tocNav) {
+				for (const anchor of findElements(tocNav, (el) => el.tag === 'a')) {
+					recordTocTarget(index, navPath, getAttr(anchor, 'href'), getPlainDomText(anchor));
+				}
+			}
+		}
+	}
+
+	if (!index.hasTocEntries) {
+		const ncxItem = manifestEntries.find((item) => {
+			const clean = item.href.split('?')[0].split('#')[0].toLowerCase();
+			return item.mediaType === 'application/x-dtbncx+xml' || clean.endsWith('.ncx');
+		});
+		if (ncxItem) {
+			const ncxPath = resolveRelativePath(opfPath, ncxItem.href.split('?')[0].split('#')[0]);
+			const ncxXml = await readSafeZipEntryText(zip, ncxPath, { budget });
+			if (ncxXml !== null) {
+				const ncxDom = parseHtmlToDom(ncxXml);
+				for (const navPoint of findElements(ncxDom, (el) => el.tag === 'navpoint')) {
+					const labelEl = findElements(navPoint, (el) => el.tag === 'text')[0];
+					const contentEl = findElements(navPoint, (el) => el.tag === 'content')[0];
+					const src = contentEl ? getAttr(contentEl, 'src') : undefined;
+					const label = labelEl ? getPlainDomText(labelEl) : '';
+					recordTocTarget(index, ncxPath, src, label);
+				}
+			}
+		}
+	}
+
+	return index;
+}
+
 /**
  * Extracts and converts an EPUB file into structured, cleanly formatted plain text (.txt).
  */
@@ -1710,6 +1890,7 @@ export async function extractEpubToTxt(
 	const bookAuthor = metadata.author || '';
 
 	const { manifest, spineIdrefs } = parseOpfManifestAndSpine(opfXml);
+	const tocIndex = await buildTocHeadingIndex(zip, opfPath, manifest, zipBudget);
 
 	// Ordered document paths in reading order (resolving relative to full opfPath!)
 	const chapterPaths: string[] = [];
@@ -1791,7 +1972,8 @@ export async function extractEpubToTxt(
 
 			const cleanText = renderNodesToTxt(docRoot.children, {
 				docPath: path,
-				footnotes: footnoteRegistry
+				footnotes: footnoteRegistry,
+				tocIndex
 			});
 			if (cleanText.trim().length > 0) {
 				extractedChapters.push(cleanText.trim());
