@@ -201,9 +201,9 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await expect(page.locator('#jacket-font-title')).toHaveValue('Bookerly');
 
 		// 4. Test FontSelect live preview dropdown for H1 font and H2 Sub font
-		// Switch to Step 4: Phông chữ
+		// Switch to Step 4: Font chữ
 		await page
-			.getByRole('button', { name: /Phông chữ/i })
+			.getByRole('button', { name: /Font chữ/i })
 			.first()
 			.click();
 
@@ -591,9 +591,9 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			timeout: 25000
 		});
 
-		// Navigate to Step 4: Phông chữ
+		// Navigate to Step 4: Font chữ
 		await page
-			.getByRole('button', { name: /Phông chữ/i })
+			.getByRole('button', { name: /Font chữ/i })
 			.first()
 			.click();
 

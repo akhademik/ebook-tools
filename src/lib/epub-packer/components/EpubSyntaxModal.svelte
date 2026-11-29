@@ -412,17 +412,6 @@
 					</table>
 				</div>
 			</div>
-
-			<!-- Footer -->
-			<div class="p-4 border-t border-border-color flex justify-end bg-panel-2">
-				<button
-					type="button"
-					class="bg-accent-color text-on-accent font-sans text-sm font-semibold h-10 px-5 rounded-xl hover:bg-accent-hover active:scale-[0.98] transition-all cursor-pointer"
-					onclick={() => (show = false)}
-				>
-					Đồng ý
-				</button>
-			</div>
 		</div>
 	</div>
 {/if}

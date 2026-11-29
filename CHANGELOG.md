@@ -4,6 +4,19 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Đồng Bộ Thuật Ngữ `font` Thay Cho `phông` & Cập Nhật E2E Theo Chỉnh Sửa Giao Diện)
+
+- Thêm/sửa:
+  - **Đồng Bộ Thuật Ngữ UI (`src/routes/epub-packer/+page.svelte`, `src/lib/components/FontSelect.svelte`, `src/lib/epub-packer/components/EpubFontSettingsSection.svelte`, `src/lib/epub-packer/components/EpubJacketCarousel.svelte`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-editor/components/EpubValidatorModal.svelte`)**:
+    - Thay toàn bộ chữ `phông`/`Phông` trong giao diện và thông báo trạng thái sang `font`/`Font` (`Font chữ`, `Thiết lập font chữ`, `Tìm kiếm font chữ...`, `Font chữ tiêu đề`, `Đang tải font chữ...`).
+  - **Kiểm Tra Ảnh Hưởng Chỉnh Sửa UI & Cập Nhật E2E (`tests-e2e/visual-and-keyboard.spec.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Xác minh việc bỏ nút footer `"Đồng ý"` trong `EpubSyntaxModal.svelte` (vẫn có nút `"Đóng"` và `Escape`) và rút gọn nhãn `"Sửa"` ở Bước 5 không ảnh hưởng luồng hay test.
+    - Cập nhật E2E test Overview trong `visual-and-keyboard.spec.ts` khớp với trang chủ `src/routes/+page.svelte` sau khi bỏ section gợi ý quy trình sách quét, và cập nhật selector `Font chữ` trong `epub-workflow.spec.ts` / `visual-and-keyboard.spec.ts`.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 errors, 0 warnings) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (522/522 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5182` nodes, `11545` edges, `277` communities).
+- File chính bị ảnh hưởng: `src/routes/+page.svelte`, `src/routes/epub-packer/+page.svelte`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `src/lib/components/FontSelect.svelte`, `src/lib/epub-packer/components/EpubFontSettingsSection.svelte`, `src/lib/epub-packer/components/EpubJacketCarousel.svelte`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-editor/components/EpubValidatorModal.svelte`, `tests-e2e/visual-and-keyboard.spec.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Tối Ưu Inject CSS `style.css` Chỉ Giữ Duy Nhất `.line-breaker-{n}` Được Chọn)
 
 - Thêm/sửa:

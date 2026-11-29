@@ -435,7 +435,7 @@
 								{:else}
 									<span class="w-3.5 text-center font-bold">!</span>
 								{/if}
-								<span>Phông chữ</span>
+								<span>Font chữ</span>
 							</div>
 							<div
 								class="flex items-center gap-1.5 {res.summary.cover === 'pass'

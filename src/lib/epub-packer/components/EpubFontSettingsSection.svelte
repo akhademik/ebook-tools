@@ -33,7 +33,7 @@
 
 <div class="animate-fade-in">
 	<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-		<!-- Cột 1: Bộ chọn phông chữ & mẫu phân đoạn (H1, H2, H2 Sub, Line Breaker, Dropcap, Quote, Quote Author) -->
+		<!-- Cột 1: Bộ chọn font chữ & mẫu phân đoạn (H1, H2, H2 Sub, Line Breaker, Dropcap, Quote, Quote Author) -->
 		<div class="flex flex-col gap-3.5">
 			<div>
 				<FontSelect
@@ -144,10 +144,10 @@
 						style="font-family: {dropcapFontInfo
 							? `"${dropcapFontInfo.id}", "${dropcapFontInfo.cssFamily}", "${dropcapFontInfo.name}", sans-serif`
 							: `'Bookerly', serif`};">Đ</span
-					>ây là nội dung thử nghiệm để xem trước phông chữ hiển thị trong cuốn sách của bạn sau khi
+					>ây là nội dung thử nghiệm để xem trước font chữ hiển thị trong cuốn sách của bạn sau khi
 					xuất bản. Tiêu đề lớn (h1), tiêu đề nhỏ ngay sau h1 (h2 chính), và tiêu đề nhỏ ở các vị
-					trí khác (h2 sub) sẽ được hiển thị bằng phông chữ đã chọn, trong khi đoạn văn (p) sử dụng
-					phông chữ Bookerly mặc định của sách.
+					trí khác (h2 sub) sẽ được hiển thị bằng font chữ đã chọn, trong khi đoạn văn (p) sử dụng
+					font chữ Bookerly mặc định của sách.
 				</p>
 				<blockquote
 					class="my-6 mx-auto border-l-0 text-center"

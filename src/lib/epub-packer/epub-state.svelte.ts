@@ -393,11 +393,11 @@ export class EpubState {
 						}
 						const font = findFont(fontName);
 						if (font && font.url) {
-							this.status = `Đang tải phông chữ ${font.name}...`;
+							this.status = `Đang tải font chữ ${font.name}...`;
 							const res = await fetch(font.url, { signal: ac.signal });
 							if (this.packGeneration !== currentGen || ac.signal.aborted) return;
 							if (!res.ok) {
-								throw new Error(`Không thể tải file phông chữ cho ${font.name}`);
+								throw new Error(`Không thể tải file font chữ cho ${font.name}`);
 							}
 							const fontBlob = await res.blob();
 							if (this.packGeneration !== currentGen || ac.signal.aborted) return;

@@ -267,7 +267,7 @@
 				<input
 					type="text"
 					bind:value={searchQuery}
-					placeholder="Tìm kiếm phông chữ..."
+					placeholder="Tìm kiếm font chữ..."
 					class="w-full bg-brand-bg text-text-color border border-field-border focus:border-accent-color rounded-lg px-3 py-1.5 text-xs font-sans outline-none transition-colors"
 					onclick={(e) => e.stopPropagation()}
 				/>
@@ -353,7 +353,7 @@
 
 				{#if filteredFonts.length === 0}
 					<div class="p-4 text-center text-xs text-text-mute font-sans">
-						Không tìm thấy phông chữ "{searchQuery}"
+						Không tìm thấy font chữ "{searchQuery}"
 					</div>
 				{/if}
 			</div>
