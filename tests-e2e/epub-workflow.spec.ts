@@ -611,22 +611,52 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			'Mẫu 6',
 			'Mẫu 7',
 			'Mẫu 8',
-			'Mẫu 9'
+			'Mẫu 9',
+			'Mẫu 10',
+			'Mẫu 11',
+			'Mẫu 12',
+			'Mẫu 13',
+			'Mẫu 14',
+			'Mẫu 15'
 		]);
 
-		// Verify preview displays line-breaker-1 directly before the Shakespeare quote
+		// Verify left-column selector order: h1, h2, h2-sub, line-breaker, dropcap, quote, quote-author
+		const leftSelectIds = await page
+			.locator(
+				'#h1-font-select, #h2-font-select, #h2-sub-font-select, #line-breaker-select, #dropcap-font-select, #quote-font-select, #quote-author-font-select'
+			)
+			.evaluateAll((els) => els.map((el) => el.id));
+		expect(leftSelectIds).toEqual([
+			'h1-font-select',
+			'h2-font-select',
+			'h2-sub-font-select',
+			'line-breaker-select',
+			'dropcap-font-select',
+			'quote-font-select',
+			'quote-author-font-select'
+		]);
+
+		// Verify preview displays line-breaker-1 after H2 Sub and before the Dropcap paragraph & quote
 		const previewBreaker = page.locator('.line-breaker-preview');
 		await expect(previewBreaker).toHaveClass(/line-breaker-1/);
 		await expect(previewBreaker.locator('svg')).toBeVisible();
-		const isBeforeQuote = await previewBreaker.evaluate((el) => {
+		const previewOrderOk = await previewBreaker.evaluate((el) => {
+			const prev = el.previousElementSibling;
 			const next = el.nextElementSibling;
-			return Boolean(next && next.tagName === 'BLOCKQUOTE' && next.textContent?.includes('To Be'));
+			const quote = next?.nextElementSibling;
+			return Boolean(
+				prev?.tagName === 'H2' &&
+				next?.tagName === 'P' &&
+				next.querySelector('.dropcap') &&
+				quote?.tagName === 'BLOCKQUOTE' &&
+				quote.textContent?.includes('To Be')
+			);
 		});
-		expect(isBeforeQuote).toBe(true);
+		expect(previewOrderOk).toBe(true);
 
-		// Switch to Mẫu 5 and verify preview updates immediately
-		await select.selectOption('5');
-		await expect(previewBreaker).toHaveClass(/line-breaker-5/);
+		// Switch to Mẫu 12 and verify preview updates immediately
+		await select.selectOption('12');
+		await expect(previewBreaker).toHaveClass(/line-breaker-12/);
 
 		// Navigate to Step 5: Đóng gói & pack EPUB
 		await page
@@ -647,9 +677,9 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		const chap1 = await zip.file('OEBPS/text/chap_01.xhtml')?.async('text');
 		const styleCss = await zip.file('OEBPS/styles/style.css')?.async('text');
 		expect(chap1).toBeDefined();
-		expect((chap1!.match(/class="line-breaker-5"/g) || []).length).toBe(2);
-		expect(chap1).not.toContain('line-breaker-1');
-		expect(styleCss).toContain('.line-breaker-5');
+		expect((chap1!.match(/class="line-breaker-12"/g) || []).length).toBe(2);
+		expect(chap1).not.toContain('line-breaker-1"');
+		expect(styleCss).toContain('.line-breaker-12');
 	});
 
 	test('should show ignore-syntax checkbox above TXT error and allow packing when checked', async ({

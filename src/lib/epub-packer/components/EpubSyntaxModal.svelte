@@ -226,7 +226,7 @@
 										>Đường kẻ hoa văn phân đoạn bằng SVG (phải đứng riêng một dòng, không có chữ
 										trước hoặc sau; hỗ trợ cả bên trong <code>[new]</code>, <code>[letter]</code>,
 										<code>[letter-box]</code>, <code>[poem]</code>). Mặc định là Mẫu 1 và có thể
-										chọn 1 trong 9 mẫu ở mục Font.</span
+										chọn 1 trong 15 mẫu ở mục Font.</span
 									>
 								</td>
 							</tr>

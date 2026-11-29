@@ -33,7 +33,7 @@
 
 <div class="animate-fade-in">
 	<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-		<!-- Cột 1: Bộ chọn phông chữ (H1, H2, H2 Sub, Dropcap, Quote, Quote Author) -->
+		<!-- Cột 1: Bộ chọn phông chữ & mẫu phân đoạn (H1, H2, H2 Sub, Line Breaker, Dropcap, Quote, Quote Author) -->
 		<div class="flex flex-col gap-3.5">
 			<div>
 				<FontSelect
@@ -57,6 +57,23 @@
 				/>
 			</div>
 			<div>
+				<label
+					for="line-breaker-select"
+					class="block text-[13px] font-semibold text-text-color mb-1.5 font-sans"
+				>
+					Mẫu Line Breaker (___)
+				</label>
+				<select
+					id="line-breaker-select"
+					bind:value={epubState.fonts.lineBreakerId}
+					class="w-full h-11 rounded-[10px] border border-field-border bg-panel-2 text-text-color px-3.5 text-sm font-medium focus:border-accent-color outline-none transition-colors cursor-pointer"
+				>
+					{#each LINE_BREAKERS as breaker (breaker.id)}
+						<option value={breaker.id}>{breaker.name}</option>
+					{/each}
+				</select>
+			</div>
+			<div>
 				<FontSelect
 					id="dropcap-font-select"
 					label="Font cho Dropcap"
@@ -76,23 +93,6 @@
 					label="Font cho Tác giả trích dẫn (>)"
 					bind:value={epubState.fonts.quoteAuthorFont}
 				/>
-			</div>
-			<div>
-				<label
-					for="line-breaker-select"
-					class="block text-[13px] font-semibold text-text-color mb-1.5 font-sans"
-				>
-					Mẫu Line Breaker (___)
-				</label>
-				<select
-					id="line-breaker-select"
-					bind:value={epubState.fonts.lineBreakerId}
-					class="w-full h-11 rounded-[10px] border border-field-border bg-panel-2 text-text-color px-3.5 text-sm font-medium focus:border-accent-color outline-none transition-colors cursor-pointer"
-				>
-					{#each LINE_BREAKERS as breaker (breaker.id)}
-						<option value={breaker.id}>{breaker.name}</option>
-					{/each}
-				</select>
 			</div>
 		</div>
 
@@ -122,7 +122,7 @@
 					Đây là chapter nhỏ
 				</h2>
 				<h2
-					class="text-base sm:text-lg font-semibold text-center mb-5"
+					class="text-base sm:text-lg font-semibold text-center mb-2"
 					style="font-family: {h2SubFontInfo
 						? `"${h2SubFontInfo.id}", "${h2SubFontInfo.cssFamily}", "${h2SubFontInfo.name}", sans-serif`
 						: h2FontInfo
@@ -131,6 +131,10 @@
 				>
 					Đây là chapter nhỏ tiếp nối
 				</h2>
+				<div class="{selectedLineBreaker.className} line-breaker-preview" aria-hidden="true">
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+					{@html selectedLineBreaker.svg}
+				</div>
 				<p
 					class="text-base sm:text-lg leading-relaxed text-gray-800"
 					style="font-family: 'Bookerly', serif;"
@@ -145,10 +149,6 @@
 					trí khác (h2 sub) sẽ được hiển thị bằng phông chữ đã chọn, trong khi đoạn văn (p) sử dụng
 					phông chữ Bookerly mặc định của sách.
 				</p>
-				<div class="{selectedLineBreaker.className} line-breaker-preview" aria-hidden="true">
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-					{@html selectedLineBreaker.svg}
-				</div>
 				<blockquote
 					class="my-6 mx-auto border-l-0 text-center"
 					style="display: table; margin: 1.5em auto; text-align: center;"

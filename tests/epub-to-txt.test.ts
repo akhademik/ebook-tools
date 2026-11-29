@@ -949,7 +949,7 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 	});
 
 	describe('SVG Line Breaker reverse extraction', () => {
-		it('extracts line-breaker-1..9 back to ___ outside and inside letter, poem, and letter-box blocks', () => {
+		it('extracts line-breaker-1..15 back to ___ outside and inside letter, poem, and letter-box blocks', () => {
 			const html = [
 				'<body>',
 				'<h1 class="main-chap center">Chương 1</h1>',
@@ -957,17 +957,17 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 				'<div class="line-breaker-1" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"><line x1="0" y1="14" x2="112" y2="14"/></svg></div>',
 				'<div class="letter">',
 				'  <p>Dòng thư 1</p>',
-				'  <div class="line-breaker-4" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 26"></svg></div>',
+				'  <div class="line-breaker-6" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
 				'  <p>Dòng thư 2</p>',
 				'</div>',
 				'<div class="poem">',
 				'  <p>Thơ 1</p>',
-				'  <div class="line-breaker-7" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
+				'  <div class="line-breaker-10" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
 				'  <p>Thơ 2</p>',
 				'</div>',
 				'<div class="letter-box">',
 				'  <p>Trong khung 1</p>',
-				'  <div class="line-breaker-9" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
+				'  <div class="line-breaker-15" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
 				'  <p>Trong khung 2</p>',
 				'</div>',
 				'</body>'

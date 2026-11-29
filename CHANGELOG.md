@@ -4,6 +4,45 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Đồng Bộ Thứ Tự Bộ Chọn & Preview Font: H1 → H2 → H2 Sub → Line Breaker → Dropcap → Quote → Quote Author)
+
+- Thêm/sửa:
+  - **Sắp Xếp Lại Bố Cục Chọn Font & Preview (`src/lib/epub-packer/components/EpubFontSettingsSection.svelte`)**:
+    - Đưa mục chọn `Mẫu Line Breaker (___)` lên ngay sau `H2 - Sub` và trước `Dropcap` ở cột bên trái; đồng thời chuyển khung `.line-breaker-preview` trong cột Preview sang ngay sau `H2 Sub` và trước đoạn `Dropcap` + `Quote` + `Quote Author`.
+  - **Cập Nhật E2E Test (`tests-e2e/epub-workflow.spec.ts`)**:
+    - Kiểm tra đúng trình tự DOM của cả 7 bộ chọn ở cột trái lẫn thứ tự hiển thị các phần tử trong khung Preview (`H1 → H2 → H2 Sub → Line Breaker → Dropcap → Quote`).
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 err, 0 warn) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (522/522 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5176` nodes, `11525` edges, `276` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubFontSettingsSection.svelte`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-29 (Bổ Sung Thêm 10 Mẫu Line Breaker SVG Mới — Tổng 15 Mẫu)
+
+- Thêm/sửa:
+  - **Mở Rộng Kho Line Breaker Lên 15 Mẫu (`src/lib/epub-packer/templates/line-breakers.ts`, `src/lib/epub-packer/templates/css-template/breaks.css`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`)**:
+    - Giữ nguyên 5 mẫu `Mẫu 1`–`Mẫu 5` đã đồng bộ màu và bổ sung thêm 10 mẫu SVG mới từ `TASK.MD` thành `Mẫu 6`–`Mẫu 15` (`.line-breaker-6` đến `.line-breaker-15`) với `xmlns="http://www.w3.org/2000/svg"`.
+    - Cập nhật mô tả tổng số mẫu trong `EpubSyntaxModal.svelte` và `README.md`.
+  - **Cập Nhật Kiểm Thử (`tests/epub-parser.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Đồng bộ kiểm tra 15 mẫu `Mẫu 1`–`Mẫu 15` cho parser, CSS specificity, reverse extraction và E2E đóng gói thực tế với `Mẫu 12`.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 err, 0 warn) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (522/522 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5175` nodes, `11524` edges, `262` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/templates/line-breakers.ts`, `src/lib/epub-packer/templates/css-template/breaks.css`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `tests/epub-parser.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-29 (Tinh Gọn Bộ Line Breaker Còn 5 Mẫu & Đồng Bộ Màu Line/Hoa Văn)
+
+- Thêm/sửa:
+  - **Đồng Bộ Màu SVG & Rút Gọn 5 Mẫu (`src/lib/epub-packer/templates/line-breakers.ts`, `src/lib/epub-packer/templates/css-template/breaks.css`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`)**:
+    - Loại bỏ các mẫu `5`, `7`, `8`, `9` cũ và đánh số lại tuần tự 5 mẫu còn lại (`Mẫu 1`–`Mẫu 5`, `.line-breaker-1` đến `.line-breaker-5`).
+    - Gỡ `stroke-opacity="0.65"` trên các phần tử `<line>` để đường kẻ hai bên và hoa văn trung tâm dùng chung đúng một màu `currentColor` đồng nhất.
+    - Giữ nguyên chỉnh sửa label rút gọn ở nút bỏ qua lỗi cú pháp TXT trong `src/lib/epub-packer/components/EpubSourceSection.svelte`.
+  - **Cập Nhật Kiểm Thử (`tests/epub-parser.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Đồng bộ kiểm tra 5 mẫu `Mẫu 1`–`Mẫu 5` và assert các SVG không còn `stroke-opacity="0.65"`.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 err, 0 warn) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (522/522 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5174` nodes, `11523` edges, `263` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/templates/line-breakers.ts`, `src/lib/epub-packer/templates/css-template/breaks.css`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `tests/epub-parser.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Bỏ Qua Lỗi Cú Pháp TXT Để Đóng Gói Thử Dàn Trang)
 
 - Thêm/sửa:

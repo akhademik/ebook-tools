@@ -24,7 +24,13 @@ p.scene-break-big {
 .line-breaker-6,
 .line-breaker-7,
 .line-breaker-8,
-.line-breaker-9 {
+.line-breaker-9,
+.line-breaker-10,
+.line-breaker-11,
+.line-breaker-12,
+.line-breaker-13,
+.line-breaker-14,
+.line-breaker-15 {
 	width: 80%;
 	margin: 1.6em auto;
 	text-align: center;
@@ -39,7 +45,13 @@ p.scene-break-big {
 .line-breaker-6 svg,
 .line-breaker-7 svg,
 .line-breaker-8 svg,
-.line-breaker-9 svg {
+.line-breaker-9 svg,
+.line-breaker-10 svg,
+.line-breaker-11 svg,
+.line-breaker-12 svg,
+.line-breaker-13 svg,
+.line-breaker-14 svg,
+.line-breaker-15 svg {
 	width: 100%;
 	height: auto;
 	max-height: 28px;

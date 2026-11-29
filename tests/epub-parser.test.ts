@@ -2632,7 +2632,12 @@ Chú thích:
 				});
 
 				it('should convert standalone ___ to SVG line breaker outside and inside [new], [letter], [letter-box], [poem] without underline warnings', () => {
-					expect(LINE_BREAKERS.map((b) => b.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+					expect(LINE_BREAKERS.map((b) => b.id)).toEqual([
+						1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+					]);
+					for (const breaker of LINE_BREAKERS.slice(0, 5)) {
+						expect(breaker.svg).not.toContain('stroke-opacity="0.65"');
+					}
 
 					const txt = [
 						'@@ Chương 1',
@@ -2668,9 +2673,9 @@ Chú thích:
 					expect(html1).toContain('<p>Đoạn chứa ___ ở giữa không đổi.</p>');
 					expect(html1).toContain('<p>___</p>');
 
-					// Selecting another line breaker (e.g. Mẫu 7) or swapping via buildChapterXhtml produces valid XHTML
-					const customChaps = parseTxtToChapters(txt, { lineBreakerId: 7 }, 'Sách');
-					expect((customChaps[0].html!.match(/class="line-breaker-7"/g) || []).length).toBe(4);
+					// Selecting another line breaker (e.g. Mẫu 12) or swapping via buildChapterXhtml produces valid XHTML
+					const customChaps = parseTxtToChapters(txt, { lineBreakerId: 12 }, 'Sách');
+					expect((customChaps[0].html!.match(/class="line-breaker-12"/g) || []).length).toBe(4);
 
 					const xhtmlSwapped = buildChapterXhtml(
 						{ title: 'Sách', author: 'Tác giả', language: 'vi' },
@@ -2678,10 +2683,10 @@ Chú thích:
 						true,
 						'',
 						null,
-						9
+						15
 					);
-					expect((xhtmlSwapped.match(/class="line-breaker-9"/g) || []).length).toBe(4);
-					expect(xhtmlSwapped).not.toContain('line-breaker-1');
+					expect((xhtmlSwapped.match(/class="line-breaker-15"/g) || []).length).toBe(4);
+					expect(xhtmlSwapped).not.toContain('line-breaker-1"');
 					expect(xhtmlSwapped).toContain('xmlns="http://www.w3.org/2000/svg"');
 					expect(validateXhtmlWellFormed(xhtmlSwapped).valid).toBe(true);
 				});
