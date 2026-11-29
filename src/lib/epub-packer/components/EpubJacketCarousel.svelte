@@ -127,7 +127,7 @@
 		<div>
 			<h3 class="text-base font-bold text-text-color font-sans">Trang giới thiệu sách</h3>
 			<p class="text-xs text-text-mute mt-0.5">
-				Chọn mẫu trang lót sách và tùy biến phông chữ hiển thị
+				Chọn mẫu trang lót sách và tùy biến font chữ hiển thị
 			</p>
 		</div>
 

@@ -201,9 +201,9 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await expect(page.locator('#jacket-font-title')).toHaveValue('Bookerly');
 
 		// 4. Test FontSelect live preview dropdown for H1 font and H2 Sub font
-		// Switch to Step 4: Phông chữ
+		// Switch to Step 4: Font chữ
 		await page
-			.getByRole('button', { name: /Phông chữ/i })
+			.getByRole('button', { name: /Font chữ/i })
 			.first()
 			.click();
 
@@ -591,9 +591,9 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			timeout: 25000
 		});
 
-		// Navigate to Step 4: Phông chữ
+		// Navigate to Step 4: Font chữ
 		await page
-			.getByRole('button', { name: /Phông chữ/i })
+			.getByRole('button', { name: /Font chữ/i })
 			.first()
 			.click();
 
@@ -611,22 +611,78 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			'Mẫu 6',
 			'Mẫu 7',
 			'Mẫu 8',
-			'Mẫu 9'
+			'Mẫu 9',
+			'Mẫu 10',
+			'Mẫu 11',
+			'Mẫu 12',
+			'Mẫu 13',
+			'Mẫu 14',
+			'Mẫu 15'
 		]);
 
-		// Verify preview displays line-breaker-1 directly before the Shakespeare quote
+		// Verify left-column selector order: h1, h2, h2-sub, line-breaker, dropcap, quote, quote-author
+		const leftSelectIds = await page
+			.locator(
+				'#h1-font-select, #h2-font-select, #h2-sub-font-select, #line-breaker-select, #dropcap-font-select, #quote-font-select, #quote-author-font-select'
+			)
+			.evaluateAll((els) => els.map((el) => el.id));
+		expect(leftSelectIds).toEqual([
+			'h1-font-select',
+			'h2-font-select',
+			'h2-sub-font-select',
+			'line-breaker-select',
+			'dropcap-font-select',
+			'quote-font-select',
+			'quote-author-font-select'
+		]);
+
+		// Verify preview displays line-breaker-1 after H2 Sub and before the Dropcap paragraph & quote
 		const previewBreaker = page.locator('.line-breaker-preview');
 		await expect(previewBreaker).toHaveClass(/line-breaker-1/);
 		await expect(previewBreaker.locator('svg')).toBeVisible();
-		const isBeforeQuote = await previewBreaker.evaluate((el) => {
+		const previewOrderOk = await previewBreaker.evaluate((el) => {
+			const prev = el.previousElementSibling;
 			const next = el.nextElementSibling;
-			return Boolean(next && next.tagName === 'BLOCKQUOTE' && next.textContent?.includes('To Be'));
+			const quote = next?.nextElementSibling;
+			return Boolean(
+				prev?.tagName === 'H2' &&
+				next?.tagName === 'P' &&
+				next.querySelector('.dropcap') &&
+				quote?.tagName === 'BLOCKQUOTE' &&
+				quote.textContent?.includes('Sự giản dị')
+			);
 		});
-		expect(isBeforeQuote).toBe(true);
+		expect(previewOrderOk).toBe(true);
 
-		// Switch to Mẫu 5 and verify preview updates immediately
-		await select.selectOption('5');
-		await expect(previewBreaker).toHaveClass(/line-breaker-5/);
+		// Switch to Mẫu 12 and verify preview updates immediately
+		await select.selectOption('12');
+		await expect(previewBreaker).toHaveClass(/line-breaker-12/);
+
+		// Verify ArrowDown/ArrowUp on closed FontSelect trigger button updates value & preview live
+		const h1TriggerBtn = page.locator('#h1-font-select-btn');
+		await h1TriggerBtn.focus();
+		await page.keyboard.press('ArrowDown');
+		await expect(page.locator('#h1-font-select')).not.toHaveValue('default');
+		const firstSelectedH1 = await page.locator('#h1-font-select').inputValue();
+		const h1PreviewFont = await page
+			.locator('h1', { hasText: 'PHẦN THỨ NHẤT' })
+			.evaluate((el) => el.style.fontFamily);
+		expect(h1PreviewFont).toContain(firstSelectedH1);
+
+		await page.keyboard.press('ArrowDown');
+		const secondSelectedH1 = await page.locator('#h1-font-select').inputValue();
+		expect(secondSelectedH1).not.toBe(firstSelectedH1);
+
+		await page.keyboard.press('ArrowUp');
+		await expect(page.locator('#h1-font-select')).toHaveValue(firstSelectedH1);
+
+		// Also verify ArrowDown/ArrowUp works while the FontSelect dropdown is open
+		await h1TriggerBtn.click();
+		await expect(page.locator('[role="listbox"]')).toBeVisible();
+		await page.keyboard.press('ArrowDown');
+		await expect(page.locator('#h1-font-select')).toHaveValue(secondSelectedH1);
+		await page.keyboard.press('Escape');
+		await expect(page.locator('[role="listbox"]')).not.toBeVisible();
 
 		// Navigate to Step 5: Đóng gói & pack EPUB
 		await page
@@ -647,9 +703,13 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		const chap1 = await zip.file('OEBPS/text/chap_01.xhtml')?.async('text');
 		const styleCss = await zip.file('OEBPS/styles/style.css')?.async('text');
 		expect(chap1).toBeDefined();
-		expect((chap1!.match(/class="line-breaker-5"/g) || []).length).toBe(2);
-		expect(chap1).not.toContain('line-breaker-1');
-		expect(styleCss).toContain('.line-breaker-5');
+		expect((chap1!.match(/class="line-breaker-12"/g) || []).length).toBe(1);
+		expect(chap1).toContain('<p>___</p>');
+		expect(chap1).not.toContain('line-breaker-1"');
+		expect(styleCss!.match(/\.line-breaker-\d+/g)).toEqual([
+			'.line-breaker-12',
+			'.line-breaker-12'
+		]);
 	});
 
 	test('should show ignore-syntax checkbox above TXT error and allow packing when checked', async ({

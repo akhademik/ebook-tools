@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-29 08:17
-- Đã hoàn thành: Bổ sung cú pháp `___` chuyển thành 9 mẫu Line Breaker SVG (`Mẫu 1`–`Mẫu 9`, mặc định `Mẫu 1`) kèm dropdown & live preview trước trích dẫn trong mục Phông chữ và trích xuất ngược EPUB → TXT; đồng thời thêm tùy chọn bỏ qua lỗi cú pháp TXT ngay phía trên khung báo lỗi ở Bước 1 để kiểm tra dàn trang / đóng gói nhanh (kèm chống trùng ID XML cho `{n}`). Toàn bộ pipeline đạt chuẩn (522/522 unit tests trong 24 files + 26/26 E2E tests pass).
+- Cập nhật lần cuối: 2026-11-29 10:09
+- Đã hoàn thành: Cập nhật nội dung mẫu khung Xem trước Font (Bước 4) sang văn phong sách thật tiếng Việt (Phương án 3: `PHẦN THỨ NHẤT`, `Nghệ Thuật Của Sự Tĩnh Lặng`, `Ghi chép bên tách trà buổi sáng`, Dropcap `Đ`, trích dẫn Leonardo da Vinci); đồng bộ thuật ngữ UI từ `phông`/`Phông` sang `font`/`Font`; tối ưu inject CSS động cho `style.css` chỉ sinh duy nhất `.line-breaker-{n}`; giới hạn thẻ `___` chỉ dùng đứng riêng và tự động áp dụng Dropcap sau `___`. Toàn bộ pipeline đạt chuẩn (522/522 unit tests trong 24 files + 26/26 E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 
@@ -53,25 +53,25 @@ Biến các tệp văn bản thô `.txt` hoặc gói file Markdown `.zip` thành
 
 - **Hệ thống Cú pháp Quy ước Nhanh (Quy chuẩn định dạng file `.txt`)**:
 
-| Ký hiệu / Cú pháp                | Ý nghĩa & Kết quả hiển thị                                                                                                           |
-| :------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| `@@ Tiêu đề` (`@@t`, `@@p`)      | Tiêu đề chính: Tách thành một file/chương XHTML riêng, tự động đưa vào Mục lục (TOC). Hỗ trợ căn trái (`@@t`) hoặc căn phải (`@@p`). |
-| `@ Tiêu đề` (`@t`, `@p`)         | Tiêu đề phụ: Nằm trong cùng chương, hiển thị trong Mục lục.                                                                          |
-| `@! Tiêu đề` (`@!t`, `@!p`)      | Tiêu đề phụ: Nằm trong cùng chương, **không** đưa vào Mục lục.                                                                       |
-| `[new] ... [/new]`               | Gom toàn bộ khối nội dung bên trong thành một trang XHTML độc lập (lời nói đầu, giới thiệu, thông tin xuất bản...).                  |
-| `[letter] ... [/letter]`         | Khối định dạng thư từ, điện tín (giữ nguyên ngắt dòng, lùi dòng trang trọng).                                                        |
-| `[letter-box] ... [/letter-box]` | Khối văn bản đóng khung viền trang nhã (hỗ trợ lồng ghép nhiều thẻ con).                                                             |
-| `[poem] ... [/poem]`             | Khối thơ ca: Căn lề thụt đầu dòng riêng biệt, giữ nguyên cấu trúc khổ thơ.                                                           |
-| `~ Lời thoại` / `> Tác giả`      | Khối trích dẫn đối thoại (`~`, `~t`, `~p`) và tên tác giả trích dẫn (`>`, `>t`, `>p`, `>c` - tự động căn đều theo lề trích dẫn).     |
-| `[c]`                            | Tạo chữ hoa đầu dòng lớn trang trí (Dropcap) cho đoạn văn.                                                                           |
-| `!D Nội dung`                    | Tắt tự động dropcap đầu đoạn sau tiêu đề.                                                                                            |
-| `{n}` ... `{n} Chú thích`        | Chú thích chân trang tự động (Footnotes popup chuẩn EPUB 3: bấm vào số chú thích hiển thị bảng giải thích).                          |
-| `[hinh-1]`, `[hinh-2]`           | Đánh dấu vị trí chèn ảnh minh họa tương ứng với file ảnh tải lên.                                                                    |
-| `###` / `##` / `#`               | Đường phân đoạn cảnh lớn (`• • •`), phân cảnh nhỏ (`*`), hoặc phân cảnh khoảng trắng.                                                |
-| `___`                            | Đường kẻ hoa văn phân đoạn bằng SVG (đứng riêng 1 dòng; hỗ trợ cả trong `[new]`, `[letter]`, `[letter-box]`, `[poem]`; 9 mẫu chọn).  |
-| `*chữ đậm*`                      | Định dạng chữ in đậm.                                                                                                                |
-| `/chữ nghiêng/`                  | Định dạng chữ in nghiêng.                                                                                                            |
-| `_chữ gạch chân_`                | Định dạng chữ gạch chân.                                                                                                             |
+| Ký hiệu / Cú pháp                | Ý nghĩa & Kết quả hiển thị                                                                                                                                                                                                     |
+| :------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@@ Tiêu đề` (`@@t`, `@@p`)      | Tiêu đề chính: Tách thành một file/chương XHTML riêng, tự động đưa vào Mục lục (TOC). Hỗ trợ căn trái (`@@t`) hoặc căn phải (`@@p`).                                                                                           |
+| `@ Tiêu đề` (`@t`, `@p`)         | Tiêu đề phụ: Nằm trong cùng chương, hiển thị trong Mục lục.                                                                                                                                                                    |
+| `@! Tiêu đề` (`@!t`, `@!p`)      | Tiêu đề phụ: Nằm trong cùng chương, **không** đưa vào Mục lục.                                                                                                                                                                 |
+| `[new] ... [/new]`               | Gom toàn bộ khối nội dung bên trong thành một trang XHTML độc lập (lời nói đầu, giới thiệu, thông tin xuất bản...).                                                                                                            |
+| `[letter] ... [/letter]`         | Khối định dạng thư từ, điện tín (giữ nguyên ngắt dòng, lùi dòng trang trọng).                                                                                                                                                  |
+| `[letter-box] ... [/letter-box]` | Khối văn bản đóng khung viền trang nhã (hỗ trợ lồng ghép nhiều thẻ con).                                                                                                                                                       |
+| `[poem] ... [/poem]`             | Khối thơ ca: Căn lề thụt đầu dòng riêng biệt, giữ nguyên cấu trúc khổ thơ.                                                                                                                                                     |
+| `~ Lời thoại` / `> Tác giả`      | Khối trích dẫn đối thoại (`~`, `~t`, `~p`) và tên tác giả trích dẫn (`>`, `>t`, `>p`, `>c` - tự động căn đều theo lề trích dẫn).                                                                                               |
+| `[c]`                            | Tạo chữ hoa đầu dòng lớn trang trí (Dropcap) cho đoạn văn.                                                                                                                                                                     |
+| `!D Nội dung`                    | Tắt tự động dropcap đầu đoạn sau tiêu đề.                                                                                                                                                                                      |
+| `{n}` ... `{n} Chú thích`        | Chú thích chân trang tự động (Footnotes popup chuẩn EPUB 3: bấm vào số chú thích hiển thị bảng giải thích).                                                                                                                    |
+| `[hinh-1]`, `[hinh-2]`           | Đánh dấu vị trí chèn ảnh minh họa tương ứng với file ảnh tải lên.                                                                                                                                                              |
+| `###` / `##` / `#`               | Đường phân đoạn cảnh lớn (`• • •`), phân cảnh nhỏ (`*`), hoặc phân cảnh khoảng trắng.                                                                                                                                          |
+| `___`                            | Đường kẻ hoa văn phân đoạn bằng SVG (chỉ dùng đứng riêng 1 dòng hoặc trong `[new]` / `[new:center]`; trong `[poem]`, `[letter]`, `[letter-box]` hiển thị `<p>___</p>`; đoạn liền sau tự động áp dụng Dropcap trừ khi có `!D`). |
+| `*chữ đậm*`                      | Định dạng chữ in đậm.                                                                                                                                                                                                          |
+| `/chữ nghiêng/`                  | Định dạng chữ in nghiêng.                                                                                                                                                                                                      |
+| `_chữ gạch chân_`                | Định dạng chữ gạch chân.                                                                                                                                                                                                       |
 
 - **Xử lý Bìa Sách Chuyên Nghiệp**:
   - Tải ảnh bìa trực tiếp từ máy tính hoặc tự động trích xuất trang bìa đầu tiên từ file PDF.

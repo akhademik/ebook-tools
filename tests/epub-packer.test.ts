@@ -1639,17 +1639,37 @@ Câu 5: /https://a.com/ đứng ngay sau dấu mở nghiêng`;
 	});
 
 	describe('SVG Line Breaker Stylesheet & Packing', () => {
-		it('should include breaks CSS when chapters contain line-breaker-N and update SVG when lineBreakerId is passed', async () => {
-			const { getDynamicCss } = await import('../src/lib/epub-packer/builders/stylesheet-builder');
-			const css = getDynamicCss([
+		it('should inject CSS solely for the active line-breaker-{n} and omit line-breaker rules when unused', async () => {
+			const { getDynamicCss, prepareFinalCss } =
+				await import('../src/lib/epub-packer/builders/stylesheet-builder');
+			const chaptersWithBreaker = [
 				{
 					title: 'Chương 1',
 					fileName: 'chap_01',
 					xmlId: 'chap_01',
 					html: '<p>A</p><div class="line-breaker-3" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 26"></svg></div><p>B</p>'
 				}
+			];
+			const dynamicCss = getDynamicCss(chaptersWithBreaker);
+			expect(dynamicCss.match(/\.line-breaker-\d+/g)).toEqual([
+				'.line-breaker-3',
+				'.line-breaker-3'
 			]);
-			expect(css).toContain('scene-break');
+			expect(dynamicCss).toContain('max-height: 28px;');
+
+			const customCss = prepareFinalCss(chaptersWithBreaker, undefined, { lineBreakerId: 11 });
+			expect(customCss.match(/\.line-breaker-\d+/g)).toEqual([
+				'.line-breaker-11',
+				'.line-breaker-11'
+			]);
+			expect(customCss).not.toContain('.line-breaker-3');
+
+			const unusedCss = prepareFinalCss(
+				[{ title: 'Chương 1', fileName: 'chap_01', xmlId: 'chap_01', html: '<p>Chỉ chữ.</p>' }],
+				undefined,
+				{ lineBreakerId: 11 }
+			);
+			expect(unusedCss).not.toMatch(/\.line-breaker-\d+/);
 		});
 	});
 });

@@ -326,12 +326,8 @@
 					for="epub-ignore-txt-syntax-errors"
 					class="text-sm text-text-color cursor-pointer font-medium block"
 				>
-					Bỏ qua lỗi cú pháp TXT để đóng gói thử (kiểm tra dàn trang)
+					Bỏ qua lỗi cú pháp TXT để kiểm tra dàn trang
 				</label>
-				<span class="block text-xs text-text-mute mt-0.5">
-					Cho phép tiếp tục chia chương và đóng gói EPUB ngay cả khi thiếu mục Chú thích hoặc còn
-					lỗi cú pháp.
-				</span>
 			</div>
 		</div>
 	{/if}

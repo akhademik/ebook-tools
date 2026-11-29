@@ -18,17 +18,16 @@ for (const vp of viewports) {
 		const brandHeading = page.locator('text=Ebook Forge').first();
 		await expect(brandHeading).toBeVisible();
 
-		// Suggested scanned book workflow card must be present and visible
-		const workflowCard = page.getByText(/Gợi ý quy trình xử lý sách quét/i);
-		await expect(workflowCard).toBeVisible();
-		await expect(page.getByText('Tách PDF → JPG').first()).toBeVisible();
-		await expect(page.getByText('Nhận diện chữ (OCR)').first()).toBeVisible();
-		await expect(page.getByText('Bước 3').first()).toBeVisible();
-		await expect(page.getByText('Bước 4').first()).toBeVisible();
+		// Primary sections and tool cards must be present and visible
+		await expect(page.getByRole('heading', { name: 'Bắt đầu với' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Công cụ lẻ & Mở rộng' })).toBeVisible();
 
 		// Feature navigation links
 		await expect(page.getByRole('link', { name: /Đóng gói EPUB/i }).first()).toBeVisible();
-		await expect(page.getByRole('link', { name: /EPUB Editor/i }).first()).toBeVisible();
+		await expect(page.getByRole('link', { name: /Sửa file EPUB/i }).first()).toBeVisible();
+		await expect(page.getByRole('link', { name: /EPUB → TXT/i }).first()).toBeVisible();
+		await expect(page.getByRole('link', { name: /Tách PDF → JPG/i }).first()).toBeVisible();
+		await expect(page.getByRole('link', { name: /TXT → PDF CJK/i }).first()).toBeVisible();
 
 		// Viewport responsiveness assertions
 		if (vp.width < 768) {
@@ -96,7 +95,7 @@ for (const vp of viewports) {
 			// Desktop: full 5-step navigation items visible
 			await expect(page.getByRole('button', { name: /Thông tin/i }).first()).toBeVisible();
 			await expect(page.getByRole('button', { name: /Bìa và hoa văn/i }).first()).toBeVisible();
-			await expect(page.getByRole('button', { name: /Phông chữ/i }).first()).toBeVisible();
+			await expect(page.getByRole('button', { name: /Font chữ/i }).first()).toBeVisible();
 			await expect(page.getByRole('button', { name: /Đóng gói/i }).first()).toBeVisible();
 		}
 

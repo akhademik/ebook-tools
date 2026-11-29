@@ -22,7 +22,7 @@
 	$effect(() => {
 		if (!epubState.processing && epubState.hasStaleOutput) {
 			epubState.invalidateOutput(
-				'Dữ liệu sách (thông tin, bìa, phông chữ hoặc ảnh) đã thay đổi. Vui lòng bấm "Đóng gói file EPUB" để tạo bản mới.'
+				'Dữ liệu sách (thông tin, bìa, font chữ hoặc ảnh) đã thay đổi. Vui lòng bấm "Đóng gói file EPUB" để tạo bản mới.'
 			);
 		}
 	});
@@ -53,7 +53,7 @@
 		},
 		{
 			id: 4,
-			title: 'Phông chữ',
+			title: 'Font chữ',
 			subtitle:
 				epubState.fonts.h1Font !== 'default'
 					? `H1: ${epubState.fonts.h1Font}`
@@ -274,19 +274,19 @@
 					</Button>
 				</div>
 				<div class="w-full sm:w-auto min-w-50">
-					<Button variant="primary" onclick={() => (currentStep = 4)}>Tiếp: Phông chữ →</Button>
+					<Button variant="primary" onclick={() => (currentStep = 4)}>Tiếp: Font chữ →</Button>
 				</div>
 			</div>
 		</div>
 	</div>
 
-	<!-- Step 4: Phông chữ -->
+	<!-- Step 4: Font chữ -->
 	<div class={currentStep === 4 ? 'block' : 'hidden'}>
 		<div class="modern-card rounded-2xl p-5 sm:p-7 shadow-sm border border-border-color">
 			<div class="mb-6 pb-4 border-b border-border-color">
-				<h2 class="text-lg sm:text-xl font-bold text-text-color font-sans">Thiết lập phông chữ</h2>
+				<h2 class="text-lg sm:text-xl font-bold text-text-color font-sans">Thiết lập font chữ</h2>
 				<p class="text-sm text-text-mute mt-1">
-					Tùy biến phông chữ cho tiêu đề, phân đoạn và chữ hoa đầu chương
+					Tùy biến font chữ cho tiêu đề, phân đoạn và chữ hoa đầu chương
 				</p>
 			</div>
 
@@ -414,7 +414,7 @@
 										onclick={() => (currentStep = 1)}
 										class="text-xs text-accent-color hover:underline font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
 									>
-										Sửa nguồn <span aria-hidden="true">→</span>
+										Sửa <span aria-hidden="true">→</span>
 									</button>
 								</div>
 
@@ -434,7 +434,7 @@
 										onclick={() => (currentStep = 2)}
 										class="text-xs text-accent-color hover:underline font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 pt-0.5"
 									>
-										Sửa thông tin <span aria-hidden="true">→</span>
+										Sửa <span aria-hidden="true">→</span>
 									</button>
 								</div>
 
@@ -458,14 +458,14 @@
 										onclick={() => (currentStep = 3)}
 										class="text-xs text-accent-color hover:underline font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
 									>
-										Sửa bìa <span aria-hidden="true">→</span>
+										Sửa <span aria-hidden="true">→</span>
 									</button>
 								</div>
 
 								<!-- Row 4: Fonts -->
 								<div class="flex items-center justify-between">
 									<div class="min-w-0 pr-2">
-										<span class="text-text-mute block text-xs">Phông chữ tiêu đề</span>
+										<span class="text-text-mute block text-xs">Font chữ tiêu đề</span>
 										<span
 											class="text-text-color font-medium truncate block"
 											style={epubState.fonts.h1Font === 'default'
@@ -482,7 +482,7 @@
 										onclick={() => (currentStep = 4)}
 										class="text-xs text-accent-color hover:underline font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
 									>
-										Sửa phông <span aria-hidden="true">→</span>
+										Sửa <span aria-hidden="true">→</span>
 									</button>
 								</div>
 							</div>
@@ -524,7 +524,7 @@
 			<div class="mt-8 pt-5 border-t border-border-color flex justify-start">
 				<div class="w-full sm:w-auto min-w-40">
 					<Button variant="secondary" onclick={() => (currentStep = 4)}>
-						← Quay lại: Phông chữ
+						← Quay lại: Font chữ
 					</Button>
 				</div>
 			</div>

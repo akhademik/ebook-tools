@@ -14,6 +14,7 @@
 	let isOpen = $state(false);
 	let searchQuery = $state('');
 	let listContainerEl = $state<HTMLDivElement | null>(null);
+	let triggerBtnEl = $state<HTMLButtonElement | null>(null);
 
 	const activeFont = $derived(value !== 'default' ? findFont(value) : null);
 
@@ -34,12 +35,110 @@
 		value = fontId;
 		isOpen = false;
 		searchQuery = '';
+		triggerBtnEl?.focus();
 	}
 
-	function handleKeydown(e: KeyboardEvent) {
+	function closeDropdown(restoreFocus = false) {
+		isOpen = false;
+		searchQuery = '';
+		if (restoreFocus) {
+			triggerBtnEl?.focus();
+		}
+	}
+
+	function getNavigableIds(): string[] {
+		const source = isOpen ? filteredFonts : AVAILABLE_FONTS;
+		return ['default', ...source.map((f) => f.id)];
+	}
+
+	function scrollActiveOptionIntoView() {
+		if (!listContainerEl) return;
+		const activeEl = listContainerEl.querySelector<HTMLElement>('[aria-selected="true"]');
+		if (!activeEl) return;
+		activeEl.scrollIntoView({ block: 'nearest' });
+		if (listContainerEl.contains(document.activeElement)) {
+			activeEl.focus({ preventScroll: true });
+		}
+	}
+
+	function stepFontSelection(delta: number) {
+		const ids = getNavigableIds();
+		if (ids.length === 0) return;
+		const currentIdx = ids.indexOf(value);
+		const nextIdx =
+			currentIdx === -1
+				? delta > 0
+					? 0
+					: ids.length - 1
+				: Math.max(0, Math.min(ids.length - 1, currentIdx + delta));
+		value = ids[nextIdx];
+		if (isOpen) {
+			requestAnimationFrame(scrollActiveOptionIntoView);
+		}
+	}
+
+	function jumpFontSelection(target: 'first' | 'last') {
+		const ids = getNavigableIds();
+		if (ids.length === 0) return;
+		value = target === 'first' ? ids[0] : ids[ids.length - 1];
+		if (isOpen) {
+			requestAnimationFrame(scrollActiveOptionIntoView);
+		}
+	}
+
+	function handleTriggerKeydown(e: KeyboardEvent) {
+		if (disabled) return;
+		if (e.key === 'ArrowDown') {
+			e.preventDefault();
+			stepFontSelection(1);
+		} else if (e.key === 'ArrowUp') {
+			e.preventDefault();
+			stepFontSelection(-1);
+		} else if (e.key === 'Home') {
+			e.preventDefault();
+			jumpFontSelection('first');
+		} else if (e.key === 'End') {
+			e.preventDefault();
+			jumpFontSelection('last');
+		} else if (isOpen && e.key === 'Escape') {
+			e.preventDefault();
+			closeDropdown(true);
+		}
+	}
+
+	function handleDropdownKeydown(e: KeyboardEvent) {
+		if (e.key === 'ArrowDown') {
+			e.preventDefault();
+			stepFontSelection(1);
+		} else if (e.key === 'ArrowUp') {
+			e.preventDefault();
+			stepFontSelection(-1);
+		} else if (
+			e.key === 'Home' &&
+			e.target instanceof HTMLElement &&
+			e.target.tagName !== 'INPUT'
+		) {
+			e.preventDefault();
+			jumpFontSelection('first');
+		} else if (e.key === 'End' && e.target instanceof HTMLElement && e.target.tagName !== 'INPUT') {
+			e.preventDefault();
+			jumpFontSelection('last');
+		} else if (
+			e.key === 'Enter' &&
+			e.target instanceof HTMLElement &&
+			e.target.tagName === 'INPUT'
+		) {
+			e.preventDefault();
+			closeDropdown(true);
+		} else if (e.key === 'Escape') {
+			e.preventDefault();
+			closeDropdown(true);
+		}
+	}
+
+	function handleWindowKeydown(e: KeyboardEvent) {
 		if (isOpen && e.key === 'Escape') {
-			isOpen = false;
-			searchQuery = '';
+			closeDropdown(true);
 		}
 	}
 
@@ -68,7 +167,7 @@
 	});
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window onkeydown={handleWindowKeydown} />
 
 <div class="relative w-full">
 	{#if label}
@@ -79,6 +178,7 @@
 
 	<!-- Trigger Button -->
 	<button
+		bind:this={triggerBtnEl}
 		type="button"
 		id={id ? `${id}-btn` : undefined}
 		{disabled}
@@ -86,6 +186,7 @@
 			? 'h-9 py-1.5 px-3 text-xs'
 			: 'h-11 py-2 px-3.5 text-sm'}"
 		onclick={() => (isOpen = !isOpen)}
+		onkeydown={handleTriggerKeydown}
 		aria-expanded={isOpen}
 		aria-haspopup="listbox"
 	>
@@ -158,13 +259,15 @@
 				? 'right-0 w-64 sm:w-72'
 				: 'left-0 right-0'}"
 			role="listbox"
+			tabindex="-1"
+			onkeydown={handleDropdownKeydown}
 		>
 			<!-- Search filter -->
 			<div class="p-2 border-b border-border-color bg-panel-2">
 				<input
 					type="text"
 					bind:value={searchQuery}
-					placeholder="Tìm kiếm phông chữ..."
+					placeholder="Tìm kiếm font chữ..."
 					class="w-full bg-brand-bg text-text-color border border-field-border focus:border-accent-color rounded-lg px-3 py-1.5 text-xs font-sans outline-none transition-colors"
 					onclick={(e) => e.stopPropagation()}
 				/>
@@ -250,7 +353,7 @@
 
 				{#if filteredFonts.length === 0}
 					<div class="p-4 text-center text-xs text-text-mute font-sans">
-						Không tìm thấy phông chữ "{searchQuery}"
+						Không tìm thấy font chữ "{searchQuery}"
 					</div>
 				{/if}
 			</div>

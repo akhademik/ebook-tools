@@ -754,14 +754,6 @@ export function parseTxtToChapters(
 				continue;
 			}
 
-			const blockLineBreakerHtml = tryRenderLineBreakerLine(stripped, options.lineBreakerId, '  ');
-			if (blockLineBreakerHtml) {
-				const activeChapter = ensureChapterOpen();
-				activeChapter.html += blockLineBreakerHtml;
-				lineIdx++;
-				continue;
-			}
-
 			const quoteMatch = stripped.match(/^~(t|p)?\s+(.+)$/);
 			if (quoteMatch) {
 				const activeChapter = ensureChapterOpen();
@@ -1089,12 +1081,14 @@ export function parseTxtToChapters(
 			continue;
 		}
 
-		const lineBreakerHtml = tryRenderLineBreakerLine(stripped, options.lineBreakerId, '');
-		if (lineBreakerHtml) {
-			const activeChapter = ensureChapterOpen();
-			activeChapter.html += lineBreakerHtml;
-			lineIdx++;
-			continue;
+		if (!isInsideLetterBox) {
+			const lineBreakerHtml = tryRenderLineBreakerLine(stripped, options.lineBreakerId, '');
+			if (lineBreakerHtml) {
+				const activeChapter = ensureChapterOpen();
+				activeChapter.html += lineBreakerHtml;
+				lineIdx++;
+				continue;
+			}
 		}
 
 		const illustResult = tryRenderIllustrationLine(

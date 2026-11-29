@@ -376,7 +376,7 @@ export function buildChapterXhtml(
 
 			const DROPCAP_OPEN_QUOTE = '(?:[“‘"\'«‹]|&ldquo;|&lsquo;|&quot;|&apos;|&laquo;|&lsaquo;)';
 			const dropcapRegex = new RegExp(
-				`(<h[12][^>]*>[\\s\\S]*?<\\/h[12]>\\s*)(<p[^>]*>\\s*)((?:<(?:b|strong|i|em|u|span)\\b[^>]*>)*)(${DROPCAP_OPEN_QUOTE}*\\p{L}\\p{M}*)`,
+				`((?:<h[12][^>]*>[\\s\\S]*?<\\/h[12]>|<div\\b[^>]*\\bclass=["'][^"']*\\bline-breaker-\\d+\\b[^"']*["'][^>]*>[\\s\\S]*?<\\/div>)\\s*)(<p[^>]*>\\s*)((?:<(?:b|strong|i|em|u|span)\\b[^>]*>)*)(${DROPCAP_OPEN_QUOTE}*\\p{L}\\p{M}*)`,
 				'giu'
 			);
 			content = content.replace(dropcapRegex, (match, p1, p2, p3, p4) => {

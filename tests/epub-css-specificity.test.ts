@@ -656,19 +656,28 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		expect(errors).toEqual([]);
 	});
 
-	it('should include line-breaker-1..9 SVG styles when chapters contain a line-breaker without specificity regressions', () => {
+	it('should inject CSS only for the active line-breaker-{n} without emitting all 1..15 rules or specificity regressions', () => {
 		const chapters: EpubChapterItem[] = [
 			{
 				xmlId: 'ch1',
 				fileName: 'chap_01',
 				title: 'Chương 1',
-				html: '<p>Đoạn 1</p><div class="line-breaker-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 30"></svg></div><p>Đoạn 2</p>'
+				html: '<p>Đoạn 1</p><div class="line-breaker-15" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div><p>Đoạn 2</p>'
 			}
 		];
 		const css = getDynamicCss(chapters);
-		expect(css).toContain('.line-breaker-1');
-		expect(css).toContain('.line-breaker-9');
+		expect(css.match(/\.line-breaker-\d+/g)).toEqual(['.line-breaker-15', '.line-breaker-15']);
+		expect(css).not.toMatch(/\.line-breaker-1(?![0-9])/);
 		expect(css).toContain('max-height: 28px;');
 		expect(findDescendingSpecificityErrors(css)).toEqual([]);
+
+		// When a user selects lineBreakerId (e.g. 11), prepareFinalCss emits only .line-breaker-11
+		const selectedCss = prepareFinalCss(chapters, EPUB_CSS, { lineBreakerId: 11 });
+		expect(selectedCss.match(/\.line-breaker-\d+/g)).toEqual([
+			'.line-breaker-11',
+			'.line-breaker-11'
+		]);
+		expect(selectedCss).not.toContain('.line-breaker-15');
+		expect(findDescendingSpecificityErrors(selectedCss)).toEqual([]);
 	});
 });
