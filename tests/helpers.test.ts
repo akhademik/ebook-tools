@@ -50,6 +50,7 @@ const {
 	ensureEpubExt,
 	triggerDownload,
 	escapeXml,
+	unescapeXml,
 	normalizeCharPreserveLength,
 	hasVietnameseDiacritics,
 	cleanTitleFromFileName,
@@ -360,6 +361,18 @@ Nội dung chương 1...
 			expect(res.title).toBe('Tôi & Em');
 			expect(res.author).toBeUndefined();
 			expect(res.originalTitle).toBeUndefined();
+		});
+	});
+
+	describe('unescapeXml', () => {
+		it('should decode standard XML entities in a single pass without double-unescaping', () => {
+			expect(unescapeXml('&quot;ăn cơm&quot; &amp; &apos;Trà&apos; &lt;1&gt;')).toBe(
+				'"ăn cơm" & \'Trà\' <1>'
+			);
+			expect(unescapeXml('&amp;lt;tag&amp;gt;')).toBe('&lt;tag&gt;');
+			expect(unescapeXml('&#34;hi&#34; &#x2021;')).toBe('"hi" ‡');
+			expect(unescapeXml('&#xD800;')).toBe('&#xD800;');
+			expect(unescapeXml(null)).toBe('');
 		});
 	});
 });

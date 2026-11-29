@@ -35,6 +35,42 @@ export function escapeXmlAttribute(s: unknown): string {
 	return escapeXml(s);
 }
 
+const XML_ENTITY_MAP: Record<string, string> = {
+	'&amp;': '&',
+	'&lt;': '<',
+	'&gt;': '>',
+	'&quot;': '"',
+	'&apos;': "'",
+	'&nbsp;': ' '
+};
+
+/**
+ * Decodes standard XML/HTML character references (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`, `&nbsp;`, numeric)
+ * in a single pass so plain-text titles can be safely re-escaped without double-escaping.
+ */
+export function unescapeXml(s: unknown): string {
+	if (s === null || s === undefined) return '';
+	return String(s).replace(/&(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[0-9a-fA-F]+);/gi, (entity) => {
+		const lower = entity.toLowerCase();
+		if (lower in XML_ENTITY_MAP) return XML_ENTITY_MAP[lower];
+		if (lower.startsWith('&#x')) {
+			const cp = parseInt(lower.slice(3, -1), 16);
+			if (Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff)) {
+				return String.fromCodePoint(cp);
+			}
+			return entity;
+		}
+		if (lower.startsWith('&#')) {
+			const cp = parseInt(lower.slice(2, -1), 10);
+			if (Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff)) {
+				return String.fromCodePoint(cp);
+			}
+			return entity;
+		}
+		return entity;
+	});
+}
+
 /**
  * Validates that a generated XHTML string is well-formed XML, free of illegal XML 1.0 characters,
  * unescaped ampersands, and duplicate element IDs.

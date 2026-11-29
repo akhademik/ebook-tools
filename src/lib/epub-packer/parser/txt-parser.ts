@@ -1,5 +1,5 @@
 // src/lib/epub-packer/parser/txt-parser.ts
-import { Logger, escapeXml } from '$lib/utils';
+import { Logger, escapeXml, unescapeXml } from '$lib/utils';
 import type {
 	CustomDefinition,
 	ParseTxtOptions,
@@ -134,9 +134,7 @@ function stripFootnoteRefs(text: string): string {
 }
 
 function stripHtmlTags(html: string): string {
-	return stripFootnoteRefs(html)
-		.replace(/<[^>]+>/g, '')
-		.trim();
+	return unescapeXml(stripFootnoteRefs(html).replace(/<[^>]+>/g, '')).trim();
 }
 
 function findClosingDelimiter(str: string, openIdx: number, marker: '*' | '/' | '_'): number {

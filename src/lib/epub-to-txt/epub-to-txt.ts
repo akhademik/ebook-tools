@@ -55,6 +55,8 @@ const NAMED_ENTITIES: Record<string, string> = {
 	'&hellip;': '…',
 	'&bull;': '•',
 	'&middot;': '·',
+	'&dagger;': '†',
+	'&Dagger;': '‡',
 	'&sect;': '§',
 	'&para;': '¶',
 	'&deg;': '°',
@@ -150,8 +152,9 @@ export function decodeHtmlEntities(text: string): string {
 	// 2. Decode hex numeric entities &#x1F600;
 	decoded = decoded.replace(/&#x([0-9a-f]+);/gi, (_, hex) => safeFromCodePoint(parseInt(hex, 16)));
 
-	// 3. Decode named entities (preserving initial uppercase letter casing where applicable)
+	// 3. Decode named entities (exact-case match first for symbols like &Dagger;/&Prime;, then initial uppercase casing)
 	decoded = decoded.replace(/&[a-zA-Z0-9]+;/g, (match) => {
+		if (match in NAMED_ENTITIES) return NAMED_ENTITIES[match];
 		const lower = match.toLowerCase();
 		const mapped = NAMED_ENTITIES[lower];
 		if (!mapped) return match;
@@ -430,9 +433,15 @@ function getElementInlineFlags(el: DomElementNode): {
 
 function wrapInlineMarker(rendered: string, marker: '*' | '/' | '_'): string {
 	if (!rendered) return '';
+	if (rendered.includes('\n')) {
+		return rendered
+			.split('\n')
+			.map((part) => wrapInlineMarker(part, marker))
+			.join('\n');
+	}
 	if (!rendered.trim()) {
 		// Preserve whitespace instead of deleting spaces inside e.g. `<b> </b>`
-		return rendered.includes('\n') ? rendered : ' ';
+		return ' ';
 	}
 	const leadMatch = /^(\s*)/.exec(rendered);
 	const trailMatch = /(\s*)$/.exec(rendered);
@@ -1212,6 +1221,17 @@ function renderTableRowDom(tr: DomElementNode, ctx?: InlineRenderContext): strin
 	return cells.join(' ');
 }
 
+const TXT_SYNTAX_LINE_COLLISION_RE =
+	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|info)\]$)/i;
+
+function escapeProseTxtSyntaxLines(text: string): string {
+	if (!text) return '';
+	return text
+		.split('\n')
+		.map((line) => (TXT_SYNTAX_LINE_COLLISION_RE.test(line) ? `\\${line}` : line))
+		.join('\n');
+}
+
 function renderNodesToSegments(
 	nodes: DomNode[],
 	outSegments: OutputSegment[],
@@ -1219,13 +1239,15 @@ function renderNodesToSegments(
 	allowLineBreaker = true
 ): void {
 	let inlineBuffer: DomNode[] = [];
+	const shouldEscapeProse = Boolean(ctx?.docPath);
 
 	const flushInlineBuffer = () => {
 		if (inlineBuffer.length === 0) return;
-		const text = normalizeInlineLines(
+		const rawText = normalizeInlineLines(
 			renderInlineDomNodes(inlineBuffer, DEFAULT_INLINE_STYLE, ctx)
 		);
 		inlineBuffer = [];
+		const text = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawText) : rawText;
 		if (text) {
 			outSegments.push({ kind: 'prose', text });
 		}
@@ -1395,7 +1417,8 @@ function renderNodesToSegments(
 				continue;
 			}
 
-			const text = renderInlineFromElement(node, false, ctx);
+			const rawText = renderInlineFromElement(node, false, ctx);
+			const text = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawText) : rawText;
 			if (text) {
 				outSegments.push({ kind: 'prose', text });
 			}
@@ -1416,14 +1439,16 @@ function renderNodesToSegments(
 			if (hasAnyBlockChild(node)) {
 				renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker);
 			} else {
-				const liText = renderInlineFromElement(node, false, ctx);
+				const rawLiText = renderInlineFromElement(node, false, ctx);
+				const liText = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawLiText) : rawLiText;
 				if (liText) outSegments.push({ kind: 'line', text: liText });
 			}
 			continue;
 		}
 		if (tag === 'tr') {
 			flushInlineBuffer();
-			const rowText = renderTableRowDom(node, ctx);
+			const rawRowText = renderTableRowDom(node, ctx);
+			const rowText = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawRowText) : rawRowText;
 			if (rowText) outSegments.push({ kind: 'line', text: rowText });
 			continue;
 		}
@@ -1909,9 +1934,12 @@ function extractJacketMetadataBlock(docRoot: DomElementNode, opfPublisher = ''):
 		return el ? getPlainDomText(el).replace(/\s+/g, ' ').trim() : '';
 	};
 
+	const isBracketJacket = findElements(docRoot, (node) => hasClass(node, 'jacket-10')).length > 0;
 	const title = getFirstClassText(['title']);
 	const rawOriginal = getFirstClassText(['original']);
-	const originalTitle = rawOriginal.replace(/^\[\s*(.*?)\s*\]$/, '$1').trim();
+	const originalTitle = isBracketJacket
+		? rawOriginal.replace(/^\[\s*([\s\S]*?)\s*\]$/, '$1').trim()
+		: rawOriginal;
 	const rawAuthor = getFirstClassText(['author', 'kicker', 'stamp']);
 	const author = /^khuyết\s+danh$/i.test(rawAuthor) ? '' : rawAuthor;
 	const translator = getFirstClassText(['translator']);

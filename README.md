@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-29 13:57
-- Đã hoàn thành: Hoàn thiện xử lý `[info]...[/info]` và nhận diện `jacket` theo `TASK.MD`: giữ nguyên dấu ngoặc kép/ký tự đặc biệt (`"`, `'`, `#`, `*`, `_`, `-`) và bỏ giới hạn độ dài 120/100 ký tự khi người dùng khai báo tường minh trong khối `[info]` (chỉ giữ heuristic cho TXT không có `[info]`); giới hạn `isJacketDocument()` chỉ nhận diện theo class `jacket-1..17` khi `isToolGenerated === true` (EPUB ngoài vẫn yêu cầu `jacket.xhtml` kèm `jacket.css` để tránh mất chương có class trùng); bỏ xuất dòng fallback `Tác giả: Khuyết danh` trong `extractJacketMetadataBlock()` để giá trị mặc định không biến thành dữ liệu thật. Toàn bộ pipeline đạt chuẩn (533/533 unit tests trong 24 files pass).
+- Cập nhật lần cuối: 2026-11-29 14:30
+- Đã hoàn thành: Khắc phục triệt để lỗi double-escape XML entities (`"`, `'`, `&`, `<`, `>`) trong tiêu đề chương và mục lục TOC (`nav.xhtml` / `toc.ncx` / `<title>`) qua helper `unescapeXml()` đơn pass (`src/lib/utils/xml.ts`, `txt-parser.ts`, `nav-builder.ts`); sửa `extractJacketMetadataBlock()` chỉ strip ngoặc vuông ngoài cho mẫu `jacket-10` để giữ nguyên `Tên gốc` như `[Vol] Two [End]` / `[Phần 1]` trên 16/17 mẫu; bổ sung giải mã `&dagger;` / `&Dagger;` và tra exact-case trong `decodeHtmlEntities()`; tách inline marker (`*`/`/`/`_`) qua `<br>` và tự escape cú pháp đầu dòng (`\@ Nam`, `\~ ...`, `\###`, …) cho văn xuôi khi trích xuất EPUB → TXT. Toàn bộ pipeline đạt chuẩn (536/536 unit tests trong 24 files pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

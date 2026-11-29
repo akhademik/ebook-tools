@@ -1304,5 +1304,94 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 				fetchSpy.mockRestore();
 			}
 		}, 20000);
+
+		it('decodes &Dagger;/&dagger;/&Prime;, splits bold across <br>, escapes @ Nam prose, and preserves [Vol] Two [End] originalTitle', async () => {
+			const { EpubState } = await import('../src/lib/epub-packer/epub-state.svelte');
+			const { parseTxtToChapters } =
+				await import('../src/lib/epub-packer/parser/epub-source-parser');
+			const fetchSpy = vi
+				.spyOn(globalThis, 'fetch')
+				.mockImplementation(async () => new Response(new Blob(['mock-font']), { status: 200 }));
+
+			try {
+				// 1. External EPUB with &Dagger;, &dagger;, &Prime;, <b>...<br/>...</b>, and <p>@ Nam</p>
+				const zip = new JSZip();
+				zip.file('mimetype', 'application/epub+zip');
+				zip.file(
+					'META-INF/container.xml',
+					'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+				);
+				zip.file(
+					'OEBPS/content.opf',
+					`<?xml version="1.0" encoding="utf-8"?>
+					<package xmlns="http://www.idpf.org/opf/2007/opf" version="3.0" unique-identifier="uid">
+						<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+							<dc:title>External Fixes</dc:title>
+							<dc:identifier id="uid">ext-fixes</dc:identifier>
+						</metadata>
+						<manifest>
+							<item id="c1" href="text/c1.xhtml" media-type="application/xhtml+xml"/>
+						</manifest>
+						<spine><itemref idref="c1"/></spine>
+					</package>`
+				);
+				zip.file(
+					'OEBPS/text/c1.xhtml',
+					`<html xmlns="http://www.w3.org/1999/xhtml"><body>
+						<h1>Chương 1</h1>
+						<p>Ký hiệu &dagger; và &Dagger; và &prime;&Prime;.</p>
+						<p><b>Dòng một<br/>Dòng hai</b></p>
+						<p>@ Nam</p>
+						<p>~ Trích dẫn giả</p>
+						<p>###</p>
+					</body></html>`
+				);
+
+				const extracted = await extractEpubToTxt(zip);
+				expect(extracted.text).toContain('Ký hiệu † và ‡ và ′″.');
+				expect(extracted.text).toContain('*Dòng một*\n*Dòng hai*');
+				expect(extracted.text).toContain('\\@ Nam');
+				expect(extracted.text).toContain('\\~ Trích dẫn giả');
+				expect(extracted.text).toContain('\\###');
+
+				// Re-packing the extracted TXT keeps @ Nam, ~ Trích dẫn giả, and ### as <p>, not headings/breaks
+				const repacked = parseTxtToChapters(extracted.text, {}, 'External Fixes');
+				expect(repacked).toHaveLength(1);
+				expect(repacked[0].html).toContain('<p>@ Nam</p>');
+				expect(repacked[0].html).toContain('<p>~ Trích dẫn giả</p>');
+				expect(repacked[0].html).toContain('<p>###</p>');
+				expect(repacked[0].html).toContain('<b>Dòng một</b>');
+				expect(repacked[0].html).toContain('<b>Dòng hai</b>');
+
+				// 2. Bracketed originalTitle on both template 1 (16/17) and template 10 (brackets) + quoted TOC heading
+				for (const templateId of [1, 10]) {
+					const state = new EpubState();
+					const txt = [
+						'[info]',
+						'Tên sách: "Tôi & Em"',
+						'Tên gốc: [Vol] Two [End]',
+						'[/info]',
+						'',
+						'@@ "Mở Đầu"',
+						'@ "ăn cơm"',
+						'Nội dung.'
+					].join('\n');
+					await state.source.handleFile(new File([txt], 'test.txt', { type: 'text/plain' }));
+					state.jacket.jacketTemplateId = templateId;
+					await state.processEpub();
+
+					const packedZip = await JSZip.loadAsync(await state.epubBlob!.arrayBuffer());
+					const navXml = await packedZip.file('OEBPS/nav.xhtml')!.async('string');
+					expect(navXml).toContain('&quot;ăn cơm&quot;');
+					expect(navXml).not.toContain('&amp;quot;');
+
+					const roundTrip = await extractEpubToTxt(packedZip);
+					expect(roundTrip.text).toContain('Tên gốc: [Vol] Two [End]');
+					expect(roundTrip.text).toContain('@ "ăn cơm"');
+				}
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		}, 20000);
 	});
 });

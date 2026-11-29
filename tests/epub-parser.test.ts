@@ -16,6 +16,7 @@ import {
 	validateTxtSyntax
 } from '../src/lib/epub-packer/parser/epub-source-parser';
 import { buildChapterXhtml } from '../src/lib/epub-packer/xml-builders/chapter-builder';
+import { buildNavXhtml, buildTocNcx } from '../src/lib/epub-packer/xml-builders/nav-builder';
 import { LINE_BREAKERS } from '../src/lib/epub-packer/templates/line-breakers';
 import { escapeXml, validateXhtmlWellFormed } from '../src/lib/utils/xml';
 
@@ -2843,6 +2844,41 @@ Chú thích:
 					const unclosedRes = validateTxtSyntax(unclosedInfo);
 					expect(unclosedRes.isValid).toBe(false);
 					expect(unclosedRes.errors[0].message).toContain('[/info]');
+				});
+
+				it('should NOT double-escape quotes, ampersands, or angle brackets in chapter titles and TOC', () => {
+					const txt = [
+						'@@ "Mở Đầu" & \'Khúc Nhạc\' <1>',
+						'@ "ăn cơm" & "uống trà"',
+						'Nội dung.'
+					].join('\n');
+
+					const chapters = assignSequentialChapterIds(parseTxtToChapters(txt, {}, 'Sách'));
+					expect(chapters).toHaveLength(1);
+					expect(chapters[0].title).toBe('"Mở Đầu" & \'Khúc Nhạc\' <1>');
+
+					const meta = {
+						title: 'Sách Test',
+						author: 'Tác giả',
+						language: 'vi',
+						publisher: '',
+						identifier: 'urn:uuid:test-toc-escape'
+					};
+					const chapterXhtml = buildChapterXhtml(meta, chapters[0]);
+					const navXhtml = buildNavXhtml(meta, chapters);
+					const tocNcx = buildTocNcx(meta, chapters);
+
+					expect(chapterXhtml).toContain(
+						'<title>&quot;Mở Đầu&quot; &amp; &apos;Khúc Nhạc&apos; &lt;1&gt;</title>'
+					);
+					expect(navXhtml).toContain('&quot;ăn cơm&quot; &amp; &quot;uống trà&quot;');
+					expect(tocNcx).toContain('&quot;ăn cơm&quot; &amp; &quot;uống trà&quot;');
+
+					expect(chapterXhtml).not.toContain('&amp;quot;');
+					expect(navXhtml).not.toContain('&amp;quot;');
+					expect(navXhtml).not.toContain('&amp;amp;');
+					expect(tocNcx).not.toContain('&amp;quot;');
+					expect(tocNcx).not.toContain('&amp;amp;');
 				});
 			});
 		});

@@ -4,6 +4,24 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Fix Double-Escape TOC/Title, Giữ Ngoặc Vuông `Tên gốc`, Giải Mã `&Dagger;`, Bold Qua `<br>` & Thoát Ký Tự Đầu Dòng EPUB → TXT)
+
+- Thêm/sửa:
+  - **Chống Double-Escape Trong TOC & `<title>` (`src/lib/utils/xml.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/xml-builders/nav-builder.ts`)**:
+    - Bổ sung `unescapeXml()` giải mã XML character references (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`, `&nbsp;`, `&#...;`, `&#x...;`) trong 1 pass duy nhất.
+    - Áp dụng `unescapeXml()` trong `stripHtmlTags()` (`txt-parser.ts`) và `buildTocTree()` (`nav-builder.ts`) để `"`, `'`, `&`, `<`, `>` trong `@@` / `@` (ví dụ `@ "ăn cơm"`) chỉ bị escape đúng 1 lần thành `&quot;ăn cơm&quot;` thay vì `&amp;quot;`.
+  - **Sửa Trích Xuất Jacket, Entities, `<br>` Inline & Escape Văn Xuôi (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - `extractJacketMetadataBlock()`: chỉ bóc cặp ngoặc vuông ngoài `[ ... ]` trên `Tên gốc` khi jacket thuộc mẫu `jacket-10` (`originalFormat: 'brackets'`), bảo toàn `[Vol] Two [End]` và `[Phần 1]` trên 16/17 mẫu còn lại.
+    - `NAMED_ENTITIES` & `decodeHtmlEntities()`: bổ sung `&dagger;` (`†`), `&Dagger;` (`‡`) và ưu tiên tra exact-case trước khi fallback lowercase (sửa cả `&Dagger;` lẫn `&Prime;`).
+    - `wrapInlineMarker()`: bọc marker `*`/`/`/`_` riêng cho từng dòng khi có `\n` từ `<br>`, tránh vỡ in đậm/nghiêng/gạch chân qua nhiều dòng.
+    - `escapeProseTxtSyntaxLines()`: tự thoát ký tự `\` đầu dòng khi văn xuôi chương EPUB vô tình bắt đầu bằng cú pháp TXT (`@ Nam`, `~ ...`, `> ...`, `###`, `___`, `[A] ...`, `[new]`).
+  - **Kiểm Thử (`tests/helpers.test.ts`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Bổ sung unit tests cho `unescapeXml()`, chống double-escape TOC/`<title>`, giải mã `&Dagger;`/`&dagger;`/`&Prime;`, bold qua `<br>`, escape `\@ Nam` round-trip, và giữ `[Vol] Two [End]` trên cả mẫu `1` và mẫu `10`.
+- Kết quả pipeline: format ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (536/536 pass, 24 files) | knip ✅ | graphify: đã cập nhật (`5203` nodes, `11629` edges, `272` communities).
+- File chính bị ảnh hưởng: `src/lib/utils/xml.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/xml-builders/nav-builder.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/helpers.test.ts`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Fix Sanitize/Giới Hạn Độ Dài Khối `[info]`, Chặn Bỏ Nhầm Chương EPUB Ngoài Có Class `jacket-*` & Lọc Fallback `Khuyết danh`)
 
 - Thêm/sửa:
