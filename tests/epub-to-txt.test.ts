@@ -949,24 +949,28 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 	});
 
 	describe('SVG Line Breaker reverse extraction', () => {
-		it('extracts line-breaker-1..15 back to ___ outside and inside letter, poem, and letter-box blocks', () => {
+		it('extracts standalone line-breaker-1..15 back to ___ and keeps <p>___</p> inside blocks without converting nested SVGs', () => {
 			const html = [
 				'<body>',
 				'<h1 class="main-chap center">Chương 1</h1>',
 				'<p>Đoạn mở.</p>',
 				'<div class="line-breaker-1" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"><line x1="0" y1="14" x2="112" y2="14"/></svg></div>',
+				'<p class="has-dropcap"><span class="dropcap">K</span>hi qua dòng kẻ.</p>',
 				'<div class="letter">',
 				'  <p>Dòng thư 1</p>',
+				'  <p>___</p>',
 				'  <div class="line-breaker-6" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
 				'  <p>Dòng thư 2</p>',
 				'</div>',
 				'<div class="poem">',
 				'  <p>Thơ 1</p>',
+				'  <p>___</p>',
 				'  <div class="line-breaker-10" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
 				'  <p>Thơ 2</p>',
 				'</div>',
 				'<div class="letter-box">',
 				'  <p>Trong khung 1</p>',
+				'  <p>___</p>',
 				'  <div class="line-breaker-15" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
 				'  <p>Trong khung 2</p>',
 				'</div>',
@@ -974,10 +978,12 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			].join('\n');
 
 			const txt = htmlToCleanText(html);
-			expect(txt).toContain('Đoạn mở.\n\n___\n\n[letter]');
-			expect(txt).toContain('[letter]\nDòng thư 1\n\n___\n\nDòng thư 2\n[/letter]');
+			expect(txt).toContain('Đoạn mở.\n\n___\n\nKhi qua dòng kẻ.');
+			expect(txt).toContain('[letter]\nDòng thư 1\n___\nDòng thư 2\n[/letter]');
 			expect(txt).toContain('[poem]\nThơ 1\n___\nThơ 2\n[/poem]');
-			expect(txt).toContain('[letter-box]\nTrong khung 1\n\n___\n\nTrong khung 2\n[/letter-box]');
+			expect(txt).toContain('[letter-box]\nTrong khung 1\n___\nTrong khung 2\n[/letter-box]');
+			// Nested line-breaker-* divs inside letter/poem/letter-box are ignored, so each block has only one ___ from <p>___</p>
+			expect(txt.match(/^___$/gm)?.length).toBe(4);
 		});
 	});
 });

@@ -2635,6 +2635,9 @@ Chú thích:
 					expect(LINE_BREAKERS.map((b) => b.id)).toEqual([
 						1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
 					]);
+					for (const breaker of LINE_BREAKERS) {
+						expect(breaker.svg).toMatch(/^<svg\b[^>]*\baria-hidden="true"/);
+					}
 					for (const breaker of LINE_BREAKERS.slice(0, 5)) {
 						expect(breaker.svg).not.toContain('stroke-opacity="0.65"');
 					}
@@ -2645,6 +2648,9 @@ Chú thích:
 						'___',
 						'Đoạn chứa ___ ở giữa không đổi.',
 						'\\___',
+						'___',
+						'!D',
+						'Đoạn không dropcap.',
 						'[letter]',
 						'Thân gửi bạn,',
 						'___',
@@ -2669,13 +2675,23 @@ Chú thích:
 					const defaultChaps = parseTxtToChapters(txt, {}, 'Sách');
 					expect(defaultChaps).toHaveLength(1);
 					const html1 = defaultChaps[0].html!;
-					expect((html1.match(/class="line-breaker-1"/g) || []).length).toBe(4);
+					expect((html1.match(/class="line-breaker-1"/g) || []).length).toBe(2);
 					expect(html1).toContain('<p>Đoạn chứa ___ ở giữa không đổi.</p>');
 					expect(html1).toContain('<p>___</p>');
+					expect(html1).toContain(
+						'<div class="letter">\n  <p>Thân gửi bạn,</p>\n  <p>___</p>\n  <p>Hẹn gặp lại.</p>\n</div>'
+					);
+					expect(html1).toContain(
+						'<div class="poem">\n  <p>Câu thơ một</p>\n  <p>___</p>\n  <p>Câu thơ hai</p>\n</div>'
+					);
+					expect(html1).toContain(
+						'<div class="letter-box">\n<p>Nội dung trong khung</p>\n<p>___</p>\n<p>Phần sau khung</p>\n</div>'
+					);
 
 					// Selecting another line breaker (e.g. Mẫu 12) or swapping via buildChapterXhtml produces valid XHTML
+					// and automatically applies dropcap after standalone ___ (respecting !D)
 					const customChaps = parseTxtToChapters(txt, { lineBreakerId: 12 }, 'Sách');
-					expect((customChaps[0].html!.match(/class="line-breaker-12"/g) || []).length).toBe(4);
+					expect((customChaps[0].html!.match(/class="line-breaker-12"/g) || []).length).toBe(2);
 
 					const xhtmlSwapped = buildChapterXhtml(
 						{ title: 'Sách', author: 'Tác giả', language: 'vi' },
@@ -2685,10 +2701,34 @@ Chú thích:
 						null,
 						15
 					);
-					expect((xhtmlSwapped.match(/class="line-breaker-15"/g) || []).length).toBe(4);
+					expect((xhtmlSwapped.match(/class="line-breaker-15"/g) || []).length).toBe(2);
 					expect(xhtmlSwapped).not.toContain('line-breaker-1"');
 					expect(xhtmlSwapped).toContain('xmlns="http://www.w3.org/2000/svg"');
+					expect(xhtmlSwapped).toContain(
+						'<p class="has-dropcap"><span class="dropcap">Đ</span>oạn chứa ___ ở giữa không đổi.</p>'
+					);
+					expect(xhtmlSwapped).toContain('<p>Đoạn không dropcap.</p>');
+					expect(xhtmlSwapped).toContain('<p>___</p>');
 					expect(validateXhtmlWellFormed(xhtmlSwapped).valid).toBe(true);
+
+					// Standalone ___ inside [new] still renders SVG line breaker and auto-dropcap
+					const newPageChaps = parseTxtToChapters(
+						'[new]\nĐoạn đầu.\n___\nSau kẻ.\n[/new]',
+						{},
+						'Sách'
+					);
+					expect((newPageChaps[0].html!.match(/class="line-breaker-1"/g) || []).length).toBe(1);
+					const newPageXhtml = buildChapterXhtml(
+						{ title: 'Sách', author: 'Tác giả', language: 'vi' },
+						assignSequentialChapterIds(newPageChaps)[0],
+						true,
+						'',
+						null,
+						1
+					);
+					expect(newPageXhtml).toContain(
+						'<p class="has-dropcap"><span class="dropcap">S</span>au kẻ.</p>'
+					);
 				});
 
 				it('should allow packing TXT with footnote syntax errors when validateSyntax is false without duplicate XML IDs', () => {

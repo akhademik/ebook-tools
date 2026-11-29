@@ -223,10 +223,12 @@
 										aria-hidden="true"&gt;&lt;svg...&gt;...&lt;/svg&gt;&lt;/div&gt;</code
 									><br />
 									<span class="text-xs text-text-mute"
-										>Đường kẻ hoa văn phân đoạn bằng SVG (phải đứng riêng một dòng, không có chữ
-										trước hoặc sau; hỗ trợ cả bên trong <code>[new]</code>, <code>[letter]</code>,
-										<code>[letter-box]</code>, <code>[poem]</code>). Mặc định là Mẫu 1 và có thể
-										chọn 1 trong 15 mẫu ở mục Font.</span
+										>Đường kẻ hoa văn phân đoạn bằng SVG (chỉ dùng đứng riêng một dòng bên ngoài,
+										không lồng trong <code>[poem]</code>, <code>[letter]</code>,
+										<code>[letter-box]</code>; nếu ghi bên trong sẽ giữ nguyên dạng
+										<code>&lt;p&gt;___&lt;/p&gt;</code>). Đoạn văn ngay sau <code>___</code> sẽ tự
+										động áp dụng Dropcap như sau <code>@@</code>/<code>@</code> (trừ khi dùng
+										<code>!D</code>). Mặc định là Mẫu 1 và có thể chọn 1 trong 15 mẫu ở mục Font.</span
 									>
 								</td>
 							</tr>

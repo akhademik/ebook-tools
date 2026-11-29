@@ -940,11 +940,6 @@ function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 				}
 				continue;
 			}
-			if (child.tag === 'div' && isLineBreakerElement(child)) {
-				flushInline();
-				outLines.push('___');
-				continue;
-			}
 			if (child.tag === 'div' && hasClass(child, 'stanza')) {
 				flushInline();
 				const stanzaLines: string[] = [];
@@ -1022,11 +1017,6 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 				continue;
 			}
 			if (child.tag === 'script' || child.tag === 'style' || child.tag === 'noscript') {
-				continue;
-			}
-			if (child.tag === 'div' && isLineBreakerElement(child)) {
-				flushInline();
-				items.push({ kind: 'block', text: '___' });
 				continue;
 			}
 			if (child.tag === 'div' && hasClass(child, 'poem')) {
@@ -1139,7 +1129,8 @@ function renderTableRowDom(tr: DomElementNode, ctx?: InlineRenderContext): strin
 function renderNodesToSegments(
 	nodes: DomNode[],
 	outSegments: OutputSegment[],
-	ctx?: InlineRenderContext
+	ctx?: InlineRenderContext,
+	allowLineBreaker = true
 ): void {
 	let inlineBuffer: DomNode[] = [];
 
@@ -1183,7 +1174,7 @@ function renderNodesToSegments(
 		// 3. [letter-box] container
 		if (tag === 'div' && hasClass(node, 'letter-box')) {
 			flushInlineBuffer();
-			const inner = renderNodesToTxt(node.children, ctx);
+			const inner = renderNodesToTxt(node.children, ctx, false);
 			if (inner) {
 				outSegments.push({ kind: 'block', text: `[letter-box]\n${inner}\n[/letter-box]` });
 			}
@@ -1254,7 +1245,7 @@ function renderNodesToSegments(
 		}
 
 		// 9. Scene breaks (<hr>, line-breaker SVGs & break-classed elements)
-		if (tag === 'div' && isLineBreakerElement(node)) {
+		if (allowLineBreaker && tag === 'div' && isLineBreakerElement(node)) {
 			flushInlineBuffer();
 			outSegments.push({ kind: 'block', text: '___' });
 			continue;
@@ -1336,7 +1327,7 @@ function renderNodesToSegments(
 		if (tag === 'li') {
 			flushInlineBuffer();
 			if (hasAnyBlockChild(node)) {
-				renderNodesToSegments(node.children, outSegments, ctx);
+				renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker);
 			} else {
 				const liText = renderInlineFromElement(node, false, ctx);
 				if (liText) outSegments.push({ kind: 'line', text: liText });
@@ -1353,7 +1344,7 @@ function renderNodesToSegments(
 		// 13. Other block containers (div, section, article, ul, ol, table, aside, etc.)
 		if (BLOCK_LEVEL_TAGS.has(tag) || tag === 'html' || tag === 'body') {
 			flushInlineBuffer();
-			renderNodesToSegments(node.children, outSegments, ctx);
+			renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker);
 			continue;
 		}
 
@@ -1364,9 +1355,13 @@ function renderNodesToSegments(
 	flushInlineBuffer();
 }
 
-function renderNodesToTxt(nodes: DomNode[], ctx?: InlineRenderContext): string {
+function renderNodesToTxt(
+	nodes: DomNode[],
+	ctx?: InlineRenderContext,
+	allowLineBreaker = true
+): string {
 	const segments: OutputSegment[] = [];
-	renderNodesToSegments(nodes, segments, ctx);
+	renderNodesToSegments(nodes, segments, ctx, allowLineBreaker);
 	return cleanTextFormatting(joinSegments(segments));
 }
 

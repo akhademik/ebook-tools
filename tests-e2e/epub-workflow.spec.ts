@@ -658,6 +658,32 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await select.selectOption('12');
 		await expect(previewBreaker).toHaveClass(/line-breaker-12/);
 
+		// Verify ArrowDown/ArrowUp on closed FontSelect trigger button updates value & preview live
+		const h1TriggerBtn = page.locator('#h1-font-select-btn');
+		await h1TriggerBtn.focus();
+		await page.keyboard.press('ArrowDown');
+		await expect(page.locator('#h1-font-select')).not.toHaveValue('default');
+		const firstSelectedH1 = await page.locator('#h1-font-select').inputValue();
+		const h1PreviewFont = await page
+			.locator('h1', { hasText: 'Đây là chapter lớn' })
+			.evaluate((el) => el.style.fontFamily);
+		expect(h1PreviewFont).toContain(firstSelectedH1);
+
+		await page.keyboard.press('ArrowDown');
+		const secondSelectedH1 = await page.locator('#h1-font-select').inputValue();
+		expect(secondSelectedH1).not.toBe(firstSelectedH1);
+
+		await page.keyboard.press('ArrowUp');
+		await expect(page.locator('#h1-font-select')).toHaveValue(firstSelectedH1);
+
+		// Also verify ArrowDown/ArrowUp works while the FontSelect dropdown is open
+		await h1TriggerBtn.click();
+		await expect(page.locator('[role="listbox"]')).toBeVisible();
+		await page.keyboard.press('ArrowDown');
+		await expect(page.locator('#h1-font-select')).toHaveValue(secondSelectedH1);
+		await page.keyboard.press('Escape');
+		await expect(page.locator('[role="listbox"]')).not.toBeVisible();
+
 		// Navigate to Step 5: Đóng gói & pack EPUB
 		await page
 			.getByRole('button', { name: /Đóng gói/i })
@@ -677,7 +703,8 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		const chap1 = await zip.file('OEBPS/text/chap_01.xhtml')?.async('text');
 		const styleCss = await zip.file('OEBPS/styles/style.css')?.async('text');
 		expect(chap1).toBeDefined();
-		expect((chap1!.match(/class="line-breaker-12"/g) || []).length).toBe(2);
+		expect((chap1!.match(/class="line-breaker-12"/g) || []).length).toBe(1);
+		expect(chap1).toContain('<p>___</p>');
 		expect(chap1).not.toContain('line-breaker-1"');
 		expect(styleCss).toContain('.line-breaker-12');
 	});

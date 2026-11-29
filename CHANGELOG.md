@@ -4,6 +4,48 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Giới Hạn `___` Line Breaker Đứng Riêng, Tự Động Dropcap Sau `___` & Đồng Bộ EPUB → TXT)
+
+- Thêm/sửa:
+  - **Parser TXT → EPUB (`src/lib/epub-packer/parser/txt-parser.ts`)**:
+    - Gỡ bỏ chuyển đổi `___` thành SVG Line Breaker bên trong `[poem]`, `[letter]` (`blockStack.length > 0`) và `[letter-box]` (`!isInsideLetterBox`), giữ nguyên nội dung thành `<p>___</p>`. Thẻ `___` vẫn hoạt động bình thường ở đoạn văn đứng riêng và trong `[new]` / `[new:center]`.
+  - **Dropcap Tự Động Sau `___` & Stylesheet (`src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`)**:
+    - Mở rộng `dropcapRegex` trong `buildChapterXhtml()` để tự động áp dụng Dropcap cho đoạn `<p>` ngay sau `<div class="line-breaker-\d+" ...>...</div>` tương tự sau `<h1>`/`<h2>` (vẫn tôn trọng `!D`, guard ký tự chữ cái, trích dẫn mở đầu và loại trừ `[new:center]`).
+    - Cập nhật `getDynamicCss()` nhận diện `line-breaker-\d+` để luôn nạp CSS `.dropcap` ngay cả khi trang/chương chỉ có `___` và đoạn văn mà không có tiêu đề `<h1>`–`<h6>`.
+  - **Trích Xuất Ngược EPUB → TXT (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Bỏ trích xuất `line-breaker-*` bên trong `convertPoemDom()`, `convertLetterDom()` và `div.letter-box` (`allowLineBreaker = false` trong `renderNodesToSegments` / `renderNodesToTxt`), chỉ trích xuất `<div class="line-breaker-*">` đứng riêng về `___` và vẫn trích `<p>___</p>` thành `___`.
+  - **Tài Liệu Cú Pháp & Kiểm Thử (`src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Cập nhật mô tả cú pháp `___` trong Modal hướng dẫn và điều chỉnh unit/E2E test kiểm tra đủ hai chiều TXT ↔ EPUB và tự động Dropcap sau `___`.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 errors, 0 warnings) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (522/522 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5179` nodes, `11527` edges, `267` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-29 (Thêm `aria-hidden="true"` Trực Tiếp Lên Thẻ `<svg>` Line Breaker Chuẩn Calibre Accessibility)
+
+- Thêm/sửa:
+  - **Thuộc Tính `aria-hidden="true"` Trên `<svg>` (`src/lib/epub-packer/templates/line-breakers.ts`)**:
+    - Đặt `aria-hidden="true"` trực tiếp trên cả 15 thẻ `<svg>` (thay vì chỉ ở thẻ `<div>` bọc ngoài), giúp công cụ kiểm tra EPUB/Accessibility của Calibre nhận diện đúng SVG trang trí và loại bỏ cảnh báo `WARNING: An image has no alternative text`.
+  - **Kiểm Thử (`tests/epub-parser.test.ts`)**:
+    - Bổ sung assertion kiểm tra mọi template trong `LINE_BREAKERS` đều có `aria-hidden="true"` trên thẻ `<svg>`.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 err, 0 warn) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (522/522 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5178` nodes, `11528` edges, `271` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/templates/line-breakers.ts`, `tests/epub-parser.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-29 (Hỗ Trợ Phím Mũi Tên Lên/Xuống Chọn Font & Live Preview Trong `FontSelect`)
+
+- Thêm/sửa:
+  - **Điều Hướng Phím Mũi Tên (`src/lib/components/FontSelect.svelte`)**:
+    - Bổ sung `handleTriggerKeydown()`, `handleDropdownKeydown()`, `stepFontSelection()`, `jumpFontSelection()`, và `scrollActiveOptionIntoView()` hỗ trợ `ArrowUp` / `ArrowDown` / `Home` / `End` / `Enter` / `Escape`.
+    - Cho phép nhấn mũi tên lên/xuống ngay trên nút chọn `FontSelect` (kể cả khi dropdown đang đóng hoặc đang mở, bao gồm từ ô tìm kiếm) để đổi font tức thì và cập nhật khung Preview theo thời gian thực tương tự bộ chọn Line Breaker.
+  - **Kiểm Thử (`tests-e2e/epub-workflow.spec.ts`)**:
+    - Bổ sung E2E test kiểm tra nhấn `ArrowDown` / `ArrowUp` khi đóng và khi mở dropdown trên `#h1-font-select-btn` cập nhật đúng giá trị `#h1-font-select` và `font-family` trên tiêu đề Preview.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 err, 0 warn) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (522/522 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5177` nodes, `11527` edges, `281` communities).
+- File chính bị ảnh hưởng: `src/lib/components/FontSelect.svelte`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Đồng Bộ Thứ Tự Bộ Chọn & Preview Font: H1 → H2 → H2 Sub → Line Breaker → Dropcap → Quote → Quote Author)
 
 - Thêm/sửa:
