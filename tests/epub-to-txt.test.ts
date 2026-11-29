@@ -1083,6 +1083,47 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(extracted.text).not.toContain('@!');
 		});
 
+		it('does NOT drop an external EPUB chapter that happens to use <div class="jacket-1">', async () => {
+			const zip = new JSZip();
+			zip.file('mimetype', 'application/epub+zip');
+			zip.file(
+				'META-INF/container.xml',
+				'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+			);
+			zip.file(
+				'OEBPS/content.opf',
+				`<?xml version="1.0" encoding="utf-8"?>
+				<package xmlns="http://www.idpf.org/opf/2007/opf" version="3.0" unique-identifier="uid">
+					<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+						<dc:title>External Jacket Class Chapter</dc:title>
+						<dc:identifier id="uid">ext-jacket-cls</dc:identifier>
+					</metadata>
+					<manifest>
+						<item id="c1" href="text/c1.xhtml" media-type="application/xhtml+xml"/>
+						<item id="c2" href="text/c2.xhtml" media-type="application/xhtml+xml"/>
+					</manifest>
+					<spine>
+						<itemref idref="c1"/>
+						<itemref idref="c2"/>
+					</spine>
+				</package>`
+			);
+			zip.file(
+				'OEBPS/text/c1.xhtml',
+				'<html xmlns="http://www.w3.org/1999/xhtml"><body><div class="jacket-1"><h1>Chương 1</h1><p>Nội dung chương đầu tiên không được phép bị mất.</p></div></body></html>'
+			);
+			zip.file(
+				'OEBPS/text/c2.xhtml',
+				'<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Chương 2</h1><p>Nội dung chương thứ hai.</p></body></html>'
+			);
+
+			const extracted = await extractEpubToTxt(zip);
+			expect(extracted.text).toContain('@@ Chương 1');
+			expect(extracted.text).toContain('Nội dung chương đầu tiên không được phép bị mất.');
+			expect(extracted.text).toContain('@@ Chương 2');
+			expect(extracted.text).toContain('Nội dung chương thứ hai.');
+		});
+
 		it('extracts [info] cleanly and stays idempotent across 3 TXT <-> EPUB round-trips via EpubState', async () => {
 			const { EpubState } = await import('../src/lib/epub-packer/epub-state.svelte');
 			const fetchSpy = vi
@@ -1203,5 +1244,65 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 				fetchSpy.mockRestore();
 			}
 		}, 15000);
+
+		it('preserves quotes and long values in [info] and omits default Khuyết danh author on round-trip', async () => {
+			const { EpubState } = await import('../src/lib/epub-packer/epub-state.svelte');
+			const fetchSpy = vi
+				.spyOn(globalThis, 'fetch')
+				.mockImplementation(async () => new Response(new Blob(['mock-font']), { status: 200 }));
+
+			const longTitle = `"Tôi & Em" - Tập 1 ${'X'.repeat(110)}`; // >= 120 chars with leading quote
+			const longAuthor = 'Nguyễn Văn A '.repeat(9).trim(); // >= 100 chars
+
+			try {
+				// 1. Explicit [info] with quotes and long values survives round-trip intact
+				const state1 = new EpubState();
+				const infoTxt = [
+					'[info]',
+					`Tên sách: ${longTitle}`,
+					`Tác giả: ${longAuthor}`,
+					'Tên gốc: Lập trình C#',
+					'[/info]',
+					'',
+					'@@ Chương 1',
+					'Nội dung thử.'
+				].join('\n');
+				await state1.source.handleFile(new File([infoTxt], 'sach.txt', { type: 'text/plain' }));
+				expect(state1.metadata.title).toBe(longTitle);
+				expect(state1.metadata.author).toBe(longAuthor);
+				expect(state1.jacket.originalTitle).toBe('Lập trình C#');
+
+				await state1.processEpub();
+				const zip1 = await JSZip.loadAsync(await state1.epubBlob!.arrayBuffer());
+				const extracted1 = await extractEpubToTxt(zip1);
+				expect(extracted1.text).toContain(`Tên sách: ${longTitle}`);
+				expect(extracted1.text).toContain(`Tác giả: ${longAuthor}`);
+				expect(extracted1.text).toContain('Tên gốc: Lập trình C#');
+
+				// 2. TXT without [info] / without author does not emit default "Tác giả: Khuyết danh"
+				const state2 = new EpubState();
+				const bareTxt = '@@ Chương 1\nNội dung không có info.';
+				await state2.source.handleFile(
+					new File([bareTxt], 'truyen-ngan.txt', { type: 'text/plain' })
+				);
+				expect(state2.metadata.author).toBe('');
+				await state2.processEpub();
+
+				const zip2 = await JSZip.loadAsync(await state2.epubBlob!.arrayBuffer());
+				const extracted2 = await extractEpubToTxt(zip2);
+				expect(extracted2.text).toContain('[info]');
+				expect(extracted2.text).toContain('Tên sách: Truyen Ngan');
+				expect(extracted2.text).not.toContain('Tác giả: Khuyết danh');
+
+				// Reloading extracted2 keeps author empty instead of promoting fallback to real data
+				const state3 = new EpubState();
+				await state3.source.handleFile(
+					new File([extracted2.text], 'truyen-ngan.txt', { type: 'text/plain' })
+				);
+				expect(state3.metadata.author).toBe('');
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		}, 20000);
 	});
 });

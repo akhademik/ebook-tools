@@ -233,12 +233,28 @@ export function extractMetadataFromTxt(rawText: string): ExtractedMetadata {
 	const distributorPrefixes =
 		/^(?:nhà\s+phát\s+hành|đơn\s+vị\s+phát\s+hành|phát\s+hành|distributor)\s*[:：-]\s*(.+)$/i;
 
-	const cleanValue = (val: string) => {
+	const sanitizeValue = (val: string) => {
+		if (hasExplicitInfoBlock) {
+			return val.replace(/\s+/g, ' ').trim();
+		}
 		return val
 			.replace(/^[#*_\-\s"']+|[#*_\-\s"']+$/g, '')
 			.replace(/\s+/g, ' ')
 			.trim();
 	};
+
+	const fieldSpecs: Array<{
+		key: keyof ExtractedMetadata;
+		pattern: RegExp;
+		maxLen: number;
+	}> = [
+		{ key: 'title', pattern: titlePrefixes, maxLen: 120 },
+		{ key: 'originalTitle', pattern: originalTitlePrefixes, maxLen: 120 },
+		{ key: 'author', pattern: authorPrefixes, maxLen: 100 },
+		{ key: 'translator', pattern: translatorPrefixes, maxLen: 100 },
+		{ key: 'publisher', pattern: publisherPrefixes, maxLen: 100 },
+		{ key: 'distributor', pattern: distributorPrefixes, maxLen: 100 }
+	];
 
 	let h1Title: string | undefined;
 	let standaloneTitle: string | undefined;
@@ -246,51 +262,25 @@ export function extractMetadataFromTxt(rawText: string): ExtractedMetadata {
 	for (const line of lines) {
 		if (!line || /^\[\/?info\]$/i.test(line)) continue;
 
-		let m = line.match(titlePrefixes);
-		if (m && !result.title) {
-			const cleaned = cleanValue(m[1]);
-			if (cleaned && cleaned.length < 120) result.title = cleaned;
-			continue;
+		let matchedField = false;
+		for (const spec of fieldSpecs) {
+			const m = line.match(spec.pattern);
+			if (m) {
+				if (!result[spec.key]) {
+					const cleaned = sanitizeValue(m[1]);
+					if (cleaned && (hasExplicitInfoBlock || cleaned.length < spec.maxLen)) {
+						result[spec.key] = cleaned;
+					}
+				}
+				matchedField = true;
+				break;
+			}
 		}
-
-		m = line.match(originalTitlePrefixes);
-		if (m && !result.originalTitle) {
-			const cleaned = cleanValue(m[1]);
-			if (cleaned && cleaned.length < 120) result.originalTitle = cleaned;
-			continue;
-		}
-
-		m = line.match(authorPrefixes);
-		if (m && !result.author) {
-			const cleaned = cleanValue(m[1]);
-			if (cleaned && cleaned.length < 100) result.author = cleaned;
-			continue;
-		}
-
-		m = line.match(translatorPrefixes);
-		if (m && !result.translator) {
-			const cleaned = cleanValue(m[1]);
-			if (cleaned && cleaned.length < 100) result.translator = cleaned;
-			continue;
-		}
-
-		m = line.match(publisherPrefixes);
-		if (m && !result.publisher) {
-			const cleaned = cleanValue(m[1]);
-			if (cleaned && cleaned.length < 100) result.publisher = cleaned;
-			continue;
-		}
-
-		m = line.match(distributorPrefixes);
-		if (m && !result.distributor) {
-			const cleaned = cleanValue(m[1]);
-			if (cleaned && cleaned.length < 100) result.distributor = cleaned;
-			continue;
-		}
+		if (matchedField) continue;
 
 		// Markdown H1 `# Tiêu đề sách` (only used when not inside an explicit [info] block)
 		if (!hasExplicitInfoBlock && /^#\s+[^#]/.test(line) && !h1Title) {
-			const titleText = cleanValue(line.replace(/^#\s+/, ''));
+			const titleText = sanitizeValue(line.replace(/^#\s+/, ''));
 			if (
 				titleText &&
 				titleText.length < 120 &&
@@ -307,7 +297,7 @@ export function extractMetadataFromTxt(rawText: string): ExtractedMetadata {
 
 		// First non-empty standalone line without colon (potential title in front of metadata block)
 		if (!hasExplicitInfoBlock && !standaloneTitle && !line.includes(':') && line.length < 100) {
-			const cleanLine = cleanValue(line);
+			const cleanLine = sanitizeValue(line);
 			if (
 				cleanLine &&
 				!/^(?:chương|hồi|phần|mục\s+lục|lời\s+mở\s+đầu|lời\s+nói\s+đầu|giới\s+thiệu|tiết|quyển)\b/i.test(

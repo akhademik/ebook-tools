@@ -1887,7 +1887,7 @@ function isJacketDocument(
 			const cls = getAttr(el, 'class') || '';
 			return cls.split(/\s+/).some((c) => /^jacket-(?:[1-9]|1[0-7])$/.test(c));
 		}).length > 0;
-	if (hasJacketClass) return true;
+	if (isToolGenerated && hasJacketClass) return true;
 
 	const lowerPath = path.toLowerCase();
 	const isJacketFile = lowerPath === 'jacket.xhtml' || lowerPath.endsWith('/jacket.xhtml');
@@ -1912,7 +1912,8 @@ function extractJacketMetadataBlock(docRoot: DomElementNode, opfPublisher = ''):
 	const title = getFirstClassText(['title']);
 	const rawOriginal = getFirstClassText(['original']);
 	const originalTitle = rawOriginal.replace(/^\[\s*(.*?)\s*\]$/, '$1').trim();
-	const author = getFirstClassText(['author', 'kicker', 'stamp']);
+	const rawAuthor = getFirstClassText(['author', 'kicker', 'stamp']);
+	const author = /^khuyết\s+danh$/i.test(rawAuthor) ? '' : rawAuthor;
 	const translator = getFirstClassText(['translator']);
 
 	const metaTexts = findElements(docRoot, (node) => hasClass(node, 'meta'))

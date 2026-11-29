@@ -4,6 +4,21 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Fix Sanitize/Giới Hạn Độ Dài Khối `[info]`, Chặn Bỏ Nhầm Chương EPUB Ngoài Có Class `jacket-*` & Lọc Fallback `Khuyết danh`)
+
+- Thêm/sửa:
+  - **Giữ Nguyên Giá Trị Tường Minh Trong `[info]` (`src/lib/utils/text.ts`)**:
+    - Tách chế độ xử lý trong `extractMetadataFromTxt()`: khi `hasExplicitInfoBlock === true`, chỉ gộp khoảng trắng ngang và trim (không cắt `"`, `'`, `#`, `*`, `_`, `-` ở đầu/cuối chuỗi như `"Tôi & Em" - Tập 1` hay `C#`, và không áp giới hạn độ dài `< 120` / `< 100` ký tự); đồng thời chuẩn hóa vòng lặp parse qua bảng `fieldSpecs`. Chế độ đoán tự động ngoài `[info]` giữ nguyên cleanup và giới hạn heuristic.
+  - **An Toàn Nhận Diện Jacket Trên EPUB Ngoài & Lọc Fallback `Khuyết danh` (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Sửa `isJacketDocument()` để chỉ nhận diện theo class `jacket-1..17` khi `isToolGenerated === true` (EPUB ngoài vẫn yêu cầu đồng thời `jacket.xhtml` và liên kết `jacket.css`, tránh bỏ mất chương thật dùng class tương tự).
+    - Trong `extractJacketMetadataBlock()`, bỏ qua `Tác giả: Khuyết danh` (giá trị mặc định từ `EpubState.processEpub()`) để không biến fallback thành dữ liệu khai báo thật khi round-trip.
+  - **Kiểm Thử (`tests/helpers.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Bổ sung unit tests kiểm tra giữ ngoặc kép/ký tự `#`/giá trị dài trong `[info]`, giữ heuristic giới hạn ngoài `[info]`, giữ nguyên chương EPUB ngoài có `<div class="jacket-1">`, và bỏ qua fallback `Khuyết danh` qua round-trip.
+- Kết quả pipeline: format ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (533/533 pass, 24 files) | knip ✅ | graphify: đã cập nhật (`5198` nodes, `11611` edges, `294` communities).
+- File chính bị ảnh hưởng: `src/lib/utils/text.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/helpers.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Nhận Diện EPUB Từ Tool Qua OPF Packer Meta, Bóc/Bỏ Qua `jacket.xhtml` & Khối `[info]...[/info]` Tùy Chọn Idempotent)
 
 - Thêm/sửa:
