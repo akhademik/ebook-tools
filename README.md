@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-29 09:51
-- Đã hoàn thành: Đồng bộ thuật ngữ UI từ `phông`/`Phông` sang `font`/`Font` trên toàn bộ giao diện (EPUB Packer, FontSelect, EpubJacketCarousel, EpubValidatorModal) và cập nhật E2E test khớp với các chỉnh sửa giao diện mới trên trang chủ & Bảng quy ước; tối ưu inject CSS động cho `style.css` chỉ sinh duy nhất `.line-breaker-{n}`; giới hạn thẻ `___` chỉ dùng đứng riêng và tự động áp dụng Dropcap sau `___`. Toàn bộ pipeline đạt chuẩn (522/522 unit tests trong 24 files + 26/26 E2E tests pass).
+- Cập nhật lần cuối: 2026-11-29 10:09
+- Đã hoàn thành: Cập nhật nội dung mẫu khung Xem trước Font (Bước 4) sang văn phong sách thật tiếng Việt (Phương án 3: `PHẦN THỨ NHẤT`, `Nghệ Thuật Của Sự Tĩnh Lặng`, `Ghi chép bên tách trà buổi sáng`, Dropcap `Đ`, trích dẫn Leonardo da Vinci); đồng bộ thuật ngữ UI từ `phông`/`Phông` sang `font`/`Font`; tối ưu inject CSS động cho `style.css` chỉ sinh duy nhất `.line-breaker-{n}`; giới hạn thẻ `___` chỉ dùng đứng riêng và tự động áp dụng Dropcap sau `___`. Toàn bộ pipeline đạt chuẩn (522/522 unit tests trong 24 files + 26/26 E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

@@ -649,7 +649,7 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 				next?.tagName === 'P' &&
 				next.querySelector('.dropcap') &&
 				quote?.tagName === 'BLOCKQUOTE' &&
-				quote.textContent?.includes('To Be')
+				quote.textContent?.includes('Sự giản dị')
 			);
 		});
 		expect(previewOrderOk).toBe(true);
@@ -665,7 +665,7 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await expect(page.locator('#h1-font-select')).not.toHaveValue('default');
 		const firstSelectedH1 = await page.locator('#h1-font-select').inputValue();
 		const h1PreviewFont = await page
-			.locator('h1', { hasText: 'Đây là chapter lớn' })
+			.locator('h1', { hasText: 'PHẦN THỨ NHẤT' })
 			.evaluate((el) => el.style.fontFamily);
 		expect(h1PreviewFont).toContain(firstSelectedH1);
 

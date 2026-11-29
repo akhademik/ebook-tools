@@ -4,6 +4,18 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Cập Nhật Nội Dung Mẫu Khung Xem Trước Font Chuẩn Trang Sách Thật)
+
+- Thêm/sửa:
+  - **Nội Dung Preview Font (`src/lib/epub-packer/components/EpubFontSettingsSection.svelte`)**:
+    - Thay toàn bộ văn bản placeholder kỹ thuật (`"Đây là chapter lớn"`, `"Đây là chapter nhỏ"`, `"To Be, or Not To Be..."`) bằng nội dung sách tản văn tiếng Việt tự nhiên (Phương án 3): H1 `"PHẦN THỨ NHẤT"`, H2 `"Nghệ Thuật Của Sự Tĩnh Lặng"`, H2 Sub `"Ghi chép bên tách trà buổi sáng"`, đoạn mở đầu với Dropcap chữ `"Đ"`, trích dẫn `"“Sự giản dị chính là đỉnh cao của nét tinh tế.”"` và tác giả `"— Leonardo da Vinci"`.
+  - **Kiểm Thử (`tests-e2e/epub-workflow.spec.ts`)**:
+    - Cập nhật selector kiểm tra H1 (`"PHẦN THỨ NHẤT"`) và quote (`"Sự giản dị"`) trong khung Xem trước Bước 4.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 errors, 0 warnings) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (522/522 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5183` nodes, `11548` edges, `320` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubFontSettingsSection.svelte`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Đồng Bộ Thuật Ngữ `font` Thay Cho `phông` & Cập Nhật E2E Theo Chỉnh Sửa Giao Diện)
 
 - Thêm/sửa:
