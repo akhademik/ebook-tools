@@ -655,4 +655,20 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		const errors = findDescendingSpecificityErrors(css);
 		expect(errors).toEqual([]);
 	});
+
+	it('should include line-breaker-1..9 SVG styles when chapters contain a line-breaker without specificity regressions', () => {
+		const chapters: EpubChapterItem[] = [
+			{
+				xmlId: 'ch1',
+				fileName: 'chap_01',
+				title: 'Chương 1',
+				html: '<p>Đoạn 1</p><div class="line-breaker-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 30"></svg></div><p>Đoạn 2</p>'
+			}
+		];
+		const css = getDynamicCss(chapters);
+		expect(css).toContain('.line-breaker-1');
+		expect(css).toContain('.line-breaker-9');
+		expect(css).toContain('max-height: 28px;');
+		expect(findDescendingSpecificityErrors(css)).toEqual([]);
+	});
 });

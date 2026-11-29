@@ -562,4 +562,134 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await expect(page.getByRole('heading', { name: /EPUB → TXT/i })).toBeVisible();
 		await expect(page.locator('text=Kéo thả hoặc click để chọn file .EPUB')).toBeVisible();
 	});
+
+	test('should allow selecting line breaker style, update font preview before the quote, and pack selected SVG into EPUB', async ({
+		page
+	}) => {
+		await page.goto('/epub-packer');
+		await page.waitForLoadState('networkidle');
+
+		const txtContent = [
+			'@@ Chương 1',
+			'Đoạn mở đầu.',
+			'___',
+			'[letter]',
+			'Nội dung thư.',
+			'___',
+			'[/letter]'
+		].join('\n');
+
+		const fileInput = page.locator('input[type="file"]').first();
+		await expect(fileInput).toBeAttached();
+		await fileInput.setInputFiles({
+			name: 'line-breaker-test.txt',
+			mimeType: 'text/plain',
+			buffer: Buffer.from(txtContent, 'utf-8')
+		});
+
+		await expect(page.getByText(/Đã xử lý file \.TXT thành công/i).first()).toBeVisible({
+			timeout: 25000
+		});
+
+		// Navigate to Step 4: Phông chữ
+		await page
+			.getByRole('button', { name: /Phông chữ/i })
+			.first()
+			.click();
+
+		const select = page.locator('#line-breaker-select');
+		await expect(select).toBeVisible();
+		await expect(select).toHaveValue('1');
+
+		const optionLabels = await select.locator('option').allTextContents();
+		expect(optionLabels).toEqual([
+			'Mẫu 1',
+			'Mẫu 2',
+			'Mẫu 3',
+			'Mẫu 4',
+			'Mẫu 5',
+			'Mẫu 6',
+			'Mẫu 7',
+			'Mẫu 8',
+			'Mẫu 9'
+		]);
+
+		// Verify preview displays line-breaker-1 directly before the Shakespeare quote
+		const previewBreaker = page.locator('.line-breaker-preview');
+		await expect(previewBreaker).toHaveClass(/line-breaker-1/);
+		await expect(previewBreaker.locator('svg')).toBeVisible();
+		const isBeforeQuote = await previewBreaker.evaluate((el) => {
+			const next = el.nextElementSibling;
+			return Boolean(next && next.tagName === 'BLOCKQUOTE' && next.textContent?.includes('To Be'));
+		});
+		expect(isBeforeQuote).toBe(true);
+
+		// Switch to Mẫu 5 and verify preview updates immediately
+		await select.selectOption('5');
+		await expect(previewBreaker).toHaveClass(/line-breaker-5/);
+
+		// Navigate to Step 5: Đóng gói & pack EPUB
+		await page
+			.getByRole('button', { name: /Đóng gói/i })
+			.first()
+			.click();
+
+		await page.getByRole('button', { name: /Đóng gói file EPUB/i }).click();
+		const downloadBtn = page.getByRole('button', { name: /Tải file \.EPUB/i });
+		await expect(downloadBtn).toBeEnabled({ timeout: 25000 });
+
+		const [download] = await Promise.all([page.waitForEvent('download'), downloadBtn.click()]);
+		const downloadPath = await download.path();
+		expect(downloadPath).toBeTruthy();
+
+		const epubBuffer = fs.readFileSync(downloadPath!);
+		const zip = await JSZip.loadAsync(epubBuffer);
+		const chap1 = await zip.file('OEBPS/text/chap_01.xhtml')?.async('text');
+		const styleCss = await zip.file('OEBPS/styles/style.css')?.async('text');
+		expect(chap1).toBeDefined();
+		expect((chap1!.match(/class="line-breaker-5"/g) || []).length).toBe(2);
+		expect(chap1).not.toContain('line-breaker-1');
+		expect(styleCss).toContain('.line-breaker-5');
+	});
+
+	test('should show ignore-syntax checkbox above TXT error and allow packing when checked', async ({
+		page
+	}) => {
+		await page.goto('/epub-packer');
+		await page.waitForLoadState('networkidle');
+
+		const brokenTxt = [
+			'@@ Chương 1',
+			'Đoạn văn dùng {1} để kiểm tra dàn trang mà chưa có mục Chú thích.'
+		].join('\n');
+
+		const fileInput = page.locator('input[type="file"]').first();
+		await fileInput.setInputFiles({
+			name: 'layout-draft.txt',
+			mimeType: 'text/plain',
+			buffer: Buffer.from(brokenTxt, 'utf-8')
+		});
+
+		// Syntax error blocks chapters and shows ignore checkbox right above it
+		await expect(page.getByText(/Tìm thấy '\{1\}'/i)).toBeVisible({ timeout: 25000 });
+		const packStepBtn = page.getByRole('button', { name: /Đóng gói/i }).first();
+		await expect(packStepBtn).toBeDisabled();
+
+		const ignoreCheckbox = page.locator('#epub-ignore-txt-syntax-errors');
+		await expect(ignoreCheckbox).toBeVisible();
+		await expect(ignoreCheckbox).not.toBeChecked();
+
+		// Tick ignore checkbox -> re-parses immediately, unlocks packing, and builds EPUB
+		await ignoreCheckbox.check();
+		await expect(page.getByText(/Đã xử lý file \.TXT thành công/i).first()).toBeVisible({
+			timeout: 25000
+		});
+		await expect(packStepBtn).toBeEnabled();
+
+		await packStepBtn.click();
+		await page.getByRole('button', { name: /Đóng gói file EPUB/i }).click();
+		await expect(page.getByRole('button', { name: /Tải file \.EPUB/i })).toBeEnabled({
+			timeout: 25000
+		});
+	});
 });

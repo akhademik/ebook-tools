@@ -707,6 +707,18 @@ function isNoToc(attrs: string): boolean {
 }
 
 /**
+ * Checks if a DOM element is a decorative SVG line breaker (`line-breaker-1`..`line-breaker-N`).
+ */
+function isLineBreakerElement(el: DomElementNode): boolean {
+	const cls = el.attrs['class'];
+	if (!cls) return false;
+	return cls
+		.toLowerCase()
+		.split(/\s+/)
+		.some((token) => /^line-breaker-\d+$/.test(token) || token === 'line-breaker');
+}
+
+/**
  * Break patterns in general EPUBs.
  */
 const BIG_BREAK_PATTERN =
@@ -928,6 +940,11 @@ function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 				}
 				continue;
 			}
+			if (child.tag === 'div' && isLineBreakerElement(child)) {
+				flushInline();
+				outLines.push('___');
+				continue;
+			}
 			if (child.tag === 'div' && hasClass(child, 'stanza')) {
 				flushInline();
 				const stanzaLines: string[] = [];
@@ -1005,6 +1022,11 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 				continue;
 			}
 			if (child.tag === 'script' || child.tag === 'style' || child.tag === 'noscript') {
+				continue;
+			}
+			if (child.tag === 'div' && isLineBreakerElement(child)) {
+				flushInline();
+				items.push({ kind: 'block', text: '___' });
 				continue;
 			}
 			if (child.tag === 'div' && hasClass(child, 'poem')) {
@@ -1231,7 +1253,12 @@ function renderNodesToSegments(
 			continue;
 		}
 
-		// 9. Scene breaks (<hr> & break-classed elements)
+		// 9. Scene breaks (<hr>, line-breaker SVGs & break-classed elements)
+		if (tag === 'div' && isLineBreakerElement(node)) {
+			flushInlineBuffer();
+			outSegments.push({ kind: 'block', text: '___' });
+			continue;
+		}
 		if (tag === 'hr') {
 			flushInlineBuffer();
 			outSegments.push({

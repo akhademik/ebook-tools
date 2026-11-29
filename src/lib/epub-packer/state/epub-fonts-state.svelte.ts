@@ -1,4 +1,5 @@
 // src/lib/epub-packer/state/epub-fonts-state.svelte.ts
+import { DEFAULT_LINE_BREAKER_ID } from '../templates/line-breakers';
 
 export class EpubFontsState {
 	jacketFont = $state<string>('default');
@@ -11,4 +12,5 @@ export class EpubFontsState {
 	dropcapFont = $state<string>('default');
 	quoteFont = $state<string>('default');
 	quoteAuthorFont = $state<string>('default');
+	lineBreakerId = $state<number>(DEFAULT_LINE_BREAKER_ID);
 }
