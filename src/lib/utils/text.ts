@@ -185,9 +185,11 @@ export function cleanTitleFromFileName(name: unknown): string {
 
 export interface ExtractedMetadata {
 	title?: string;
+	originalTitle?: string;
 	author?: string;
 	translator?: string;
 	publisher?: string;
+	distributor?: string;
 }
 
 /**
@@ -205,61 +207,80 @@ export function extractMetadataFromTxt(rawText: string): ExtractedMetadata {
 	// Only inspect the top lines (header block up to 50 lines / 8000 chars)
 	// Slice first before NFC normalizing to avoid unnecessary O(n) normalization across entire book
 	const text = rawText.slice(0, 8000).normalize('NFC');
-	const lines = text
-		.split('\n')
-		.slice(0, 50)
-		.map((l) => l.trim());
+	const rawTopLines = text.split('\n');
+	const firstNonEmptyIdx = rawTopLines.findIndex((l) => l.trim() !== '');
+	const hasExplicitInfoBlock =
+		firstNonEmptyIdx !== -1 && /^\[info\]$/i.test(rawTopLines[firstNonEmptyIdx].trim());
+
+	let lines: string[];
+	if (hasExplicitInfoBlock) {
+		const endInfoIdx = rawTopLines.findIndex(
+			(l, idx) => idx > firstNonEmptyIdx && /^\[\/info\]$/i.test(l.trim())
+		);
+		const sliceEnd = endInfoIdx !== -1 ? endInfoIdx : rawTopLines.length;
+		lines = rawTopLines.slice(firstNonEmptyIdx + 1, sliceEnd).map((l) => l.trim());
+	} else {
+		lines = rawTopLines.slice(0, 50).map((l) => l.trim());
+	}
 
 	const titlePrefixes = /^(?:tên\s+sách|tựa\s+sách|nhan\s+đề|tiêu\s+đề|title)\s*[:：-]\s*(.+)$/i;
+	const originalTitlePrefixes =
+		/^(?:tên\s+gốc|nhan\s+đề\s+gốc|tựa\s+gốc|original\s+title)\s*[:：-]\s*(.+)$/i;
 	const authorPrefixes = /^(?:tác\s+giả|nguyên\s+tác|tác\s+phẩm\s+của|author)\s*[:：-]\s*(.+)$/i;
 	const translatorPrefixes =
 		/^(?:dịch\s+giả|người\s+dịch|chuyển\s+ngữ|bản\s+dịch|translator)\s*[:：-]\s*(.+)$/i;
 	const publisherPrefixes = /^(?:nhà\s+xuất\s+bản|nxb|publisher)\s*[:：-]\s*(.+)$/i;
+	const distributorPrefixes =
+		/^(?:nhà\s+phát\s+hành|đơn\s+vị\s+phát\s+hành|phát\s+hành|distributor)\s*[:：-]\s*(.+)$/i;
 
-	const cleanValue = (val: string) => {
+	const sanitizeValue = (val: string) => {
+		if (hasExplicitInfoBlock) {
+			return val.replace(/\s+/g, ' ').trim();
+		}
 		return val
 			.replace(/^[#*_\-\s"']+|[#*_\-\s"']+$/g, '')
 			.replace(/\s+/g, ' ')
 			.trim();
 	};
 
+	const fieldSpecs: Array<{
+		key: keyof ExtractedMetadata;
+		pattern: RegExp;
+		maxLen: number;
+	}> = [
+		{ key: 'title', pattern: titlePrefixes, maxLen: 120 },
+		{ key: 'originalTitle', pattern: originalTitlePrefixes, maxLen: 120 },
+		{ key: 'author', pattern: authorPrefixes, maxLen: 100 },
+		{ key: 'translator', pattern: translatorPrefixes, maxLen: 100 },
+		{ key: 'publisher', pattern: publisherPrefixes, maxLen: 100 },
+		{ key: 'distributor', pattern: distributorPrefixes, maxLen: 100 }
+	];
+
 	let h1Title: string | undefined;
 	let standaloneTitle: string | undefined;
 
 	for (const line of lines) {
-		if (!line) continue;
+		if (!line || /^\[\/?info\]$/i.test(line)) continue;
 
-		let m = line.match(titlePrefixes);
-		if (m && !result.title) {
-			const cleaned = cleanValue(m[1]);
-			if (cleaned && cleaned.length < 120) result.title = cleaned;
-			continue;
+		let matchedField = false;
+		for (const spec of fieldSpecs) {
+			const m = line.match(spec.pattern);
+			if (m) {
+				if (!result[spec.key]) {
+					const cleaned = sanitizeValue(m[1]);
+					if (cleaned && (hasExplicitInfoBlock || cleaned.length < spec.maxLen)) {
+						result[spec.key] = cleaned;
+					}
+				}
+				matchedField = true;
+				break;
+			}
 		}
+		if (matchedField) continue;
 
-		m = line.match(authorPrefixes);
-		if (m && !result.author) {
-			const cleaned = cleanValue(m[1]);
-			if (cleaned && cleaned.length < 100) result.author = cleaned;
-			continue;
-		}
-
-		m = line.match(translatorPrefixes);
-		if (m && !result.translator) {
-			const cleaned = cleanValue(m[1]);
-			if (cleaned && cleaned.length < 100) result.translator = cleaned;
-			continue;
-		}
-
-		m = line.match(publisherPrefixes);
-		if (m && !result.publisher) {
-			const cleaned = cleanValue(m[1]);
-			if (cleaned && cleaned.length < 100) result.publisher = cleaned;
-			continue;
-		}
-
-		// Markdown H1 `# Tiêu đề sách`
-		if (/^#\s+[^#]/.test(line) && !h1Title) {
-			const titleText = cleanValue(line.replace(/^#\s+/, ''));
+		// Markdown H1 `# Tiêu đề sách` (only used when not inside an explicit [info] block)
+		if (!hasExplicitInfoBlock && /^#\s+[^#]/.test(line) && !h1Title) {
+			const titleText = sanitizeValue(line.replace(/^#\s+/, ''));
 			if (
 				titleText &&
 				titleText.length < 120 &&
@@ -275,8 +296,8 @@ export function extractMetadataFromTxt(rawText: string): ExtractedMetadata {
 		}
 
 		// First non-empty standalone line without colon (potential title in front of metadata block)
-		if (!standaloneTitle && !line.includes(':') && line.length < 100) {
-			const cleanLine = cleanValue(line);
+		if (!hasExplicitInfoBlock && !standaloneTitle && !line.includes(':') && line.length < 100) {
+			const cleanLine = sanitizeValue(line);
 			if (
 				cleanLine &&
 				!/^(?:chương|hồi|phần|mục\s+lục|lời\s+mở\s+đầu|lời\s+nói\s+đầu|giới\s+thiệu|tiết|quyển)\b/i.test(

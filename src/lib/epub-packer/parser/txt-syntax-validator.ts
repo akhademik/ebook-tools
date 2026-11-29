@@ -74,6 +74,20 @@ interface FootnoteSectionInspection {
 
 const FOOTNOTE_HEADER_RE = /^\s*chú thích:\s*$/i;
 
+const ESCAPABLE_PREFIX_CHARS = new Set(['@', '~', '>', '#', '*', '/', '_', '[', '!']);
+
+/**
+ * Checks whether a trimmed TXT line starts with a backslash escaping a syntax prefix
+ * (such as `\@`, `\~`, `\>`, `\#`, `\*`, `\/`, `\_`, `\[`, or `\!D`).
+ */
+export function isEscapedSyntaxLine(stripped: string): boolean {
+	return (
+		stripped.startsWith('\\') &&
+		stripped.length > 1 &&
+		ESCAPABLE_PREFIX_CHARS.has(stripped.charAt(1))
+	);
+}
+
 /**
  * Inspects the single end-of-book "Chú thích:" section.
  * Enforces:
@@ -139,7 +153,7 @@ function inspectFootnoteSection(lines: string[]): FootnoteSectionInspection {
 
 	for (let j = footnoteIdx + 1; j < lines.length; j++) {
 		const afterLine = lines[j].trim();
-		if (/^@@/i.test(afterLine) || /^\[(new|new:center)\]$/i.test(afterLine)) {
+		if (/^@@/i.test(afterLine) || /^\[(new|new:center|info)\]$/i.test(afterLine)) {
 			errors.push({
 				lineNum: j + 1,
 				lineContent: lines[j],
@@ -177,8 +191,8 @@ function checkInlineFormatting(line: string, lineNum: number, warnings: TxtSynta
 	let sanitized = maskWithSpaces(line, /https?:\/\/[^\s]+/gi);
 	// Mask fractions, dates & address numbers like 1/2, 15/10/2026, 21/1, 21/1A, 21/1/3
 	sanitized = maskWithSpaces(sanitized, /\b\d+[\p{L}]?(?:\/\d+[\p{L}]?)+\b/gu);
-	// Mask known tag constructs like [/poem], [/letter], [/letter-box], [/new], [/new:center]
-	sanitized = maskWithSpaces(sanitized, /\[\/(?:poem|letter|letter-box|new|new:center)\]/gi);
+	// Mask known tag constructs like [/poem], [/letter], [/letter-box], [/new], [/new:center], [/info]
+	sanitized = maskWithSpaces(sanitized, /\[\/?(?:poem|letter|letter-box|new|new:center|info)\]/gi);
 
 	const spans: Array<{ start: number; end: number; tag: string }> = [];
 
@@ -301,6 +315,9 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 	const contentLines = footnoteIdx !== -1 ? lines.slice(0, footnoteIdx) : lines;
 
 	const blockStack: OpenBlockInfo[] = [];
+	let hasSeenNonEmptyBeforeInfo = false;
+	let infoBlockCount = 0;
+	let firstInfoLineNum = 0;
 
 	for (let i = 0; i < contentLines.length; i++) {
 		const rawLine = contentLines[i];
@@ -309,15 +326,84 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 
 		if (!stripped) continue;
 
-		// Check for escaped lines like \[poem] or \@: skip block/heading rules, but still validate inline {n} syntax
-		if (
-			stripped.startsWith('\\') &&
-			stripped.length > 1 &&
-			['@', '~', '>', '#', '*', '/', '_', '['].includes(stripped.charAt(1))
-		) {
-			checkFootnoteSyntax(rawLine, lineNum, errors);
+		// Check for escaped lines like \[poem], \@, or \!D: skip block/heading rules, but still validate inline {n} syntax
+		if (isEscapedSyntaxLine(stripped)) {
+			if (!blockStack.some((b) => b.tag === 'info')) {
+				hasSeenNonEmptyBeforeInfo = true;
+				checkFootnoteSyntax(rawLine, lineNum, errors);
+			}
 			continue;
 		}
+
+		// Handle [info]...[/info]: optional first block, at most 1 per TXT file, lines inside are optional
+		if (/^\[info\]$/i.test(stripped)) {
+			if (infoBlockCount >= 1) {
+				errors.push({
+					lineNum,
+					lineContent: rawLine,
+					tag: '[info]',
+					message: `Dòng ${lineNum}: Phát hiện nhiều hơn một khối [info] (đã mở trước đó tại dòng ${firstInfoLineNum}). Mỗi file TXT chỉ được phép có tối đa 1 khối [info] ở đầu file.`
+				});
+			} else if (blockStack.length > 0) {
+				const currentTop = blockStack[blockStack.length - 1];
+				errors.push({
+					lineNum,
+					lineContent: rawLine,
+					tag: '[info]',
+					message: `Dòng ${lineNum}: Khối [info] bắt buộc phải đứng đầu tiên trong file TXT, không được mở bên trong khối [${currentTop.tag}] (mở tại dòng ${currentTop.lineNum}).`
+				});
+			} else if (hasSeenNonEmptyBeforeInfo) {
+				errors.push({
+					lineNum,
+					lineContent: rawLine,
+					tag: '[info]',
+					message: `Dòng ${lineNum}: Khối [info] bắt buộc phải là khối đứng đầu tiên trong file TXT (trước mọi tiêu đề, đoạn văn hoặc khối nội dung khác).`
+				});
+			}
+
+			infoBlockCount++;
+			if (firstInfoLineNum === 0) {
+				firstInfoLineNum = lineNum;
+			}
+			if (!blockStack.some((b) => b.tag === 'info')) {
+				blockStack.push({
+					tag: 'info',
+					closeTag: 'info',
+					lineNum,
+					lineContent: rawLine
+				});
+			}
+			continue;
+		}
+		if (/^\[\/info\]$/i.test(stripped)) {
+			hasSeenNonEmptyBeforeInfo = true;
+			const topIndex = blockStack.findLastIndex((b) => b.closeTag === 'info');
+			if (topIndex === -1) {
+				errors.push({
+					lineNum,
+					lineContent: rawLine,
+					tag: '[/info]',
+					message: `Dòng ${lineNum}: Thấy thẻ đóng [/info] nhưng không có thẻ mở [info] tương ứng trước đó.`
+				});
+			} else {
+				if (topIndex < blockStack.length - 1) {
+					const unclosed = blockStack[blockStack.length - 1];
+					errors.push({
+						lineNum,
+						lineContent: rawLine,
+						tag: '[/info]',
+						message: `Dòng ${lineNum}: Đóng thẻ [/info] nhưng thẻ [${unclosed.tag}] mở tại dòng ${unclosed.lineNum} chưa được đóng.`
+					});
+				}
+				blockStack.splice(topIndex, 1);
+			}
+			continue;
+		}
+		if (blockStack.some((b) => b.tag === 'info')) {
+			continue;
+		}
+
+		hasSeenNonEmptyBeforeInfo = true;
 
 		// Check for opening tags: [poem], [letter], [letter-box], [new], [new:center]
 		const openBlockMatch = stripped.match(/^\[(poem|letter|letter-box)\]$/i);
@@ -527,9 +613,20 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 	// Strict footnote validation: each {n} must appear exactly 2 times (1 in body + 1 after "Chú thích:")
 	if (footnoteInspection.errors.length === 0) {
 		const bodyCallsByNum = new Map<string, number[]>();
+		let isInsideInfoForFootnotes = false;
 		for (let i = 0; i < contentLines.length; i++) {
 			const rawLine = contentLines[i];
-			if (!rawLine.trim()) continue;
+			const trimmed = rawLine.trim();
+			if (!trimmed) continue;
+			if (/^\[info\]$/i.test(trimmed)) {
+				isInsideInfoForFootnotes = true;
+				continue;
+			}
+			if (/^\[\/info\]$/i.test(trimmed)) {
+				isInsideInfoForFootnotes = false;
+				continue;
+			}
+			if (isInsideInfoForFootnotes) continue;
 			for (const m of rawLine.matchAll(/\{(\d+)\}/g)) {
 				const existing = bodyCallsByNum.get(m[1]) ?? [];
 				existing.push(i + 1);

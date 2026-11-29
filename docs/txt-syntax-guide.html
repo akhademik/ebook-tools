@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="vi">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Bảng Tra Cứu Cú Pháp TXT → EPUB — Ebook Forge</title>
+		<style>
+			:root {
+				--bg: #f6f4ee;
+				--paper: #ffffff;
+				--panel: #faf8f3;
+				--ink: #1e293b;
+				--muted: #526071;
+				--border: #dcd6c8;
+				--accent: #b45309;
+				--accent-soft: #fef3c7;
+				--ok: #15803d;
+				--ok-soft: #dcfce7;
+				--warn: #b91c1c;
+				--warn-soft: #fee2e2;
+				--info: #1d4ed8;
+				--info-soft: #dbeafe;
+				--code-bg: #f1ede3;
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				margin: 0;
+				padding: 0;
+				background: var(--bg);
+				color: var(--ink);
+				font-family:
+					'Segoe UI',
+					'Inter',
+					system-ui,
+					-apple-system,
+					sans-serif;
+				font-size: 12.2px;
+				line-height: 1.45;
+			}
+
+			.toolbar {
+				position: sticky;
+				top: 0;
+				z-index: 20;
+				background: rgba(255, 255, 255, 0.95);
+				backdrop-filter: blur(8px);
+				border-bottom: 1px solid var(--border);
+				padding: 8px 20px;
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+			}
+
+			.toolbar-nav {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 6px;
+			}
+
+			.toolbar-nav a {
+				text-decoration: none;
+				color: var(--muted);
+				font-size: 11.5px;
+				font-weight: 600;
+				padding: 3px 8px;
+				border-radius: 5px;
+			}
+
+			.toolbar-nav a:hover {
+				color: var(--accent);
+				background: var(--accent-soft);
+			}
+
+			.print-btn {
+				background: var(--accent);
+				color: #fff;
+				border: none;
+				border-radius: 6px;
+				padding: 6px 12px;
+				font-size: 12px;
+				font-weight: 700;
+				cursor: pointer;
+			}
+
+			.page {
+				max-width: 940px;
+				margin: 16px auto 32px;
+				background: var(--paper);
+				border: 1px solid var(--border);
+				border-radius: 10px;
+				padding: 22px 26px;
+				box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+			}
+
+			header.doc-header {
+				border-bottom: 2px solid var(--ink);
+				padding-bottom: 10px;
+				margin-bottom: 14px;
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: space-between;
+				align-items: flex-end;
+				gap: 8px;
+			}
+
+			.doc-kicker {
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--accent);
+				margin-bottom: 2px;
+			}
+
+			header.doc-header h1 {
+				margin: 0;
+				font-size: 20px;
+				line-height: 1.2;
+			}
+
+			header.doc-header p {
+				margin: 3px 0 0;
+				color: var(--muted);
+				font-size: 11.5px;
+			}
+
+			.align-rule {
+				background: var(--panel);
+				border: 1px solid var(--border);
+				border-radius: 6px;
+				padding: 6px 10px;
+				font-size: 11.5px;
+				margin-bottom: 14px;
+			}
+
+			section {
+				margin-bottom: 14px;
+			}
+
+			h2.section-title {
+				font-size: 13.5px;
+				margin: 0 0 6px;
+				padding: 4px 10px;
+				background: var(--panel);
+				border-left: 3.5px solid var(--accent);
+				border-radius: 0 5px 5px 0;
+				break-after: avoid;
+				page-break-after: avoid;
+			}
+
+			table {
+				width: 100%;
+				border-collapse: collapse;
+				margin: 0;
+				font-size: 11.5px;
+			}
+
+			th,
+			td {
+				border: 1px solid var(--border);
+				padding: 5px 8px;
+				text-align: left;
+				vertical-align: top;
+			}
+
+			thead th {
+				background: #efeadd;
+				font-weight: 700;
+			}
+
+			tr {
+				break-inside: avoid;
+				page-break-inside: avoid;
+			}
+
+			code,
+			pre {
+				font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+			}
+
+			code.tok {
+				background: var(--code-bg);
+				border: 1px solid var(--border);
+				padding: 0 4px;
+				border-radius: 4px;
+				font-size: 11px;
+				color: #7c2d12;
+				white-space: nowrap;
+			}
+
+			pre.sample {
+				background: #fbfaf6;
+				border: 1px solid var(--border);
+				border-radius: 6px;
+				padding: 8px 10px;
+				margin: 4px 0 0;
+				font-size: 10.8px;
+				line-height: 1.4;
+				white-space: pre-wrap;
+				word-break: break-word;
+			}
+
+			.two-col {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 10px;
+				break-inside: avoid;
+				page-break-inside: avoid;
+			}
+
+			.box {
+				background: var(--panel);
+				border: 1px solid var(--border);
+				border-radius: 6px;
+				padding: 8px 10px;
+				break-inside: avoid;
+				page-break-inside: avoid;
+			}
+
+			.box-title {
+				font-size: 11.8px;
+				font-weight: 700;
+				margin-bottom: 5px;
+			}
+
+			.badge {
+				display: inline-block;
+				font-size: 9.8px;
+				font-weight: 700;
+				padding: 0 5px;
+				border-radius: 999px;
+				margin-right: 3px;
+				white-space: nowrap;
+			}
+
+			.b-ok {
+				background: var(--ok-soft);
+				color: var(--ok);
+			}
+			.b-warn {
+				background: var(--warn-soft);
+				color: var(--warn);
+			}
+			.b-info {
+				background: var(--info-soft);
+				color: var(--info);
+			}
+			.b-accent {
+				background: var(--accent-soft);
+				color: var(--accent);
+			}
+
+			.matrix td,
+			.matrix th {
+				text-align: center;
+				font-size: 10.5px;
+				padding: 4px 5px;
+			}
+
+			.matrix td:first-child,
+			.matrix th:first-child {
+				text-align: left;
+				font-weight: 700;
+			}
+
+			.doc-footer {
+				margin-top: 14px;
+				padding-top: 8px;
+				border-top: 1px solid var(--border);
+				font-size: 10.5px;
+				color: var(--muted);
+				display: flex;
+				justify-content: space-between;
+			}
+
+			@page {
+				size: A4;
+				margin: 9mm 11mm;
+			}
+
+			@media print {
+				body {
+					background: #fff;
+					font-size: 10.8px;
+					-webkit-print-color-adjust: exact;
+					print-color-adjust: exact;
+				}
+				.toolbar {
+					display: none !important;
+				}
+				.page {
+					max-width: none;
+					margin: 0;
+					padding: 0;
+					border: none;
+					border-radius: 0;
+					box-shadow: none;
+				}
+				section {
+					margin-bottom: 11px;
+				}
+			}
+
+			@media (max-width: 720px) {
+				.page {
+					margin: 10px;
+					padding: 14px;
+				}
+				.two-col {
+					grid-template-columns: 1fr;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="toolbar">
+			<div class="toolbar-nav">
+				<a href="#headings">1. Tiêu đề &amp; Trang</a>
+				<a href="#breaks">2. Dropcap &amp; Phân đoạn</a>
+				<a href="#quotes">3. Trích dẫn &amp; Khối</a>
+				<a href="#inline">4. Inline, Thoát, Ảnh &amp; Chú thích</a>
+				<a href="#matrix">5. Lồng thẻ</a>
+				<a href="#sample-book">6. Mẫu TXT</a>
+			</div>
+			<button type="button" class="print-btn" onclick="window.print()">
+				In / Lưu thành PDF (Ctrl+P)
+			</button>
+		</div>
+
+		<main class="page">
+			<header class="doc-header">
+				<div>
+					<div class="doc-kicker">Ebook Forge · Bảng Tra Cứu Nhanh</div>
+					<h1>Cú Pháp Soạn Thảo Sách (.TXT → EPUB)</h1>
+					<p>Tóm tắt gọn toàn bộ mã lệnh, quy tắc căn lề, TOC, Dropcap và lồng khối.</p>
+				</div>
+			</header>
+
+			<div class="align-rule">
+				<strong>Quy tắc chung căn lề &amp; dấu <code>!</code>:</strong>
+				Không ghi hậu tố = <strong>căn giữa (mặc định)</strong> · thêm <code>t</code> =
+				<strong>căn trái</strong> · thêm <code>p</code> = <strong>căn phải</strong> · thêm
+				<code>!</code> sau <code>@@</code> hoặc <code>@</code> =
+				<strong>không cắt trang &amp; không đưa vào Mục lục (TOC)</strong>.
+			</div>
+
+			<!-- 1. TIÊU ĐỀ & TÁCH TRANG -->
+			<section id="headings">
+				<h2 class="section-title">1. Tiêu đề (H1 / H2), Mục lục (TOC) &amp; Tách trang</h2>
+				<table>
+					<thead>
+						<tr>
+							<th style="width: 24%">Cú pháp TXT</th>
+							<th style="width: 24%">Hiển thị đầu ra</th>
+							<th style="width: 52%">Chức năng</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>
+								<code class="tok">@@</code> / <code class="tok">@@t</code> /
+								<code class="tok">@@p</code>
+							</td>
+							<td><code>&lt;h1&gt;</code> giữa / trái / phải</td>
+							<td>
+								<span class="badge b-ok">Cắt trang mới</span>
+								<span class="badge b-info">Vào TOC</span>
+								<span class="badge b-accent">Tự Dropcap</span>
+								Tiêu đề chương lớn. Tự tách sang file mới (trừ khi nằm trong <code>[new]</code>).
+							</td>
+						</tr>
+						<tr>
+							<td>
+								<code class="tok">@@!</code> / <code class="tok">@@!t</code> /
+								<code class="tok">@@!p</code>
+							</td>
+							<td><code>&lt;h1&gt;</code> giữa / trái / phải</td>
+							<td>
+								<span class="badge b-warn">Không cắt trang</span>
+								<span class="badge b-warn">Không vào TOC</span>
+								<span class="badge b-accent">Tự Dropcap</span>
+								Kiểu chữ H1 dùng trang trí nội bộ; dùng được cả trong <code>[letter]</code>,
+								<code>[poem]</code>.
+							</td>
+						</tr>
+						<tr>
+							<td>
+								<code class="tok">@</code> / <code class="tok">@t</code> /
+								<code class="tok">@p</code>
+							</td>
+							<td><code>&lt;h2&gt;</code> giữa / trái / phải</td>
+							<td>
+								<span class="badge b-warn">Không cắt trang</span>
+								<span class="badge b-info">Vào TOC</span>
+								<span class="badge b-accent">Tự Dropcap</span>
+								Tiêu đề phụ (H2). Liền sau H1 dùng font H2 chính; từ H2 thứ 2 trở đi dùng font H2
+								Sub.
+							</td>
+						</tr>
+						<tr>
+							<td>
+								<code class="tok">@!</code> / <code class="tok">@!t</code> /
+								<code class="tok">@!p</code>
+							</td>
+							<td><code>&lt;h2&gt;</code> giữa / trái / phải</td>
+							<td>
+								<span class="badge b-warn">Không cắt trang</span>
+								<span class="badge b-warn">Không vào TOC</span>
+								<span class="badge b-accent">Tự Dropcap</span>
+								Tiêu đề phụ không đưa vào Mục lục; dùng được cả trong <code>[letter]</code>,
+								<code>[poem]</code>.
+							</td>
+						</tr>
+						<tr>
+							<td><code class="tok">[new]...[/new]</code></td>
+							<td>Trang riêng (căn thường)</td>
+							<td>
+								Gom nội dung thành 1 trang mới. Lấy tên <code>@@</code> / <code>@</code> bên trong
+								vào TOC (nếu không có, mặc định <em>Giới Thiệu</em>).
+							</td>
+						</tr>
+						<tr>
+							<td><code class="tok">[new:center]...[/new]</code></td>
+							<td>Trang riêng (căn giữa)</td>
+							<td>
+								Căn giữa cả ngang &amp; dọc (trang đề tặng, phần nghỉ). Đóng bằng
+								<code>[/new]</code> hoặc <code>[/new:center]</code>. Hỗ trợ <code>___</code>; tắt
+								Dropcap tự động.
+							</td>
+						</tr>
+						<tr>
+							<td><code class="tok">[info]...[/info]</code></td>
+							<td>Khối thông tin sách / Bìa phụ Jacket (tùy chọn)</td>
+							<td>
+								<span class="badge b-info">Tùy chọn</span>
+								<span class="badge b-warn">Đứng đầu file · Tối đa 1 khối</span>
+								Bỏ qua không có lỗi; nếu dùng <strong>bắt buộc đứng đầu tiên</strong> trong file TXT
+								và chỉ tối đa 1 khối. Hỗ trợ điền tự động Jacket &amp; Metadata (các trường đều tùy
+								chọn, có trường nào dùng trường đó): <code>Tên sách:</code>, <code>Tên gốc:</code>,
+								<code>Tác giả:</code>, <code>Dịch giả:</code>, <code>Nhà xuất bản:</code>,
+								<code>Nhà phát hành:</code>.
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+
+			<!-- 2. DROPCAP & PHÂN ĐOẠN -->
+			<section id="breaks">
+				<h2 class="section-title">2. Dropcap &amp; Đường phân cách đoạn</h2>
+				<table>
+					<thead>
+						<tr>
+							<th style="width: 24%">Cú pháp TXT</th>
+							<th style="width: 24%">Hiển thị đầu ra</th>
+							<th style="width: 52%">Chức năng</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td><code class="tok">[X] Nội dung...</code></td>
+							<td><code>&lt;p&gt;</code> Dropcap chữ <code>X</code></td>
+							<td>Ép Dropcap thủ công cho 1 ký tự đầu dòng (có dấu cách sau <code>]</code>).</td>
+						</tr>
+						<tr>
+							<td>
+								<em>Sau H1 / H2 / <code>___</code></em>
+							</td>
+							<td><code>&lt;p&gt;</code> tự động Dropcap</td>
+							<td>
+								Tự phóng to chữ cái đầu (kể cả dấu mở ngoặc <code>“ ‘ "</code> đi kèm), trừ khi dùng
+								<code>!D</code> hoặc trong block đặc biệt.
+							</td>
+						</tr>
+						<tr>
+							<td><code class="tok">!D Nội dung...</code></td>
+							<td><code>&lt;p&gt;</code> chữ thường</td>
+							<td>
+								Tắt tự động Dropcap cho đoạn văn nằm ngay sau <code>@@</code>, <code>@</code> hoặc
+								<code>___</code>.
+							</td>
+						</tr>
+						<tr>
+							<td><code class="tok">___</code></td>
+							<td>Hoa văn SVG (15 mẫu)</td>
+							<td>
+								<span class="badge b-accent">Tự Dropcap sau ___</span>
+								<span class="badge b-warn">Chỉ đứng riêng</span>
+								Hỗ trợ ở chương thường, <code>[new]</code>, <code>[new:center]</code>. Trong
+								<code>[poem]</code>, <code>[letter]</code>, <code>[letter-box]</code> hiển thị thành
+								chữ <code>___</code>.
+							</td>
+						</tr>
+						<tr>
+							<td>
+								<code class="tok">###</code> / <code class="tok">##</code> /
+								<code class="tok">#</code>
+							</td>
+							<td><code>• • •</code> / <code>*</code> / khoảng trống</td>
+							<td>
+								Ngắt cảnh lớn (<code>###</code>), ngắt cảnh nhỏ (<code>##</code>) hoặc khoảng trống
+								im lặng (<code>#</code>). Không bật Dropcap.
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+
+			<!-- 3. TRÍCH DẪN & KHỐI ĐẶC BIỆT -->
+			<section id="quotes">
+				<h2 class="section-title">3. Trích dẫn (Quote) &amp; Khối văn bản đặc biệt</h2>
+				<table>
+					<thead>
+						<tr>
+							<th style="width: 24%">Cú pháp TXT</th>
+							<th style="width: 24%">Hiển thị đầu ra</th>
+							<th style="width: 52%">Chức năng</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>
+								<code class="tok">~</code> / <code class="tok">~t</code> /
+								<code class="tok">~p</code>
+							</td>
+							<td><code>&lt;blockquote&gt;</code> giữa / trái / phải</td>
+							<td>Khối trích dẫn văn bản (dùng Font blockquote ở Bước 4). Mặc định căn giữa.</td>
+						</tr>
+						<tr>
+							<td>
+								<code class="tok">&gt;</code> / <code class="tok">&gt;t</code> /
+								<code class="tok">&gt;p</code>
+							</td>
+							<td><code>&lt;footer&gt;</code> giữa / trái / phải</td>
+							<td>
+								Tên tác giả / nguồn trích dẫn (Font footer). Viết liền ngay dưới
+								<code>~</code> (không có dòng trống) để gộp vào cùng <code>blockquote</code>. Không
+								ghi gì mặc định căn giữa; <code>&gt;t</code> trái, <code>&gt;p</code> phải.
+							</td>
+						</tr>
+						<tr>
+							<td><code class="tok">[letter]...[/letter]</code></td>
+							<td>Khối thư (viền trái mảnh)</td>
+							<td>
+								Thụt lề khối thư, không thụt đầu dòng. Lồng được <code>[poem]</code>,
+								<code>~</code>, <code>&gt;</code>, <code>@@!</code>, <code>@!</code>,
+								<code>[hinh-N]</code>.
+							</td>
+						</tr>
+						<tr>
+							<td><code class="tok">[poem]...[/poem]</code></td>
+							<td>Khối thơ (căn giữa, nghiêng)</td>
+							<td>
+								Mỗi dòng là một câu thơ căn giữa. Có thể đứng riêng hoặc lồng trong
+								<code>[letter]</code>, <code>[letter-box]</code>.
+							</td>
+						</tr>
+						<tr>
+							<td><code class="tok">[letter-box]...[/letter-box]</code></td>
+							<td>Khối đóng khung viền đậm</td>
+							<td>
+								Hộp đóng khung thông báo / tài liệu (giữ nguyên xuống dòng OCR). Chứa được
+								<code>[letter]</code>, <code>[poem]</code>; không mở <code>@@</code> cắt chương hoặc
+								<code>[new]</code> bên trong.
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+
+			<!-- 4. INLINE, ESCAPE, ẢNH & CHÚ THÍCH -->
+			<section id="inline">
+				<h2 class="section-title">
+					4. Inline, Ký tự thoát (<code>\</code>), Ảnh &amp; Chú thích cuối sách
+				</h2>
+				<div class="two-col">
+					<div class="box">
+						<div class="box-title">Định dạng chữ &amp; Ký tự thoát đầu dòng</div>
+						<table>
+							<tbody>
+								<tr>
+									<td style="width: 34%"><code class="tok">*đậm*</code></td>
+									<td><code>&lt;b&gt;đậm&lt;/b&gt;</code></td>
+								</tr>
+								<tr>
+									<td><code class="tok">/nghiêng/</code></td>
+									<td><code>&lt;i&gt;nghiêng&lt;/i&gt;</code> (bỏ qua <code>1/2</code>, URL)</td>
+								</tr>
+								<tr>
+									<td><code class="tok">_gạch chân_</code></td>
+									<td><code>&lt;u&gt;gạch chân&lt;/u&gt;</code> (bỏ qua <code>___</code>, URL)</td>
+								</tr>
+								<tr>
+									<td><code class="tok">*_/lồng nhau/_*</code></td>
+									<td>
+										Kết hợp
+										<code>&lt;b&gt;&lt;u&gt;&lt;i&gt;...&lt;/i&gt;&lt;/u&gt;&lt;/b&gt;</code>
+									</td>
+								</tr>
+								<tr>
+									<td><code class="tok">\</code> + <code>@ ~ &gt; # * / _ [</code></td>
+									<td>
+										Thoát ký tự đầu dòng (VD: <code class="tok">\@@</code>,
+										<code class="tok">\___</code> → văn bản thường)
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+
+					<div class="box">
+						<div class="box-title">Ảnh minh họa &amp; Chú thích (<code>{n}</code>)</div>
+						<table>
+							<tbody>
+								<tr>
+									<td style="width: 34%"><code class="tok">[hinh-1]</code></td>
+									<td>
+										Chèn ảnh khớp tên file <code>hinh-1.*</code> (đứng riêng 1 dòng, kiểm tra 2
+										chiều ở Bước 5).
+									</td>
+								</tr>
+								<tr>
+									<td><code class="tok">{1}</code> (trong bài)</td>
+									<td>
+										Link chú thích nhảy tới <code>notes.xhtml#fn1</code> (có link quay về vị trí
+										cũ).
+									</td>
+								</tr>
+								<tr>
+									<td><code class="tok">Chú thích:</code> (cuối sách)</td>
+									<td>
+										Đặt cuối file; ngay dưới bắt buộc bắt đầu bằng
+										<code class="tok">{1} nội dung...</code>. Mỗi mã <code>{n}</code> phải có đủ 2
+										lần (trong bài + cuối sách); không đặt <code>@@</code>, <code>[new]</code> phía
+										sau.
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- 5. MA TRẬN LỒNG THẺ -->
+			<section id="matrix">
+				<h2 class="section-title">5. Ma trận lồng thẻ nhanh (Nesting)</h2>
+				<table class="matrix">
+					<thead>
+						<tr>
+							<th style="width: 24%">Thẻ bên trong</th>
+							<th>Chương <code>@@</code></th>
+							<th><code>[new]</code></th>
+							<th><code>[new:center]</code></th>
+							<th><code>[letter]</code></th>
+							<th><code>[poem]</code></th>
+							<th><code>[letter-box]</code></th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td><code>@@</code> / <code>@</code> (vào TOC)</td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-warn">✗ Thành &lt;p&gt;</span></td>
+							<td><span class="badge b-warn">✗ Thành &lt;p&gt;</span></td>
+							<td><code>@</code> ✓ · <code>@@</code> <span class="badge b-warn">✗ Lỗi</span></td>
+						</tr>
+						<tr>
+							<td><code>@@!</code> / <code>@!</code> (No-TOC)</td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+						</tr>
+						<tr>
+							<td><code>___</code> (SVG Line Breaker)</td>
+							<td><span class="badge b-ok">✓ SVG + DC</span></td>
+							<td><span class="badge b-ok">✓ SVG + DC</span></td>
+							<td><span class="badge b-ok">✓ SVG</span></td>
+							<td><span class="badge b-info">&lt;p&gt;___&lt;/p&gt;</span></td>
+							<td><span class="badge b-info">&lt;p&gt;___&lt;/p&gt;</span></td>
+							<td><span class="badge b-info">&lt;p&gt;___&lt;/p&gt;</span></td>
+						</tr>
+						<tr>
+							<td>Dropcap tự động</td>
+							<td><span class="badge b-ok">✓ (trừ !D)</span></td>
+							<td><span class="badge b-ok">✓ (trừ !D)</span></td>
+							<td><span class="badge b-warn">Tắt</span></td>
+							<td><span class="badge b-warn">Tắt</span></td>
+							<td><span class="badge b-warn">Tắt</span></td>
+							<td><span class="badge b-warn">Tắt</span></td>
+						</tr>
+						<tr>
+							<td><code>~</code>, <code>&gt;</code>, <code>[hinh-N]</code>, <code>[X]</code></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+						</tr>
+						<tr>
+							<td><code>[poem]</code> / <code>[letter]</code></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+							<td><code>[poem]</code> <span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-warn">✗</span></td>
+							<td><span class="badge b-ok">✓</span></td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+
+			<!-- 6. VÍ DỤ MẪU -->
+			<section id="sample-book">
+				<h2 class="section-title">6. Ví dụ mẫu file TXT chuẩn</h2>
+				<pre class="sample">
+[info]
+Tên sách: Nghệ Thuật Của Sự Tĩnh Lặng
+Tên gốc: The Art of Stillness
+Tác giả: Nguyễn Văn An
+Dịch giả: Trần Minh Anh
+Nhà xuất bản: 1980 Books
+Nhà phát hành: Nhã Nam
+[/info]
+
+[new:center]
+@@! PHẦN THỨ NHẤT
+@! Nghệ Thuật Của Sự Tĩnh Lặng
+___
+~ Sự giản dị chính là đỉnh cao của nét tinh tế.
+&gt; Leonardo da Vinci
+[/new]
+
+@@ Chương 1: Khởi Đầu Mới
+@ Buổi Sáng Trên Đồi Thông
+Hôm nay trời quang mây tạnh, ánh nắng phủ nhẹ lên hàng thông xanh thẳm{1}.
+___
+Đọc một trang sách đẹp giống như bước vào khu vườn yên tĩnh. Đoạn này tự bật Dropcap ở chữ Đ vì đứng ngay sau đường hoa văn ___.
+___
+!D Đoạn này dùng !D ở đầu dòng nên vẫn giữ chữ thường dù đứng ngay sau đường hoa văn.
+[hinh-1]
+
+[letter]
+Thân gửi người bạn phương xa,
+[poem]
+Gió lay cành trúc trước hiên
+Lắng nghe hơi thở bình yên trở về
+[/poem]
+Trân trọng.
+[/letter]
+
+[letter-box]
+@! Bản Tin Đặc Biệt
+Trong khung này nếu viết ___ sẽ hiện nguyên dạng văn bản:
+___
+[/letter-box]
+
+###
+\@@ Dòng này dùng ký tự thoát \ nên hiển thị nguyên chữ @@ mà không cắt chương.
+
+Chú thích:
+{1} Thông xanh: biểu tượng gợi sự điềm tĩnh trong văn chương cổ điển.</pre>
+			</section>
+
+			<footer class="doc-footer">
+				<span>Ebook Forge · Tài liệu cú pháp TXT → EPUB 3.0</span>
+				<span>In PDF: <strong>Ctrl+P → Save as PDF</strong> (khổ A4)</span>
+			</footer>
+		</main>
+	</body>
+</html>

@@ -123,6 +123,7 @@ export class EpubState {
 		reason = 'Dữ liệu sách đã thay đổi, vui lòng bấm "Đóng gói file EPUB" để tạo bản mới.'
 	): void {
 		const hadOutput = Boolean(this.epubBlob);
+		const wasProcessing = this.processing;
 		this.packGeneration++;
 		if (this.packAbortController) {
 			this.packAbortController.abort();
@@ -133,8 +134,10 @@ export class EpubState {
 		}
 		this.epubBlob = null;
 		this.packedInputSignature = null;
-		if (hadOutput && !this.isError) {
-			this.status = reason;
+		if ((hadOutput || wasProcessing) && !this.isError) {
+			this.status = wasProcessing
+				? `Đã hủy đóng gói: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`
+				: reason;
 		}
 	}
 
@@ -178,17 +181,27 @@ export class EpubState {
 				this.metadata.title = cleanTitleFromFileName(originalFileName || baseName);
 				this.metadata.author = '';
 				this.metadata.publisher = '';
+				this.jacket.originalTitle = '';
 				this.jacket.translator = '';
+				this.jacket.distributor = '';
 				this.epubBlob = null;
 				this.packedInputSignature = null;
 			},
 			onTxtParsed: (rawText: string) => {
 				const detected = extractMetadataFromTxt(rawText);
+				const hasExplicitInfoBlock = /^\s*(?:\r?\n\s*)*\[info\]\s*(?:\r?\n|$)/i.test(
+					rawText.slice(0, 1024)
+				);
 				if (
 					detected.title &&
-					(!hasVietnameseDiacritics(this.metadata.title) || this.metadata.title === 'Không tên')
+					(hasExplicitInfoBlock ||
+						!hasVietnameseDiacritics(this.metadata.title) ||
+						this.metadata.title === 'Không tên')
 				) {
 					this.metadata.title = detected.title;
+				}
+				if (detected.originalTitle) {
+					this.jacket.originalTitle = detected.originalTitle;
 				}
 				if (detected.author) {
 					this.metadata.author = detected.author;
@@ -198,6 +211,9 @@ export class EpubState {
 				}
 				if (detected.publisher) {
 					this.metadata.publisher = detected.publisher;
+				}
+				if (detected.distributor) {
+					this.jacket.distributor = detected.distributor;
 				}
 			},
 			onSourceContentChanged: () => {

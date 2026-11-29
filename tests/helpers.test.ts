@@ -50,6 +50,7 @@ const {
 	ensureEpubExt,
 	triggerDownload,
 	escapeXml,
+	unescapeXml,
 	normalizeCharPreserveLength,
 	hasVietnameseDiacritics,
 	cleanTitleFromFileName,
@@ -322,6 +323,56 @@ Nội dung chương 1...
 			expect(extractMetadataFromTxt('')).toEqual({});
 			// @ts-expect-error test non-string input
 			expect(extractMetadataFromTxt(null)).toEqual({});
+		});
+
+		it('should preserve quotes, special chars, and long values inside explicit [info] block', () => {
+			const longTitle = 'Tiêu đề rất dài '.repeat(9).trim(); // > 120 chars
+			const longAuthor = 'Tác giả tên rất dài '.repeat(6).trim(); // > 100 chars
+			const txt = [
+				'[info]',
+				'Tên sách: "Tôi & Em" - Tập 1',
+				'Tên gốc: Lập trình C#',
+				`Tác giả: ${longAuthor}`,
+				'[/info]',
+				'',
+				'@@ Chương 1',
+				'Nội dung.'
+			].join('\n');
+
+			const res = extractMetadataFromTxt(txt);
+			expect(res.title).toBe('"Tôi & Em" - Tập 1');
+			expect(res.originalTitle).toBe('Lập trình C#');
+			expect(res.author).toBe(longAuthor);
+
+			const txtLongTitle = `[info]\nTên sách: ${longTitle}\n[/info]\n`;
+			expect(extractMetadataFromTxt(txtLongTitle).title).toBe(longTitle);
+		});
+
+		it('should keep length limits and wrapper cleanup when guessing without [info]', () => {
+			const overLimitTitle = 'A'.repeat(120);
+			const overLimitAuthor = 'B'.repeat(100);
+			const txt = [
+				'Tên sách: "Tôi & Em"',
+				`Tác giả: ${overLimitAuthor}`,
+				`Tên gốc: ${overLimitTitle}`
+			].join('\n');
+
+			const res = extractMetadataFromTxt(txt);
+			expect(res.title).toBe('Tôi & Em');
+			expect(res.author).toBeUndefined();
+			expect(res.originalTitle).toBeUndefined();
+		});
+	});
+
+	describe('unescapeXml', () => {
+		it('should decode standard XML entities in a single pass without double-unescaping', () => {
+			expect(unescapeXml('&quot;ăn cơm&quot; &amp; &apos;Trà&apos; &lt;1&gt;')).toBe(
+				'"ăn cơm" & \'Trà\' <1>'
+			);
+			expect(unescapeXml('&amp;lt;tag&amp;gt;')).toBe('&lt;tag&gt;');
+			expect(unescapeXml('&#34;hi&#34; &#x2021;')).toBe('"hi" ‡');
+			expect(unescapeXml('&#xD800;')).toBe('&#xD800;');
+			expect(unescapeXml(null)).toBe('');
 		});
 	});
 });

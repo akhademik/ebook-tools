@@ -15,6 +15,7 @@ export interface EpubChapterFeatures {
 	hasQuotes?: boolean;
 	hasBreaks?: boolean;
 	hasNotes?: boolean;
+	hasSvg?: boolean;
 	preserveParagraphs?: boolean;
 }
 

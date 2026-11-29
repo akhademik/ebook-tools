@@ -1,5 +1,5 @@
 // src/lib/epub-packer/parser/txt-parser.ts
-import { Logger, escapeXml } from '$lib/utils';
+import { Logger, escapeXml, unescapeXml } from '$lib/utils';
 import type {
 	CustomDefinition,
 	ParseTxtOptions,
@@ -7,7 +7,11 @@ import type {
 	TxtIllustrationTag,
 	TxtIllustrationValidationResult
 } from '$lib/types';
-import { findFootnoteSectionIndex, validateTxtSyntax } from './txt-syntax-validator';
+import {
+	findFootnoteSectionIndex,
+	isEscapedSyntaxLine,
+	validateTxtSyntax
+} from './txt-syntax-validator';
 import { renderLineBreakerHtml } from '../templates/line-breakers';
 
 export type { ParseTxtOptions, RawChapterItem };
@@ -25,15 +29,21 @@ export function extractTxtIllustrationTags(rawText: string): TxtIllustrationTag[
 	const footnoteIdx = findFootnoteSectionIndex(lines);
 	const contentLines = footnoteIdx !== -1 ? lines.slice(0, footnoteIdx) : lines;
 	const tags: TxtIllustrationTag[] = [];
+	let isInsideInfoBlock = false;
 
 	for (let i = 0; i < contentLines.length; i++) {
 		const stripped = contentLines[i].trim();
 		if (!stripped) continue;
-		if (
-			stripped.startsWith('\\') &&
-			stripped.length > 1 &&
-			['@', '~', '>', '#', '*', '/', '_', '['].includes(stripped.charAt(1))
-		) {
+		if (/^\[info\]$/i.test(stripped)) {
+			isInsideInfoBlock = true;
+			continue;
+		}
+		if (/^\[\/info\]$/i.test(stripped)) {
+			isInsideInfoBlock = false;
+			continue;
+		}
+		if (isInsideInfoBlock) continue;
+		if (isEscapedSyntaxLine(stripped)) {
 			continue;
 		}
 		const match = stripped.match(STRICT_ILLUSTRATION_TAG_REGEX);
@@ -124,9 +134,15 @@ function stripFootnoteRefs(text: string): string {
 }
 
 function stripHtmlTags(html: string): string {
-	return stripFootnoteRefs(html)
-		.replace(/<[^>]+>/g, '')
-		.trim();
+	return unescapeXml(stripFootnoteRefs(html).replace(/<[^>]+>/g, '')).trim();
+}
+
+function tryUnescapeSyntaxLine(origLine: string, stripped: string): string | null {
+	if (isEscapedSyntaxLine(stripped)) {
+		const backslashIdx = origLine.indexOf('\\');
+		return origLine.slice(0, backslashIdx) + origLine.slice(backslashIdx + 1);
+	}
+	return null;
 }
 
 function findClosingDelimiter(str: string, openIdx: number, marker: '*' | '/' | '_'): number {
@@ -670,10 +686,26 @@ export function parseTxtToChapters(
 	let isInsideLetterBox = false;
 	let isInsideNewBlock = false;
 	let isInsideNewCenterBlock = false;
+	let isInsideInfoBlock = false;
 	let lineIdx = 0;
 	while (lineIdx < preprocessedLines.length) {
 		const { text: origLine, lineNum } = preprocessedLines[lineIdx];
 		const stripped = origLine.trim();
+
+		if (/^\[info\]$/i.test(stripped)) {
+			isInsideInfoBlock = true;
+			lineIdx++;
+			continue;
+		}
+		if (/^\[\/info\]$/i.test(stripped)) {
+			isInsideInfoBlock = false;
+			lineIdx++;
+			continue;
+		}
+		if (isInsideInfoBlock) {
+			lineIdx++;
+			continue;
+		}
 
 		// Handle letter-box closing tag
 		if (/^\[\/letter-box\]$/i.test(stripped)) {
@@ -715,6 +747,19 @@ export function parseTxtToChapters(
 			}
 
 			if (stripped === '') {
+				lineIdx++;
+				continue;
+			}
+
+			const unescapedBlockLine = tryUnescapeSyntaxLine(origLine, stripped);
+			if (unescapedBlockLine !== null) {
+				const activeChapter = ensureChapterOpen();
+				const formatted = applyInlineFormatting(
+					unescapedBlockLine.trim(),
+					customDefinitions,
+					footnoteContext
+				);
+				activeChapter.html += `  <p>${formatted}</p>\n`;
 				lineIdx++;
 				continue;
 			}
@@ -936,22 +981,11 @@ export function parseTxtToChapters(
 			continue;
 		}
 
-		let isEscaped = false;
-		let lineToProcess = origLine;
-		if (
-			stripped.startsWith('\\') &&
-			stripped.length > 1 &&
-			['@', '~', '>', '#', '*', '/', '_', '['].includes(stripped.charAt(1))
-		) {
-			isEscaped = true;
-			const backslashIdx = origLine.indexOf('\\');
-			lineToProcess = origLine.slice(0, backslashIdx) + origLine.slice(backslashIdx + 1);
-		}
-
-		if (isEscaped) {
+		const unescapedLine = tryUnescapeSyntaxLine(origLine, stripped);
+		if (unescapedLine !== null) {
 			const activeChapter = ensureChapterOpen();
 			const formatted = applyInlineFormatting(
-				lineToProcess.trim(),
+				unescapedLine.trim(),
 				customDefinitions,
 				footnoteContext
 			);

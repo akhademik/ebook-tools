@@ -4,6 +4,105 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Thoát `\!D ` Hai Chiều, Gom Helper `isEscapedSyntaxLine()` & Ép `@@!` / `@!` Trong `[letter]`)
+
+- Thêm/sửa:
+  - **Thoát & Gỡ `\!D ` Hai Chiều + Gom Helper Dùng Chung (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`)**:
+    - Cập nhật `escapeProseTxtSyntaxLines()` trong `epub-to-txt.ts` để thoát dòng bắt đầu bằng `!D ` thành `\!D ` (không thoát `!Đi...`), áp dụng thống nhất cho cả văn xuôi thường, `[poem]` và `[letter]`.
+    - Xuất helper `isEscapedSyntaxLine()` từ `txt-syntax-validator.ts` (bổ sung `'!'` vào `ESCAPABLE_PREFIX_CHARS`) và dùng chung tại `validateTxtSyntax()`, `extractTxtIllustrationTags()`, `tryUnescapeSyntaxLine()`, thay cho 3 danh sách ký tự thoát trùng lặp trước đây.
+  - **Ép `@@!` / `@!` Cho Heading Trong `div.letter` (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Bổ sung tham số `forceNoToc` ở `convertHeadingElementToTxt()` và ép `forceNoToc = true` trong `convertLetterDom()` (cũng như `@!` cho `h3`–`h6`), đảm bảo bên trong `[letter]` không bao giờ phát sinh `@@` hay `@`.
+  - **Kiểm Thử (`tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Thêm test kiểm tra `\!D ` hai chiều (văn xuôi, `[poem]`, `[letter]`), giữ nguyên `!Đi đâu đấy`, và ép `@@!` / `@!` bên trong `div.letter` của EPUB ngoài qua `validateTxtSyntax()` sạch 0 warning.
+- Kết quả pipeline: format ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (540/540 pass, 24 files) | knip ✅ | graphify: đã cập nhật (`5208` nodes, `11656` edges, `279` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-29 (Fix Mất Mục Lục Tiêu Đề Có Ký Tự Đặc Biệt, Thoát Ký Tự Trong `[poem]`/`[letter]` Hai Chiều & Giải Mã `&scaron;`)
+
+- Thêm/sửa:
+  - **Sửa So Sánh Nhãn TOC Trong `extractHeadingPlainTitle()` (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Dùng `decodeHtmlEntities(n.text)` khi gom plain text từ DOM heading thay vì `n.text` thô, giúp khớp chính xác với nhãn `nav.xhtml` / `toc.ncx` đã giải mã khi tiêu đề chứa `&`, `<`, `>`, `"`, `'` (như `@@ Tom & Jerry`, `@ O'Neil`), ngăn suy luận nhầm thành `@@!` / `@!` và mất mục lục qua các vòng round-trip.
+  - **Thoát Ký Tự Đầu Dòng Trong `[poem]` & `[letter]` Hai Chiều (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/parser/txt-parser.ts`)**:
+    - Áp dụng `escapeProseTxtSyntaxLines()` cho các đoạn chữ thường (`inlineBuf`, `<p>`) trong `convertPoemDom()` và `convertLetterDom()` (tránh thoát các thẻ thật do converter tạo ra như `[poem]`, `~`/`>`, `@@!`/`@!`, `!D`).
+    - Tách helper `tryUnescapeSyntaxLine()` dùng chung trong `txt-parser.ts` cho cả bên trong `blockStack` (`[poem]`, `[letter]`) lẫn luồng thường để gỡ `\` ở `\>`, `\~`, `\@!`, `\[M]`, `\[1]`, `\[new]`, `\[poem]`, `\[info]` khi đóng gói lại.
+  - **Giải Mã `&scaron;` / `&Scaron;` (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Bổ sung `'&scaron;': 'š'` vào `NAMED_ENTITIES` (hỗ trợ cả `&Scaron;` → `Š`).
+  - **Kiểm Thử (`tests/epub-to-txt.test.ts`)**:
+    - Thêm test round-trip 3 vòng với `@@ Tom & Jerry`, `@ O'Neil & <Bạn>`, `@ "ăn cơm" > "uống trà"` kiểm tra giữ nguyên TOC trong `nav.xhtml` và `toc.ncx`, cùng test `&scaron;`/`&Scaron;` và thoát/gỡ `\` trong `div.poem` & `div.letter`.
+- Kết quả pipeline: format ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (538/538 pass, 24 files) | knip ✅ | graphify: đã cập nhật (`5206` nodes, `11644` edges, `283` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-29 (Fix Double-Escape TOC/Title, Giữ Ngoặc Vuông `Tên gốc`, Giải Mã `&Dagger;`, Bold Qua `<br>` & Thoát Ký Tự Đầu Dòng EPUB → TXT)
+
+- Thêm/sửa:
+  - **Chống Double-Escape Trong TOC & `<title>` (`src/lib/utils/xml.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/xml-builders/nav-builder.ts`)**:
+    - Bổ sung `unescapeXml()` giải mã XML character references (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`, `&nbsp;`, `&#...;`, `&#x...;`) trong 1 pass duy nhất.
+    - Áp dụng `unescapeXml()` trong `stripHtmlTags()` (`txt-parser.ts`) và `buildTocTree()` (`nav-builder.ts`) để `"`, `'`, `&`, `<`, `>` trong `@@` / `@` (ví dụ `@ "ăn cơm"`) chỉ bị escape đúng 1 lần thành `&quot;ăn cơm&quot;` thay vì `&amp;quot;`.
+  - **Sửa Trích Xuất Jacket, Entities, `<br>` Inline & Escape Văn Xuôi (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - `extractJacketMetadataBlock()`: chỉ bóc cặp ngoặc vuông ngoài `[ ... ]` trên `Tên gốc` khi jacket thuộc mẫu `jacket-10` (`originalFormat: 'brackets'`), bảo toàn `[Vol] Two [End]` và `[Phần 1]` trên 16/17 mẫu còn lại.
+    - `NAMED_ENTITIES` & `decodeHtmlEntities()`: bổ sung `&dagger;` (`†`), `&Dagger;` (`‡`) và ưu tiên tra exact-case trước khi fallback lowercase (sửa cả `&Dagger;` lẫn `&Prime;`).
+    - `wrapInlineMarker()`: bọc marker `*`/`/`/`_` riêng cho từng dòng khi có `\n` từ `<br>`, tránh vỡ in đậm/nghiêng/gạch chân qua nhiều dòng.
+    - `escapeProseTxtSyntaxLines()`: tự thoát ký tự `\` đầu dòng khi văn xuôi chương EPUB vô tình bắt đầu bằng cú pháp TXT (`@ Nam`, `~ ...`, `> ...`, `###`, `___`, `[A] ...`, `[new]`).
+  - **Kiểm Thử (`tests/helpers.test.ts`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Bổ sung unit tests cho `unescapeXml()`, chống double-escape TOC/`<title>`, giải mã `&Dagger;`/`&dagger;`/`&Prime;`, bold qua `<br>`, escape `\@ Nam` round-trip, và giữ `[Vol] Two [End]` trên cả mẫu `1` và mẫu `10`.
+- Kết quả pipeline: format ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (536/536 pass, 24 files) | knip ✅ | graphify: đã cập nhật (`5203` nodes, `11629` edges, `272` communities).
+- File chính bị ảnh hưởng: `src/lib/utils/xml.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/xml-builders/nav-builder.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/helpers.test.ts`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-29 (Fix Sanitize/Giới Hạn Độ Dài Khối `[info]`, Chặn Bỏ Nhầm Chương EPUB Ngoài Có Class `jacket-*` & Lọc Fallback `Khuyết danh`)
+
+- Thêm/sửa:
+  - **Giữ Nguyên Giá Trị Tường Minh Trong `[info]` (`src/lib/utils/text.ts`)**:
+    - Tách chế độ xử lý trong `extractMetadataFromTxt()`: khi `hasExplicitInfoBlock === true`, chỉ gộp khoảng trắng ngang và trim (không cắt `"`, `'`, `#`, `*`, `_`, `-` ở đầu/cuối chuỗi như `"Tôi & Em" - Tập 1` hay `C#`, và không áp giới hạn độ dài `< 120` / `< 100` ký tự); đồng thời chuẩn hóa vòng lặp parse qua bảng `fieldSpecs`. Chế độ đoán tự động ngoài `[info]` giữ nguyên cleanup và giới hạn heuristic.
+  - **An Toàn Nhận Diện Jacket Trên EPUB Ngoài & Lọc Fallback `Khuyết danh` (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Sửa `isJacketDocument()` để chỉ nhận diện theo class `jacket-1..17` khi `isToolGenerated === true` (EPUB ngoài vẫn yêu cầu đồng thời `jacket.xhtml` và liên kết `jacket.css`, tránh bỏ mất chương thật dùng class tương tự).
+    - Trong `extractJacketMetadataBlock()`, bỏ qua `Tác giả: Khuyết danh` (giá trị mặc định từ `EpubState.processEpub()`) để không biến fallback thành dữ liệu khai báo thật khi round-trip.
+  - **Kiểm Thử (`tests/helpers.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Bổ sung unit tests kiểm tra giữ ngoặc kép/ký tự `#`/giá trị dài trong `[info]`, giữ heuristic giới hạn ngoài `[info]`, giữ nguyên chương EPUB ngoài có `<div class="jacket-1">`, và bỏ qua fallback `Khuyết danh` qua round-trip.
+- Kết quả pipeline: format ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (533/533 pass, 24 files) | knip ✅ | graphify: đã cập nhật (`5198` nodes, `11611` edges, `294` communities).
+- File chính bị ảnh hưởng: `src/lib/utils/text.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/helpers.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-29 (Nhận Diện EPUB Từ Tool Qua OPF Packer Meta, Bóc/Bỏ Qua `jacket.xhtml` & Khối `[info]...[/info]` Tùy Chọn Idempotent)
+
+- Thêm/sửa:
+  - **Phân Biệt EPUB Nội Bộ vs EPUB Ngoài (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Bổ sung `isToolGeneratedOpf(opfXml)` nhận diện `<meta refines="#packer" property="file-as">akhademik &amp; vc</meta>` (và `<dc:contributor id="packer">akhademik &amp; vc</dc:contributor>`).
+    - Chỉ kích hoạt `tocIndex` suy luận `@@!` / `@!` khi `isToolGenerated === true` (kèm chuẩn hóa Unicode `.normalize('NFC')`, đổi `<br/>` trong heading thành khoảng trắng ở `extractHeadingPlainTitle()`, và gom toàn bộ thuộc tính `id` con cháu qua `collectElementIds()`). EPUB ngoài giữ nguyên `@@` / `@` chuẩn trừ khi có class `no-toc` / `notoc` / `hidden-toc`.
+  - **Xử Lý `jacket.xhtml` & Cú Pháp `[info]...[/info]` Tùy Chọn (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/utils/text.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/epub-state.svelte.ts`)**:
+    - Bổ sung `isJacketDocument()` và `extractJacketMetadataBlock()`: với EPUB do tool tạo, rút trích metadata jacket (`.title`, `.original`, `.author`/`.kicker`/`.stamp`, `.translator`, `.meta`, phân biệt `Nhà xuất bản` vs `Nhà phát hành` qua `opfPublisher`) thành khối `[info]...[/info]` ở đầu file TXT và loại khỏi nội dung chương; với EPUB ngoài, bỏ qua hoàn toàn trang `jacket`. Chuẩn hóa `finalText` theo `.normalize('NFC')`.
+    - Hỗ trợ `[info]...[/info]` là khối tùy chọn (TXT không có `[info]` không báo lỗi, các trường trong `[info]` đều tùy chọn — có trường nào map trường đó vào `EpubState` / `jacket`); kiểm tra chặt quy tắc nếu có `[info]` thì bắt buộc là khối đầu tiên của file TXT và chỉ được phép có tối đa 1 khối `[info]`.
+    - Bỏ qua `[info]...[/info]` trong `parseTxtToChapters()`, `extractTxtIllustrationTags()` và `validateTxtSyntax()` để không tạo chương giả hay trùng lặp qua nhiều vòng TXT ↔ EPUB.
+  - **Tài Liệu & Kiểm Thử (`docs/txt-syntax-guide.html`, `tests/epub-to-txt.test.ts`, `tests/epub-parser.test.ts`)**:
+    - Cập nhật hướng dẫn `[info]...[/info]` vào `docs/txt-syntax-guide.html`.
+    - Thêm test cho heading EPUB ngoài + bỏ qua jacket ngoài, test round-trip 3 vòng TXT ↔ EPUB qua `EpubState` (full & partial optional fields), và test validator kiểm tra vị trí đầu file + giới hạn 1 khối `[info]`.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 errors, 0 warnings) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (529/529 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5198` nodes, `11612` edges, `261` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/utils/text.ts`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `docs/txt-syntax-guide.html`, `tests/epub-to-txt.test.ts`, `tests/epub-parser.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-29 (Khai Báo `properties="svg"` Trong OPF Chuẩn EPUBCheck, Fix Kẹt Status Khi Hủy Đóng Gói & Phục Hồi `@!`/`@@!` Theo TOC)
+
+- Thêm/sửa:
+  - **Khai Báo `properties="svg"` Cho XHTML Chứa SVG (`src/lib/epub-packer/xml-builders/opf-builder.ts`, `src/lib/epub-packer/builders/zip-writer.ts`, `src/lib/types/epub.type.ts`)**:
+    - Render và kiểm tra XHTML các chương/jacket trước khi ghi `content.opf`, thu thập các file có `<svg\b` (bao gồm 15 mẫu line breaker `___` và bìa phụ jacket 12–17) để gắn `properties="svg"` vào mục `<item>` tương ứng trong `<manifest>`, khắc phục hoàn toàn lỗi EPUBCheck `OPF-014`.
+  - **Reset Trạng Thái Khi Hủy Đóng Gói Đang Chạy (`src/lib/epub-packer/epub-state.svelte.ts`)**:
+    - Cập nhật `invalidateOutput()` xử lý trường hợp `wasProcessing === true` kể cả khi `epubBlob` đang là `null`, tránh kẹt thông báo `"Đang tải font chữ..."` khi thay đổi ảnh/nguồn lúc đang đóng gói lần đầu.
+  - **Phục Hồi `@@!` / `@!` Khi Trích Xuất EPUB → TXT (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Xây dựng `buildTocHeadingIndex()` từ `nav.xhtml` (hoặc fallback `toc.ncx`) và đối chiếu qua `isHeadingExcludedFromToc()` để giữ đúng `@@!` / `@!` với các tiêu đề bị ẩn khỏi mục lục sau khi `chapter-builder.ts` lược bỏ class `no-toc`.
+  - **Kiểm Thử (`tests/epub-packer-lifecycle.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Bổ sung unit test & E2E kiểm tra `properties="svg"` trên chương và jacket, trạng thái hủy khi đang đóng gói và round-trip `@@!` / `@!`.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 errors, 0 warnings) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (525/525 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5192` nodes, `11579` edges, `263` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/xml-builders/opf-builder.ts`, `src/lib/epub-packer/builders/zip-writer.ts`, `src/lib/types/epub.type.ts`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/epub-packer-lifecycle.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Cập Nhật Nội Dung Mẫu Khung Xem Trước Font Chuẩn Trang Sách Thật)
 
 - Thêm/sửa:

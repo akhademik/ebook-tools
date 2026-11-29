@@ -1,5 +1,5 @@
 // tests/epub-to-txt.test.ts
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import JSZip from 'jszip';
 import {
 	decodeHtmlEntities,
@@ -974,6 +974,11 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 				'  <div class="line-breaker-15" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
 				'  <p>Trong khung 2</p>',
 				'</div>',
+				'<section class="center-page"><div class="center-page-content">',
+				'  <p>Đề tặng</p>',
+				'  <div class="line-breaker-11" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
+				'  <p>Cuối trang</p>',
+				'</div></section>',
 				'</body>'
 			].join('\n');
 
@@ -982,8 +987,631 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(txt).toContain('[letter]\nDòng thư 1\n___\nDòng thư 2\n[/letter]');
 			expect(txt).toContain('[poem]\nThơ 1\n___\nThơ 2\n[/poem]');
 			expect(txt).toContain('[letter-box]\nTrong khung 1\n___\nTrong khung 2\n[/letter-box]');
-			// Nested line-breaker-* divs inside letter/poem/letter-box are ignored, so each block has only one ___ from <p>___</p>
-			expect(txt.match(/^___$/gm)?.length).toBe(4);
+			expect(txt).toContain('[new:center]\nĐề tặng\n\n___\n\nCuối trang\n[/new]');
+			// Nested line-breaker-* divs inside letter/poem/letter-box are ignored; center-page keeps its standalone ___
+			expect(txt.match(/^___$/gm)?.length).toBe(5);
+		});
+
+		it('recovers @@! and @! for no-toc headings stripped during packing by matching against nav.xhtml TOC', async () => {
+			const { parseTxtToChapters } = await import('../src/lib/epub-packer/parser/txt-parser');
+			const { buildEpubBlob } = await import('../src/lib/epub-packer/epub-packer');
+
+			const rawTxt = [
+				'@@ Chương 1: Công Khai',
+				'@! Mục Ẩn Trong Chương',
+				'@ Mục Hiện Trong Mục Lục',
+				'@@! Tiêu Đề H1 Ẩn',
+				'Nội dung đoạn văn.'
+			].join('\n');
+
+			const chapters = parseTxtToChapters(rawTxt);
+			const blob = await buildEpubBlob(
+				{ title: 'No-TOC Roundtrip', author: 'Tester' },
+				chapters,
+				undefined,
+				false
+			);
+			const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+			const extracted = await extractEpubToTxt(zip);
+
+			expect(extracted.text).toContain('@@ Chương 1: Công Khai');
+			expect(extracted.text).toContain('@! Mục Ẩn Trong Chương');
+			expect(extracted.text).toContain('@ Mục Hiện Trong Mục Lục');
+			expect(extracted.text).toContain('@@! Tiêu Đề H1 Ẩn');
+		});
+
+		it('does NOT misclassify real headings as @@! or @! on external EPUBs and skips external jacket pages', async () => {
+			const zip = new JSZip();
+			zip.file('mimetype', 'application/epub+zip');
+			zip.file(
+				'META-INF/container.xml',
+				'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+			);
+			zip.file(
+				'OEBPS/content.opf',
+				`<?xml version="1.0" encoding="utf-8"?>
+				<package xmlns="http://www.idpf.org/opf/2007/opf" version="3.0" unique-identifier="uid">
+					<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+						<dc:title>External EPUB</dc:title>
+						<dc:creator>External Author</dc:creator>
+						<dc:identifier id="uid">ext-1</dc:identifier>
+					</metadata>
+					<manifest>
+						<item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/>
+						<item id="j" href="text/jacket.xhtml" media-type="application/xhtml+xml"/>
+						<item id="c1" href="text/c1.xhtml" media-type="application/xhtml+xml"/>
+					</manifest>
+					<spine>
+						<itemref idref="j"/>
+						<itemref idref="c1"/>
+					</spine>
+				</package>`
+			);
+			zip.file(
+				'OEBPS/nav.xhtml',
+				`<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+					<body><nav epub:type="toc"><ol>
+						<li><a href="text/c1.xhtml">Chương 1</a></li>
+						<li><a href="text/c1.xhtml#sec2">1. Phần Hai</a></li>
+					</ol></nav></body>
+				</html>`
+			);
+			zip.file(
+				'OEBPS/text/jacket.xhtml',
+				'<html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" href="../styles/jacket.css"/></head><body><div class="jacket-1"><p class="title">External EPUB</p><p class="author">External Author</p></div></body></html>'
+			);
+			const nfdTitle = 'Tiê\u0301ng Viê\u0323t';
+			zip.file(
+				'OEBPS/text/c1.xhtml',
+				`<html xmlns="http://www.w3.org/1999/xhtml"><body>
+					<h1>Chương 1: Khởi đầu</h1>
+					<section id="sec2"><h2>Phần Hai</h2></section>
+					<h2><a id="a3"></a>Mục Ba<br/>Phụ Đề</h2>
+					<h2>${nfdTitle}</h2>
+					<p>Nội dung truyện thật.</p>
+				</body></html>`
+			);
+
+			const extracted = await extractEpubToTxt(zip);
+			expect(extracted.text).not.toContain('[info]');
+			expect(extracted.text).not.toContain('External Author');
+			expect(extracted.text).toContain('@@ Chương 1: Khởi đầu');
+			expect(extracted.text).toContain('@ Phần Hai');
+			expect(extracted.text).toContain('@ Mục Ba Phụ Đề');
+			expect(extracted.text).toContain('@ Tiếng Việt');
+			expect(extracted.text).not.toContain('@@!');
+			expect(extracted.text).not.toContain('@!');
+		});
+
+		it('does NOT drop an external EPUB chapter that happens to use <div class="jacket-1">', async () => {
+			const zip = new JSZip();
+			zip.file('mimetype', 'application/epub+zip');
+			zip.file(
+				'META-INF/container.xml',
+				'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+			);
+			zip.file(
+				'OEBPS/content.opf',
+				`<?xml version="1.0" encoding="utf-8"?>
+				<package xmlns="http://www.idpf.org/opf/2007/opf" version="3.0" unique-identifier="uid">
+					<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+						<dc:title>External Jacket Class Chapter</dc:title>
+						<dc:identifier id="uid">ext-jacket-cls</dc:identifier>
+					</metadata>
+					<manifest>
+						<item id="c1" href="text/c1.xhtml" media-type="application/xhtml+xml"/>
+						<item id="c2" href="text/c2.xhtml" media-type="application/xhtml+xml"/>
+					</manifest>
+					<spine>
+						<itemref idref="c1"/>
+						<itemref idref="c2"/>
+					</spine>
+				</package>`
+			);
+			zip.file(
+				'OEBPS/text/c1.xhtml',
+				'<html xmlns="http://www.w3.org/1999/xhtml"><body><div class="jacket-1"><h1>Chương 1</h1><p>Nội dung chương đầu tiên không được phép bị mất.</p></div></body></html>'
+			);
+			zip.file(
+				'OEBPS/text/c2.xhtml',
+				'<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Chương 2</h1><p>Nội dung chương thứ hai.</p></body></html>'
+			);
+
+			const extracted = await extractEpubToTxt(zip);
+			expect(extracted.text).toContain('@@ Chương 1');
+			expect(extracted.text).toContain('Nội dung chương đầu tiên không được phép bị mất.');
+			expect(extracted.text).toContain('@@ Chương 2');
+			expect(extracted.text).toContain('Nội dung chương thứ hai.');
+		});
+
+		it('extracts [info] cleanly and stays idempotent across 3 TXT <-> EPUB round-trips via EpubState', async () => {
+			const { EpubState } = await import('../src/lib/epub-packer/epub-state.svelte');
+			const fetchSpy = vi
+				.spyOn(globalThis, 'fetch')
+				.mockImplementation(async () => new Response(new Blob(['mock-font']), { status: 200 }));
+
+			let currentTxt = [
+				'@@ Chương 1: Bắt Đầu',
+				'@! Mục Ẩn Trong Chương',
+				'@ Mục Hiện Trong TOC',
+				'Đoạn văn thứ nhất.',
+				'___',
+				'Đoạn văn sau đường kẻ.'
+			].join('\n');
+
+			const outputs: string[] = [];
+
+			try {
+				for (let round = 0; round < 3; round++) {
+					const state = new EpubState();
+					const file = new File([currentTxt], 'sach-thu-nghiem.txt', { type: 'text/plain' });
+					await state.source.handleFile(file);
+
+					if (round === 0) {
+						// No [info] in initial TXT: jacket fields stay blank without errors
+						expect(state.jacket.originalTitle).toBe('');
+						expect(state.jacket.translator).toBe('');
+						expect(state.jacket.distributor).toBe('');
+
+						state.metadata.title = 'Mật Mã Da Vinci';
+						state.metadata.author = 'Dan Brown';
+						state.metadata.publisher = '1980 Books';
+						state.jacket.originalTitle = 'The Da Vinci Code';
+						state.jacket.translator = 'Đỗ Thu Hà';
+						state.jacket.distributor = 'NXB Văn hóa Thông tin';
+						state.jacket.jacketTemplateId = 10;
+					} else {
+						// On rounds 2 & 3, metadata & jacket must be auto-populated from [info]...[/info]
+						expect(state.metadata.title).toBe('Mật Mã Da Vinci');
+						expect(state.metadata.author).toBe('Dan Brown');
+						expect(state.metadata.publisher).toBe('1980 Books');
+						expect(state.jacket.originalTitle).toBe('The Da Vinci Code');
+						expect(state.jacket.translator).toBe('Đỗ Thu Hà');
+						expect(state.jacket.distributor).toBe('NXB Văn hóa Thông tin');
+					}
+
+					await state.processEpub();
+					expect(state.epubBlob).toBeTruthy();
+
+					const zip = await JSZip.loadAsync(await state.epubBlob!.arrayBuffer());
+					const extracted = await extractEpubToTxt(zip);
+					outputs.push(extracted.text);
+					currentTxt = extracted.text;
+				}
+			} finally {
+				fetchSpy.mockRestore();
+			}
+
+			expect(outputs[0]).toContain('[info]');
+			expect(outputs[0]).toContain('Tên sách: Mật Mã Da Vinci');
+			expect(outputs[0]).toContain('Tên gốc: The Da Vinci Code');
+			expect(outputs[0]).toContain('Tác giả: Dan Brown');
+			expect(outputs[0]).toContain('Dịch giả: Đỗ Thu Hà');
+			expect(outputs[0]).toContain('Nhà xuất bản: 1980 Books');
+			expect(outputs[0]).toContain('Nhà phát hành: NXB Văn hóa Thông tin');
+			expect(outputs[0]).toContain('[/info]');
+			expect(outputs[0]).toContain('@@ Chương 1: Bắt Đầu');
+			expect(outputs[0]).toContain('@! Mục Ẩn Trong Chương');
+			expect(outputs[0]).toContain('@ Mục Hiện Trong TOC');
+			expect(outputs[0]).toContain('___');
+
+			// Round 2 and Round 3 must remain byte-for-byte identical to Round 1 (no info duplication)
+			expect(outputs[1]).toBe(outputs[0]);
+			expect(outputs[2]).toBe(outputs[0]);
+		}, 30000);
+
+		it('handles partial optional fields in [info] (e.g. only distributor without publisher) cleanly across round-trip', async () => {
+			const { EpubState } = await import('../src/lib/epub-packer/epub-state.svelte');
+			const fetchSpy = vi
+				.spyOn(globalThis, 'fetch')
+				.mockImplementation(async () => new Response(new Blob(['mock-font']), { status: 200 }));
+
+			const partialTxt = [
+				'[info]',
+				'Tác giả: Albert Camus',
+				'Nhà phát hành: Nhã Nam',
+				'Dòng ghi chú tự do *không* lỗi',
+				'[/info]',
+				'',
+				'@@ Chương 1',
+				'Nội dung mở đầu.'
+			].join('\n');
+
+			try {
+				const state = new EpubState();
+				await state.source.handleFile(
+					new File([partialTxt], 'nguoi-dung.txt', { type: 'text/plain' })
+				);
+				expect(state.source.parseIsError).toBe(false);
+				expect(state.source.parseWarnings).toEqual([]);
+				expect(state.metadata.author).toBe('Albert Camus');
+				expect(state.jacket.distributor).toBe('Nhã Nam');
+				expect(state.metadata.publisher).toBe('');
+				expect(state.jacket.originalTitle).toBe('');
+				expect(state.jacket.translator).toBe('');
+
+				state.jacket.jacketTemplateId = 5;
+				await state.processEpub();
+				const zip = await JSZip.loadAsync(await state.epubBlob!.arrayBuffer());
+				const extracted = await extractEpubToTxt(zip);
+
+				expect(extracted.text).toContain('[info]');
+				expect(extracted.text).toContain('Tác giả: Albert Camus');
+				expect(extracted.text).toContain('Nhà phát hành: Nhã Nam');
+				expect(extracted.text).not.toContain('Nhà xuất bản:');
+				expect(extracted.text).toContain('[/info]');
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		}, 15000);
+
+		it('preserves quotes and long values in [info] and omits default Khuyết danh author on round-trip', async () => {
+			const { EpubState } = await import('../src/lib/epub-packer/epub-state.svelte');
+			const fetchSpy = vi
+				.spyOn(globalThis, 'fetch')
+				.mockImplementation(async () => new Response(new Blob(['mock-font']), { status: 200 }));
+
+			const longTitle = `"Tôi & Em" - Tập 1 ${'X'.repeat(110)}`; // >= 120 chars with leading quote
+			const longAuthor = 'Nguyễn Văn A '.repeat(9).trim(); // >= 100 chars
+
+			try {
+				// 1. Explicit [info] with quotes and long values survives round-trip intact
+				const state1 = new EpubState();
+				const infoTxt = [
+					'[info]',
+					`Tên sách: ${longTitle}`,
+					`Tác giả: ${longAuthor}`,
+					'Tên gốc: Lập trình C#',
+					'[/info]',
+					'',
+					'@@ Chương 1',
+					'Nội dung thử.'
+				].join('\n');
+				await state1.source.handleFile(new File([infoTxt], 'sach.txt', { type: 'text/plain' }));
+				expect(state1.metadata.title).toBe(longTitle);
+				expect(state1.metadata.author).toBe(longAuthor);
+				expect(state1.jacket.originalTitle).toBe('Lập trình C#');
+
+				await state1.processEpub();
+				const zip1 = await JSZip.loadAsync(await state1.epubBlob!.arrayBuffer());
+				const extracted1 = await extractEpubToTxt(zip1);
+				expect(extracted1.text).toContain(`Tên sách: ${longTitle}`);
+				expect(extracted1.text).toContain(`Tác giả: ${longAuthor}`);
+				expect(extracted1.text).toContain('Tên gốc: Lập trình C#');
+
+				// 2. TXT without [info] / without author does not emit default "Tác giả: Khuyết danh"
+				const state2 = new EpubState();
+				const bareTxt = '@@ Chương 1\nNội dung không có info.';
+				await state2.source.handleFile(
+					new File([bareTxt], 'truyen-ngan.txt', { type: 'text/plain' })
+				);
+				expect(state2.metadata.author).toBe('');
+				await state2.processEpub();
+
+				const zip2 = await JSZip.loadAsync(await state2.epubBlob!.arrayBuffer());
+				const extracted2 = await extractEpubToTxt(zip2);
+				expect(extracted2.text).toContain('[info]');
+				expect(extracted2.text).toContain('Tên sách: Truyen Ngan');
+				expect(extracted2.text).not.toContain('Tác giả: Khuyết danh');
+
+				// Reloading extracted2 keeps author empty instead of promoting fallback to real data
+				const state3 = new EpubState();
+				await state3.source.handleFile(
+					new File([extracted2.text], 'truyen-ngan.txt', { type: 'text/plain' })
+				);
+				expect(state3.metadata.author).toBe('');
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		}, 20000);
+
+		it('decodes &Dagger;/&dagger;/&Prime;, splits bold across <br>, escapes @ Nam prose, and preserves [Vol] Two [End] originalTitle', async () => {
+			const { EpubState } = await import('../src/lib/epub-packer/epub-state.svelte');
+			const { parseTxtToChapters } =
+				await import('../src/lib/epub-packer/parser/epub-source-parser');
+			const fetchSpy = vi
+				.spyOn(globalThis, 'fetch')
+				.mockImplementation(async () => new Response(new Blob(['mock-font']), { status: 200 }));
+
+			try {
+				// 1. External EPUB with &Dagger;, &dagger;, &Prime;, <b>...<br/>...</b>, and <p>@ Nam</p>
+				const zip = new JSZip();
+				zip.file('mimetype', 'application/epub+zip');
+				zip.file(
+					'META-INF/container.xml',
+					'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+				);
+				zip.file(
+					'OEBPS/content.opf',
+					`<?xml version="1.0" encoding="utf-8"?>
+					<package xmlns="http://www.idpf.org/opf/2007/opf" version="3.0" unique-identifier="uid">
+						<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+							<dc:title>External Fixes</dc:title>
+							<dc:identifier id="uid">ext-fixes</dc:identifier>
+						</metadata>
+						<manifest>
+							<item id="c1" href="text/c1.xhtml" media-type="application/xhtml+xml"/>
+						</manifest>
+						<spine><itemref idref="c1"/></spine>
+					</package>`
+				);
+				zip.file(
+					'OEBPS/text/c1.xhtml',
+					`<html xmlns="http://www.w3.org/1999/xhtml"><body>
+						<h1>Chương 1</h1>
+						<p>Ký hiệu &dagger; và &Dagger; và &prime;&Prime;.</p>
+						<p><b>Dòng một<br/>Dòng hai</b></p>
+						<p>@ Nam</p>
+						<p>~ Trích dẫn giả</p>
+						<p>###</p>
+					</body></html>`
+				);
+
+				const extracted = await extractEpubToTxt(zip);
+				expect(extracted.text).toContain('Ký hiệu † và ‡ và ′″.');
+				expect(extracted.text).toContain('*Dòng một*\n*Dòng hai*');
+				expect(extracted.text).toContain('\\@ Nam');
+				expect(extracted.text).toContain('\\~ Trích dẫn giả');
+				expect(extracted.text).toContain('\\###');
+
+				// Re-packing the extracted TXT keeps @ Nam, ~ Trích dẫn giả, and ### as <p>, not headings/breaks
+				const repacked = parseTxtToChapters(extracted.text, {}, 'External Fixes');
+				expect(repacked).toHaveLength(1);
+				expect(repacked[0].html).toContain('<p>@ Nam</p>');
+				expect(repacked[0].html).toContain('<p>~ Trích dẫn giả</p>');
+				expect(repacked[0].html).toContain('<p>###</p>');
+				expect(repacked[0].html).toContain('<b>Dòng một</b>');
+				expect(repacked[0].html).toContain('<b>Dòng hai</b>');
+
+				// 2. Bracketed originalTitle on both template 1 (16/17) and template 10 (brackets) + quoted TOC heading
+				for (const templateId of [1, 10]) {
+					const state = new EpubState();
+					const txt = [
+						'[info]',
+						'Tên sách: "Tôi & Em"',
+						'Tên gốc: [Vol] Two [End]',
+						'[/info]',
+						'',
+						'@@ "Mở Đầu"',
+						'@ "ăn cơm"',
+						'Nội dung.'
+					].join('\n');
+					await state.source.handleFile(new File([txt], 'test.txt', { type: 'text/plain' }));
+					state.jacket.jacketTemplateId = templateId;
+					await state.processEpub();
+
+					const packedZip = await JSZip.loadAsync(await state.epubBlob!.arrayBuffer());
+					const navXml = await packedZip.file('OEBPS/nav.xhtml')!.async('string');
+					expect(navXml).toContain('&quot;ăn cơm&quot;');
+					expect(navXml).not.toContain('&amp;quot;');
+
+					const roundTrip = await extractEpubToTxt(packedZip);
+					expect(roundTrip.text).toContain('Tên gốc: [Vol] Two [End]');
+					expect(roundTrip.text).toContain('@ "ăn cơm"');
+				}
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		}, 20000);
+
+		it('keeps TOC entries with &, <, >, straight quotes across 3 TXT <-> EPUB round-trips', async () => {
+			const { EpubState } = await import('../src/lib/epub-packer/epub-state.svelte');
+			const fetchSpy = vi
+				.spyOn(globalThis, 'fetch')
+				.mockImplementation(async () => new Response(new Blob(['mock-font']), { status: 200 }));
+
+			let currentTxt = [
+				'@@ Tom & Jerry',
+				"@ O'Neil & <Bạn>",
+				'@ "ăn cơm" > "uống trà"',
+				'Nội dung mở đầu.'
+			].join('\n');
+
+			try {
+				for (let round = 0; round < 3; round++) {
+					const state = new EpubState();
+					await state.source.handleFile(
+						new File([currentTxt], 'toc-special.txt', { type: 'text/plain' })
+					);
+					await state.processEpub();
+					expect(state.epubBlob).toBeTruthy();
+
+					const zip = await JSZip.loadAsync(await state.epubBlob!.arrayBuffer());
+					const navXml = await zip.file('OEBPS/nav.xhtml')!.async('string');
+					const tocNcx = await zip.file('OEBPS/toc.ncx')!.async('string');
+
+					expect(navXml).toContain('Tom &amp; Jerry');
+					expect(navXml).toContain('O&apos;Neil &amp; &lt;Bạn&gt;');
+					expect(navXml).toContain('&quot;ăn cơm&quot; &gt; &quot;uống trà&quot;');
+					expect(navXml).not.toContain('&amp;amp;');
+					expect(navXml).not.toContain('&amp;quot;');
+
+					expect(tocNcx).toContain('Tom &amp; Jerry');
+					expect(tocNcx).toContain('O&apos;Neil &amp; &lt;Bạn&gt;');
+					expect(tocNcx).toContain('&quot;ăn cơm&quot; &gt; &quot;uống trà&quot;');
+
+					const extracted = await extractEpubToTxt(zip);
+					expect(extracted.text).toContain('@@ Tom & Jerry');
+					expect(extracted.text).toContain("@ O'Neil & <Bạn>");
+					expect(extracted.text).toContain('@ "ăn cơm" > "uống trà"');
+					expect(extracted.text).not.toContain('@@!');
+					expect(extracted.text).not.toContain('@!');
+
+					currentTxt = extracted.text;
+				}
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		}, 30000);
+
+		it('decodes &scaron;/&Scaron; and escapes literal syntax inside div.poem and div.letter without escaping generated tags', async () => {
+			const { parseTxtToChapters, validateTxtSyntax } =
+				await import('../src/lib/epub-packer/parser/epub-source-parser');
+
+			const zip = new JSZip();
+			zip.file('mimetype', 'application/epub+zip');
+			zip.file(
+				'META-INF/container.xml',
+				'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+			);
+			zip.file(
+				'OEBPS/content.opf',
+				`<?xml version="1.0" encoding="utf-8"?>
+				<package xmlns="http://www.idpf.org/opf/2007/opf" version="3.0" unique-identifier="uid">
+					<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+						<dc:title>Poem Letter Escape</dc:title>
+						<dc:identifier id="uid">poem-letter-esc</dc:identifier>
+					</metadata>
+					<manifest>
+						<item id="c1" href="text/c1.xhtml" media-type="application/xhtml+xml"/>
+					</manifest>
+					<spine><itemref idref="c1"/></spine>
+				</package>`
+			);
+			zip.file(
+				'OEBPS/text/c1.xhtml',
+				`<html xmlns="http://www.w3.org/1999/xhtml"><body>
+					<h1>Chương 1: &Scaron;koda &amp; &scaron;</h1>
+					<div class="poem">
+						<p>&gt; 10 người</p>
+						<p>~ ngã ba</p>
+						<p>@! ẩn trong thơ</p>
+						<p>[M] ặt trời</p>
+						<p>[1] Giải nghĩa</p>
+						<p>[new]</p>
+					</div>
+					<div class="letter">
+						<h2 class="no-toc">Thư gửi bạn</h2>
+						<p>&gt; 10 người</p>
+						<p>~ ngã</p>
+						<p>@! ẩn trong thư</p>
+						<p>[M] ặt trăng</p>
+						<p>[1] Giải nghĩa</p>
+						<p>[poem]</p>
+						<p>[info]</p>
+						<blockquote><p>Trích dẫn thật</p><footer>Người viết</footer></blockquote>
+						<div class="poem"><p>Thơ lồng thật</p></div>
+					</div>
+				</body></html>`
+			);
+
+			const extracted = await extractEpubToTxt(zip);
+			expect(extracted.text).toContain('@@ Chương 1: Škoda & š');
+
+			// Literal colliding lines in [poem] & [letter] must be escaped
+			expect(extracted.text).toContain('\\> 10 người');
+			expect(extracted.text).toContain('\\~ ngã ba');
+			expect(extracted.text).toContain('\\@! ẩn trong thơ');
+			expect(extracted.text).toContain('\\[M] ặt trời');
+			expect(extracted.text).toContain('\\[1] Giải nghĩa');
+			expect(extracted.text).toContain('\\[new]');
+			expect(extracted.text).toContain('\\~ ngã');
+			expect(extracted.text).toContain('\\@! ẩn trong thư');
+			expect(extracted.text).toContain('\\[M] ặt trăng');
+			expect(extracted.text).toContain('\\[poem]');
+			expect(extracted.text).toContain('\\[info]');
+
+			// Structural tags generated by converter must NOT be escaped
+			expect(extracted.text).toContain('[poem]\n\\> 10 người');
+			expect(extracted.text).toContain('[letter]\n@! Thư gửi bạn\n\n\\> 10 người');
+			expect(extracted.text).toContain('~ Trích dẫn thật\n> Người viết');
+			expect(extracted.text).toContain('[poem]\nThơ lồng thật\n[/poem]');
+
+			// Re-validating and re-parsing must pass cleanly and keep original literal text without backslashes
+			const validation = validateTxtSyntax(extracted.text);
+			expect(validation.isValid).toBe(true);
+			expect(validation.errors).toEqual([]);
+
+			const chapters = parseTxtToChapters(extracted.text, {}, 'Poem Letter Escape');
+			expect(chapters).toHaveLength(1);
+			const html = chapters[0].html;
+			expect(html).toContain('<p>&gt; 10 người</p>');
+			expect(html).toContain('<p>~ ngã ba</p>');
+			expect(html).toContain('<p>@! ẩn trong thơ</p>');
+			expect(html).toContain('<p>[M] ặt trời</p>');
+			expect(html).toContain('<p>[1] Giải nghĩa</p>');
+			expect(html).toContain('<p>[new]</p>');
+			expect(html).toContain('<p>[poem]</p>');
+			expect(html).toContain('<p>[info]</p>');
+			expect(html).toContain('<h2 class="side-chap center no-toc">Thư gửi bạn</h2>');
+			expect(html).toContain(
+				'<blockquote class="center"><p>Trích dẫn thật</p><footer>Người viết</footer></blockquote>'
+			);
+			expect(html).toContain('<div class="poem">\n  <p>Thơ lồng thật</p>\n</div>');
+		});
+
+		it('escapes literal !D prose and forces @@! / @! inside div.letter on external EPUBs', async () => {
+			const { parseTxtToChapters, validateTxtSyntax } =
+				await import('../src/lib/epub-packer/parser/epub-source-parser');
+
+			const zip = new JSZip();
+			zip.file('mimetype', 'application/epub+zip');
+			zip.file(
+				'META-INF/container.xml',
+				'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+			);
+			zip.file(
+				'OEBPS/content.opf',
+				`<?xml version="1.0" encoding="utf-8"?>
+				<package xmlns="http://www.idpf.org/opf/2007/opf" version="3.0" unique-identifier="uid">
+					<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+						<dc:title>External Letter Headings</dc:title>
+						<dc:identifier id="uid">ext-letter-h</dc:identifier>
+					</metadata>
+					<manifest>
+						<item id="c1" href="text/c1.xhtml" media-type="application/xhtml+xml"/>
+					</manifest>
+					<spine><itemref idref="c1"/></spine>
+				</package>`
+			);
+			zip.file(
+				'OEBPS/text/c1.xhtml',
+				`<html xmlns="http://www.w3.org/1999/xhtml"><body>
+					<h1>Chương 1</h1>
+					<p>!D chữ thường</p>
+					<p>!Đi đâu đấy</p>
+					<div class="poem"><p>!D trong thơ</p></div>
+					<div class="letter">
+						<h1>Tiêu đề H1 trong thư</h1>
+						<h2 class="left">Tiêu đề H2 trong thư</h2>
+						<h3>Tiêu đề H3 trong thư</h3>
+						<p>!D trong thư</p>
+					</div>
+				</body></html>`
+			);
+
+			const extracted = await extractEpubToTxt(zip);
+			expect(extracted.text).toContain('\\!D chữ thường');
+			expect(extracted.text).toContain('!Đi đâu đấy');
+			expect(extracted.text).not.toContain('\\!Đi đâu đấy');
+			expect(extracted.text).toContain('\\!D trong thơ');
+			expect(extracted.text).toContain('\\!D trong thư');
+
+			// Headings inside [letter] must always be forced to @@! / @! (never @@ or @)
+			expect(extracted.text).toContain('@@! Tiêu đề H1 trong thư');
+			expect(extracted.text).toContain('@!t Tiêu đề H2 trong thư');
+			expect(extracted.text).toContain('@! Tiêu đề H3 trong thư');
+
+			const validation = validateTxtSyntax(extracted.text);
+			expect(validation.isValid).toBe(true);
+			expect(validation.errors).toEqual([]);
+			expect(validation.warnings).toEqual([]);
+
+			const repacked = parseTxtToChapters(extracted.text, {}, 'External Letter Headings');
+			expect(repacked).toHaveLength(1);
+			expect(repacked[0].html).toContain('<p>!D chữ thường</p>');
+			expect(repacked[0].html).toContain('<p>!Đi đâu đấy</p>');
+			expect(repacked[0].html).toContain('<p>!D trong thơ</p>');
+			expect(repacked[0].html).toContain('<p>!D trong thư</p>');
+			expect(repacked[0].html).toContain(
+				'<h1 class="main-chap center no-toc">Tiêu đề H1 trong thư</h1>'
+			);
+			expect(repacked[0].html).toContain(
+				'<h2 class="side-chap left no-toc">Tiêu đề H2 trong thư</h2>'
+			);
+			expect(repacked[0].html).toContain(
+				'<h2 class="side-chap center no-toc">Tiêu đề H3 trong thư</h2>'
+			);
 		});
 	});
 });

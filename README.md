@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-29 10:09
-- Đã hoàn thành: Cập nhật nội dung mẫu khung Xem trước Font (Bước 4) sang văn phong sách thật tiếng Việt (Phương án 3: `PHẦN THỨ NHẤT`, `Nghệ Thuật Của Sự Tĩnh Lặng`, `Ghi chép bên tách trà buổi sáng`, Dropcap `Đ`, trích dẫn Leonardo da Vinci); đồng bộ thuật ngữ UI từ `phông`/`Phông` sang `font`/`Font`; tối ưu inject CSS động cho `style.css` chỉ sinh duy nhất `.line-breaker-{n}`; giới hạn thẻ `___` chỉ dùng đứng riêng và tự động áp dụng Dropcap sau `___`. Toàn bộ pipeline đạt chuẩn (522/522 unit tests trong 24 files + 26/26 E2E tests pass).
+- Cập nhật lần cuối: 2026-11-29 16:36
+- Đã hoàn thành: Hoàn thiện xử lý thoát `\!D ` hai chiều cho văn xuôi thường, `[poem]` và `[letter]`; gom danh sách ký tự thoát dùng chung qua helper `isEscapedSyntaxLine()` tại `txt-syntax-validator.ts` và `txt-parser.ts`; đồng thời ép mọi heading bên trong `div.letter` (`convertLetterDom()`) luôn xuất dạng `@@!` / `@!` (không bao giờ phát sinh `@@` / `@` vào mục lục). Toàn bộ pipeline đạt chuẩn (540/540 unit tests trong 24 files pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

@@ -1,5 +1,5 @@
 // src/lib/epub-packer/xml-builders/nav-builder.ts
-import { escapeXml } from '$lib/utils/xml';
+import { escapeXml, unescapeXml } from '$lib/utils/xml';
 import type { EpubMetadata, EpubChapterItem, TocEntry, TocNode, TocTree } from '$lib/types';
 
 export type { TocEntry };
@@ -66,7 +66,7 @@ export function buildTocTree(chapters: EpubChapterItem[]): TocTree {
 				)
 				.replace(/<sup\b[^>]*\bclass=["'][^"']*\bnoteref\b[^"']*["'][^>]*>[\s\S]*?<\/sup>/gi, '')
 				.replace(/\{(\d+)\}/g, '');
-			const plainText = cleanInner.replace(/<[^>]+>/g, '').trim();
+			const plainText = unescapeXml(cleanInner.replace(/<[^>]+>/g, '')).trim();
 
 			headings.push({
 				level,

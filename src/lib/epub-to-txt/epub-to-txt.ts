@@ -55,6 +55,8 @@ const NAMED_ENTITIES: Record<string, string> = {
 	'&hellip;': '…',
 	'&bull;': '•',
 	'&middot;': '·',
+	'&dagger;': '†',
+	'&Dagger;': '‡',
 	'&sect;': '§',
 	'&para;': '¶',
 	'&deg;': '°',
@@ -122,6 +124,7 @@ const NAMED_ENTITIES: Record<string, string> = {
 	'&yuml;': 'ÿ',
 	'&ccedil;': 'ç',
 	'&ntilde;': 'ñ',
+	'&scaron;': 'š',
 	'&eth;': 'ð',
 	'&thorn;': 'þ',
 	'&szlig;': 'ß'
@@ -150,8 +153,9 @@ export function decodeHtmlEntities(text: string): string {
 	// 2. Decode hex numeric entities &#x1F600;
 	decoded = decoded.replace(/&#x([0-9a-f]+);/gi, (_, hex) => safeFromCodePoint(parseInt(hex, 16)));
 
-	// 3. Decode named entities (preserving initial uppercase letter casing where applicable)
+	// 3. Decode named entities (exact-case match first for symbols like &Dagger;/&Prime;, then initial uppercase casing)
 	decoded = decoded.replace(/&[a-zA-Z0-9]+;/g, (match) => {
+		if (match in NAMED_ENTITIES) return NAMED_ENTITIES[match];
 		const lower = match.toLowerCase();
 		const mapped = NAMED_ENTITIES[lower];
 		if (!mapped) return match;
@@ -215,9 +219,20 @@ interface InlineStyleState {
 	preserveNewlines: boolean;
 }
 
+interface TocTargetBucket {
+	fragments: Set<string>;
+	bareTitles: Map<string, number>;
+}
+
+interface TocHeadingIndex {
+	hasTocEntries: boolean;
+	byPath: Map<string, TocTargetBucket>;
+}
+
 interface InlineRenderContext {
 	docPath: string;
 	footnotes: FootnoteRegistry;
+	tocIndex?: TocHeadingIndex;
 }
 
 interface ExtractedFootnoteAside {
@@ -419,9 +434,15 @@ function getElementInlineFlags(el: DomElementNode): {
 
 function wrapInlineMarker(rendered: string, marker: '*' | '/' | '_'): string {
 	if (!rendered) return '';
+	if (rendered.includes('\n')) {
+		return rendered
+			.split('\n')
+			.map((part) => wrapInlineMarker(part, marker))
+			.join('\n');
+	}
 	if (!rendered.trim()) {
 		// Preserve whitespace instead of deleting spaces inside e.g. `<b> </b>`
-		return rendered.includes('\n') ? rendered : ' ';
+		return ' ';
 	}
 	const leadMatch = /^(\s*)/.exec(rendered);
 	const trailMatch = /(\s*)$/.exec(rendered);
@@ -778,13 +799,88 @@ const BLOCK_LEVEL_TAGS = new Set([
 	'ul'
 ]);
 
+function normalizeTocTitle(raw: string): string {
+	return raw.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function isNoterefNode(el: DomElementNode): boolean {
+	if (el.tag === 'a') {
+		const epubType = (getAttr(el, 'epub:type') || '').toLowerCase();
+		return hasClass(el, 'noteref') || epubType.split(/\s+/).includes('noteref');
+	}
+	return el.tag === 'sup' && hasClass(el, 'noteref');
+}
+
+function extractHeadingPlainTitle(el: DomElementNode): string {
+	let out = '';
+	const walk = (nodes: DomNode[]) => {
+		for (const n of nodes) {
+			if (n.type === 'text') {
+				out += decodeHtmlEntities(n.text);
+			} else if (n.tag === 'br') {
+				out += ' ';
+			} else if (!isNoterefNode(n)) {
+				walk(n.children);
+			}
+		}
+	};
+	walk(el.children);
+	return normalizeTocTitle(out);
+}
+
+function collectElementIds(el: DomElementNode): string[] {
+	const ids: string[] = [];
+	const rootId = (getAttr(el, 'id') || '').trim();
+	if (rootId) ids.push(rootId);
+	for (const desc of findElements(el, (node) => Boolean(getAttr(node, 'id')))) {
+		const id = (getAttr(desc, 'id') || '').trim();
+		if (id) ids.push(id);
+	}
+	return ids;
+}
+
+/**
+ * Checks if attributes indicate exclusion from TOC (no-toc),
+ * or whether a TOC-equipped tool-generated EPUB omits this heading from its navigation entries.
+ */
+function isHeadingExcludedFromToc(
+	attrs: string,
+	el: DomElementNode,
+	ctx?: InlineRenderContext
+): boolean {
+	if (isNoToc(attrs)) return true;
+	const tocIndex = ctx?.tocIndex;
+	if (!tocIndex?.hasTocEntries || !ctx?.docPath) {
+		return false;
+	}
+	const bucket = tocIndex.byPath.get(ctx.docPath);
+	if (!bucket) {
+		return true;
+	}
+	for (const id of collectElementIds(el)) {
+		if (bucket.fragments.has(id)) {
+			return false;
+		}
+	}
+	const plainTitle = extractHeadingPlainTitle(el);
+	if (plainTitle) {
+		const count = bucket.bareTitles.get(plainTitle) ?? 0;
+		if (count > 0) {
+			bucket.bareTitles.set(plainTitle, count - 1);
+			return false;
+		}
+	}
+	return true;
+}
+
 function convertHeadingElementToTxt(
 	attrs: string,
 	el: DomElementNode,
 	level: 1 | 2,
-	ctx?: InlineRenderContext
+	ctx?: InlineRenderContext,
+	forceNoToc = false
 ): string {
-	const notoc = isNoToc(attrs);
+	const notoc = forceNoToc || isHeadingExcludedFromToc(attrs, el, ctx);
 	const isLeft = isLeftAligned(attrs);
 	const isRight = isRightAligned(attrs);
 
@@ -906,6 +1002,16 @@ function convertBlockquoteDom(el: DomElementNode, ctx?: InlineRenderContext): st
 
 function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 	const stanzas: string[] = [];
+	const shouldEscapeProse = Boolean(ctx?.docPath);
+
+	const pushEscapedLines = (rawText: string, outLines: string[]) => {
+		for (const line of rawText.split('\n')) {
+			const t = line.trim();
+			if (t) {
+				outLines.push(shouldEscapeProse ? escapeProseTxtSyntaxLines(t) : t);
+			}
+		}
+	};
 
 	const collectPoemLines = (nodes: DomNode[], outLines: string[]) => {
 		let inlineBuf: DomNode[] = [];
@@ -914,10 +1020,7 @@ function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 			const text = normalizeInlineLines(renderInlineDomNodes(inlineBuf, DEFAULT_INLINE_STYLE, ctx));
 			inlineBuf = [];
 			if (text) {
-				for (const line of text.split('\n')) {
-					const t = line.trim();
-					if (t) outLines.push(t);
-				}
+				pushEscapedLines(text, outLines);
 			}
 		};
 
@@ -933,10 +1036,7 @@ function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 				flushInline();
 				const text = renderInlineFromElement(child, false, ctx);
 				if (text) {
-					for (const line of text.split('\n')) {
-						const t = line.trim();
-						if (t) outLines.push(t);
-					}
+					pushEscapedLines(text, outLines);
 				}
 				continue;
 			}
@@ -999,13 +1099,17 @@ function joinSegments(segments: OutputSegment[]): string {
 
 function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 	const items: OutputSegment[] = [];
+	const shouldEscapeProse = Boolean(ctx?.docPath);
 
 	const collectLetterNodes = (nodes: DomNode[]) => {
 		let inlineBuf: DomNode[] = [];
 		const flushInline = () => {
 			if (inlineBuf.length === 0) return;
-			const text = normalizeInlineLines(renderInlineDomNodes(inlineBuf, DEFAULT_INLINE_STYLE, ctx));
+			const rawText = normalizeInlineLines(
+				renderInlineDomNodes(inlineBuf, DEFAULT_INLINE_STYLE, ctx)
+			);
 			inlineBuf = [];
+			const text = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawText) : rawText;
 			if (text) {
 				items.push({ kind: 'line', text });
 			}
@@ -1040,7 +1144,8 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 					child.rawAttrs,
 					child,
 					child.tag === 'h1' ? 1 : 2,
-					ctx
+					ctx,
+					true
 				);
 				if (h) items.push({ kind: 'block', text: h });
 				continue;
@@ -1048,7 +1153,7 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 			if (/^h[3-6]$/.test(child.tag)) {
 				flushInline();
 				const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
-				if (title) items.push({ kind: 'block', text: `@ ${title}` });
+				if (title) items.push({ kind: 'block', text: `@! ${title}` });
 				continue;
 			}
 			if (child.tag === 'figure') {
@@ -1064,7 +1169,10 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 					if (hasClass(child, 'no-dropcap')) {
 						items.push({ kind: 'line', text: `!D ${text}` });
 					} else {
-						items.push({ kind: 'line', text });
+						items.push({
+							kind: 'line',
+							text: shouldEscapeProse ? escapeProseTxtSyntaxLines(text) : text
+						});
 					}
 				}
 				continue;
@@ -1126,6 +1234,19 @@ function renderTableRowDom(tr: DomElementNode, ctx?: InlineRenderContext): strin
 	return cells.join(' ');
 }
 
+const TXT_SYNTAX_LINE_COLLISION_RE =
+	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|info)\]$)/i;
+
+function escapeProseTxtSyntaxLines(text: string): string {
+	if (!text) return '';
+	return text
+		.split('\n')
+		.map((line) =>
+			/^!D\s+/.test(line) || TXT_SYNTAX_LINE_COLLISION_RE.test(line) ? `\\${line}` : line
+		)
+		.join('\n');
+}
+
 function renderNodesToSegments(
 	nodes: DomNode[],
 	outSegments: OutputSegment[],
@@ -1133,13 +1254,15 @@ function renderNodesToSegments(
 	allowLineBreaker = true
 ): void {
 	let inlineBuffer: DomNode[] = [];
+	const shouldEscapeProse = Boolean(ctx?.docPath);
 
 	const flushInlineBuffer = () => {
 		if (inlineBuffer.length === 0) return;
-		const text = normalizeInlineLines(
+		const rawText = normalizeInlineLines(
 			renderInlineDomNodes(inlineBuffer, DEFAULT_INLINE_STYLE, ctx)
 		);
 		inlineBuffer = [];
+		const text = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawText) : rawText;
 		if (text) {
 			outSegments.push({ kind: 'prose', text });
 		}
@@ -1239,8 +1362,9 @@ function renderNodesToSegments(
 		}
 		if (/^h[3-6]$/.test(tag)) {
 			flushInlineBuffer();
+			const hPrefix = isHeadingExcludedFromToc(node.rawAttrs, node, ctx) ? '@!' : '@';
 			const title = renderInlineFromElement(node, false, ctx).replace(/\n+/g, ' ').trim();
-			if (title) outSegments.push({ kind: 'block', text: `@ ${title}` });
+			if (title) outSegments.push({ kind: 'block', text: `${hPrefix} ${title}` });
 			continue;
 		}
 
@@ -1308,7 +1432,8 @@ function renderNodesToSegments(
 				continue;
 			}
 
-			const text = renderInlineFromElement(node, false, ctx);
+			const rawText = renderInlineFromElement(node, false, ctx);
+			const text = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawText) : rawText;
 			if (text) {
 				outSegments.push({ kind: 'prose', text });
 			}
@@ -1329,14 +1454,16 @@ function renderNodesToSegments(
 			if (hasAnyBlockChild(node)) {
 				renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker);
 			} else {
-				const liText = renderInlineFromElement(node, false, ctx);
+				const rawLiText = renderInlineFromElement(node, false, ctx);
+				const liText = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawLiText) : rawLiText;
 				if (liText) outSegments.push({ kind: 'line', text: liText });
 			}
 			continue;
 		}
 		if (tag === 'tr') {
 			flushInlineBuffer();
-			const rowText = renderTableRowDom(node, ctx);
+			const rawRowText = renderTableRowDom(node, ctx);
+			const rowText = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawRowText) : rawRowText;
 			if (rowText) outSegments.push({ kind: 'line', text: rowText });
 			continue;
 		}
@@ -1667,6 +1794,198 @@ function isReadableDocumentItem(href: string, mediaType: string): boolean {
 	return cleanHref.endsWith('.xhtml') || cleanHref.endsWith('.html') || cleanHref.endsWith('.htm');
 }
 
+function recordTocTarget(
+	index: TocHeadingIndex,
+	baseDocPath: string,
+	rawHref: string | undefined,
+	labelText: string
+): void {
+	if (!rawHref) return;
+	const trimmed = rawHref.trim();
+	if (!trimmed || /^(?:https?:|mailto:|javascript:|#)/i.test(trimmed)) return;
+
+	const hashIdx = trimmed.indexOf('#');
+	let hrefPath = hashIdx !== -1 ? trimmed.slice(0, hashIdx) : trimmed;
+	let fragment = hashIdx !== -1 ? trimmed.slice(hashIdx + 1) : '';
+
+	hrefPath = hrefPath.split('?')[0];
+	if (!hrefPath) return;
+	try {
+		hrefPath = decodeURIComponent(hrefPath);
+	} catch {
+		// keep raw hrefPath
+	}
+	try {
+		fragment = decodeURIComponent(fragment);
+	} catch {
+		// keep raw fragment
+	}
+
+	const resolvedPath = resolveRelativePath(baseDocPath, hrefPath);
+	let bucket = index.byPath.get(resolvedPath);
+	if (!bucket) {
+		bucket = { fragments: new Set<string>(), bareTitles: new Map<string, number>() };
+		index.byPath.set(resolvedPath, bucket);
+	}
+
+	if (fragment) {
+		bucket.fragments.add(fragment);
+	} else {
+		const normTitle = normalizeTocTitle(labelText);
+		if (normTitle) {
+			bucket.bareTitles.set(normTitle, (bucket.bareTitles.get(normTitle) ?? 0) + 1);
+		}
+	}
+	index.hasTocEntries = true;
+}
+
+async function buildTocHeadingIndex(
+	zip: JSZip,
+	opfPath: string,
+	manifest: Map<string, { href: string; mediaType: string; properties: string[] }>,
+	budget: ReturnType<typeof createZipExtractionBudget>
+): Promise<TocHeadingIndex> {
+	const index: TocHeadingIndex = {
+		hasTocEntries: false,
+		byPath: new Map<string, TocTargetBucket>()
+	};
+
+	const manifestEntries = Array.from(manifest.values());
+	const navItem = manifestEntries.find((item) => {
+		const clean = item.href.split('?')[0].split('#')[0].toLowerCase();
+		return item.properties.includes('nav') || clean === 'nav.xhtml' || clean.endsWith('/nav.xhtml');
+	});
+
+	if (navItem) {
+		const navPath = resolveRelativePath(opfPath, navItem.href.split('?')[0].split('#')[0]);
+		const navXml = await readSafeZipEntryText(zip, navPath, { budget });
+		if (navXml !== null) {
+			const navDom = parseHtmlToDom(navXml);
+			const tocNav =
+				findElements(navDom, (el) => {
+					if (el.tag !== 'nav') return false;
+					const epubType = (getAttr(el, 'epub:type') || '').toLowerCase().split(/\s+/);
+					const role = (getAttr(el, 'role') || '').toLowerCase();
+					return epubType.includes('toc') || role === 'doc-toc';
+				})[0] || findElements(navDom, (el) => el.tag === 'nav')[0];
+
+			if (tocNav) {
+				for (const anchor of findElements(tocNav, (el) => el.tag === 'a')) {
+					recordTocTarget(index, navPath, getAttr(anchor, 'href'), getPlainDomText(anchor));
+				}
+			}
+		}
+	}
+
+	if (!index.hasTocEntries) {
+		const ncxItem = manifestEntries.find((item) => {
+			const clean = item.href.split('?')[0].split('#')[0].toLowerCase();
+			return item.mediaType === 'application/x-dtbncx+xml' || clean.endsWith('.ncx');
+		});
+		if (ncxItem) {
+			const ncxPath = resolveRelativePath(opfPath, ncxItem.href.split('?')[0].split('#')[0]);
+			const ncxXml = await readSafeZipEntryText(zip, ncxPath, { budget });
+			if (ncxXml !== null) {
+				const ncxDom = parseHtmlToDom(ncxXml);
+				for (const navPoint of findElements(ncxDom, (el) => el.tag === 'navpoint')) {
+					const labelEl = findElements(navPoint, (el) => el.tag === 'text')[0];
+					const contentEl = findElements(navPoint, (el) => el.tag === 'content')[0];
+					const src = contentEl ? getAttr(contentEl, 'src') : undefined;
+					const label = labelEl ? getPlainDomText(labelEl) : '';
+					recordTocTarget(index, ncxPath, src, label);
+				}
+			}
+		}
+	}
+
+	return index;
+}
+
+/**
+ * Detects whether the EPUB was generated by this tool using its OPF packer signature:
+ * `<meta refines="#packer" property="file-as">akhademik &amp; vc</meta>`.
+ */
+function isToolGeneratedOpf(opfXml: string): boolean {
+	return (
+		/<meta\b(?=[^>]*\brefines=["']#packer["'])(?=[^>]*\bproperty=["']file-as["'])[^>]*>\s*akhademik\s*(?:&amp;|&)\s*vc\s*<\/meta>/i.test(
+			opfXml
+		) ||
+		/<dc:contributor\b[^>]*\bid=["']packer["'][^>]*>\s*akhademik\s*(?:&amp;|&)\s*vc\s*<\/dc:contributor>/i.test(
+			opfXml
+		)
+	);
+}
+
+function isJacketDocument(
+	docRoot: DomElementNode,
+	path: string,
+	isToolGenerated: boolean
+): boolean {
+	const hasJacketClass =
+		findElements(docRoot, (el) => {
+			if (el.tag !== 'div') return false;
+			const cls = getAttr(el, 'class') || '';
+			return cls.split(/\s+/).some((c) => /^jacket-(?:[1-9]|1[0-7])$/.test(c));
+		}).length > 0;
+	if (isToolGenerated && hasJacketClass) return true;
+
+	const lowerPath = path.toLowerCase();
+	const isJacketFile = lowerPath === 'jacket.xhtml' || lowerPath.endsWith('/jacket.xhtml');
+	if (!isJacketFile) return false;
+
+	if (isToolGenerated) return true;
+	return (
+		findElements(docRoot, (el) => {
+			if (el.tag !== 'link') return false;
+			const href = (getAttr(el, 'href') || '').toLowerCase();
+			return href === 'jacket.css' || href.endsWith('/jacket.css');
+		}).length > 0
+	);
+}
+
+function extractJacketMetadataBlock(docRoot: DomElementNode, opfPublisher = ''): string {
+	const getFirstClassText = (classNames: string[]): string => {
+		const el = findElements(docRoot, (node) => hasAnyClass(node, classNames))[0];
+		return el ? getPlainDomText(el).replace(/\s+/g, ' ').trim() : '';
+	};
+
+	const isBracketJacket = findElements(docRoot, (node) => hasClass(node, 'jacket-10')).length > 0;
+	const title = getFirstClassText(['title']);
+	const rawOriginal = getFirstClassText(['original']);
+	const originalTitle = isBracketJacket
+		? rawOriginal.replace(/^\[\s*([\s\S]*?)\s*\]$/, '$1').trim()
+		: rawOriginal;
+	const rawAuthor = getFirstClassText(['author', 'kicker', 'stamp']);
+	const author = /^khuyết\s+danh$/i.test(rawAuthor) ? '' : rawAuthor;
+	const translator = getFirstClassText(['translator']);
+
+	const metaTexts = findElements(docRoot, (node) => hasClass(node, 'meta'))
+		.map((el) => getPlainDomText(el).replace(/\s+/g, ' ').trim())
+		.filter(Boolean);
+	let publisher = '';
+	let distributor = '';
+	if (metaTexts.length >= 2) {
+		publisher = metaTexts[0];
+		distributor = metaTexts[1];
+	} else if (metaTexts.length === 1) {
+		if (opfPublisher.trim()) {
+			publisher = metaTexts[0];
+		} else {
+			distributor = metaTexts[0];
+		}
+	}
+
+	const lines: string[] = [];
+	if (title) lines.push(`Tên sách: ${title}`);
+	if (originalTitle) lines.push(`Tên gốc: ${originalTitle}`);
+	if (author) lines.push(`Tác giả: ${author}`);
+	if (translator) lines.push(`Dịch giả: ${translator}`);
+	if (publisher) lines.push(`Nhà xuất bản: ${publisher}`);
+	if (distributor) lines.push(`Nhà phát hành: ${distributor}`);
+
+	return lines.length > 0 ? `[info]\n${lines.join('\n')}\n[/info]` : '';
+}
+
 /**
  * Extracts and converts an EPUB file into structured, cleanly formatted plain text (.txt).
  */
@@ -1710,6 +2029,10 @@ export async function extractEpubToTxt(
 	const bookAuthor = metadata.author || '';
 
 	const { manifest, spineIdrefs } = parseOpfManifestAndSpine(opfXml);
+	const isToolGenerated = isToolGeneratedOpf(opfXml);
+	const tocIndex = isToolGenerated
+		? await buildTocHeadingIndex(zip, opfPath, manifest, zipBudget)
+		: undefined;
 
 	// Ordered document paths in reading order (resolving relative to full opfPath!)
 	const chapterPaths: string[] = [];
@@ -1756,6 +2079,7 @@ export async function extractEpubToTxt(
 
 	options?.onProgress?.(`Đang trích xuất nội dung từ ${chapterPaths.length} chương...`, 40);
 
+	let jacketBlock = '';
 	const extractedChapters: string[] = [];
 	const footnoteRegistry = new FootnoteRegistry();
 	const total = chapterPaths.length;
@@ -1776,6 +2100,14 @@ export async function extractEpubToTxt(
 				continue;
 			}
 
+			// Handle jacket page: extract declared jacket info on tool-generated EPUBs, otherwise skip
+			if (isJacketDocument(docRoot, path, isToolGenerated)) {
+				if (isToolGenerated && !jacketBlock) {
+					jacketBlock = extractJacketMetadataBlock(docRoot, metadata.publisher);
+				}
+				continue;
+			}
+
 			// Extract numbered footnotes and strip only those extracted <aside> elements
 			const { extractedCount } = extractAndStripFootnotesFromDom(docRoot, path, footnoteRegistry);
 
@@ -1791,7 +2123,8 @@ export async function extractEpubToTxt(
 
 			const cleanText = renderNodesToTxt(docRoot.children, {
 				docPath: path,
-				footnotes: footnoteRegistry
+				footnotes: footnoteRegistry,
+				tocIndex
 			});
 			if (cleanText.trim().length > 0) {
 				extractedChapters.push(cleanText.trim());
@@ -1813,9 +2146,10 @@ export async function extractEpubToTxt(
 		extractedChapters.push(noteLines.join('\n'));
 	}
 
-	// Join all chapters with 1 blank line (double newline)
-	const combinedText = extractedChapters.join('\n\n');
-	const finalText = cleanTextFormatting(combinedText);
+	// Join jacket metadata block (if extracted) and all chapters with 1 blank line (double newline)
+	const allTextBlocks = jacketBlock ? [jacketBlock, ...extractedChapters] : extractedChapters;
+	const combinedText = allTextBlocks.join('\n\n');
+	const finalText = cleanTextFormatting(combinedText).normalize('NFC');
 
 	const charCount = finalText.length;
 	const wordCount = finalText ? finalText.split(/\s+/).filter(Boolean).length : 0;

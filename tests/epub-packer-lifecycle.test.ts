@@ -1035,5 +1035,93 @@ describe('EPUB Packer Lifecycle & Robustness (P1 & P2 fixes)', () => {
 			expect(opfContent).toContain('<item id="cover-image" href="images/cover.jpg"');
 			expect(opfContent).toContain('href="images/illus_cover.jpg"');
 		});
+
+		it('should declare properties="svg" on XHTML manifest items containing inline SVG (line-breaker & jacket)', async () => {
+			const zip = new JSZip();
+			const meta: EpubMetadata = {
+				title: 'SVG Property Book',
+				author: 'Author',
+				language: 'vi',
+				identifier: 'test-svg-prop'
+			};
+			const chapters: EpubChapterItem[] = [
+				{
+					xmlId: 'ch1',
+					title: 'Chương 1',
+					fileName: 'chap_01',
+					html: '<h1 class="main-chap center">Chương 1</h1><div class="line-breaker-1" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div><p>Đoạn tiếp</p>'
+				},
+				{
+					xmlId: 'ch2',
+					title: 'Chương 2',
+					fileName: 'chap_02',
+					html: '<h1 class="main-chap center">Chương 2</h1><p>Không có SVG.</p>'
+				}
+			];
+
+			await assembleEpubZip(
+				zip,
+				meta,
+				chapters,
+				'/* css */',
+				[],
+				{
+					enabled: true,
+					templateId: 12,
+					title: 'SVG Property Book',
+					author: 'Author',
+					originalTitle: '',
+					publisher: '',
+					distributor: '',
+					translator: ''
+				},
+				null,
+				null,
+				null,
+				[],
+				false
+			);
+
+			const opf = await zip.file('OEBPS/content.opf')?.async('string');
+			expect(opf).toContain(
+				'<item id="ch1" href="text/chap_01.xhtml" media-type="application/xhtml+xml" properties="svg"/>'
+			);
+			expect(opf).toContain(
+				'<item id="ch2" href="text/chap_02.xhtml" media-type="application/xhtml+xml"/>'
+			);
+			expect(opf).not.toContain(
+				'href="text/chap_02.xhtml" media-type="application/xhtml+xml" properties="svg"'
+			);
+
+			// Also verify jacket 12..17 built via buildEpubBlob declares properties="svg" on jacket.xhtml
+			const jacketBlob = await buildEpubBlob(meta, chapters, undefined, false, {
+				enabled: true,
+				templateId: 12,
+				title: 'SVG Property Book',
+				author: 'Author',
+				originalTitle: '',
+				publisher: '',
+				distributor: '',
+				translator: ''
+			});
+			const jacketZip = await JSZip.loadAsync(await jacketBlob.arrayBuffer());
+			const jacketOpf = await jacketZip.file('OEBPS/content.opf')?.async('string');
+			expect(jacketOpf).toContain(
+				'href="text/jacket.xhtml" media-type="application/xhtml+xml" properties="svg"'
+			);
+		});
+
+		it('should update status cleanly when invalidateOutput cancels an initial in-progress pack', () => {
+			const state = new EpubState();
+			state.processing = true;
+			state.epubBlob = null;
+			state.status = 'Đang tải font chữ Bookerly...';
+
+			state.images.onIllustrationsChanged?.();
+
+			expect(state.processing).toBe(false);
+			expect(state.status).toContain('Đã hủy đóng gói');
+			expect(state.status).not.toContain('Đang tải font chữ');
+		});
 	});
 });

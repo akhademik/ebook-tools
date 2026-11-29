@@ -16,6 +16,7 @@ import {
 	validateTxtSyntax
 } from '../src/lib/epub-packer/parser/epub-source-parser';
 import { buildChapterXhtml } from '../src/lib/epub-packer/xml-builders/chapter-builder';
+import { buildNavXhtml, buildTocNcx } from '../src/lib/epub-packer/xml-builders/nav-builder';
 import { LINE_BREAKERS } from '../src/lib/epub-packer/templates/line-breakers';
 import { escapeXml, validateXhtmlWellFormed } from '../src/lib/utils/xml';
 
@@ -2729,6 +2730,24 @@ Chú thích:
 					expect(newPageXhtml).toContain(
 						'<p class="has-dropcap"><span class="dropcap">S</span>au kẻ.</p>'
 					);
+
+					// Standalone ___ inside [new:center] renders SVG line breaker without auto-dropcap and passes syntax validation
+					const centerTxt = '[new:center]\nLời đề tặng\n___\nKính tặng bạn đọc\n[/new:center]';
+					expect(validateTxtSyntax(centerTxt)).toMatchObject({ isValid: true, warnings: [] });
+					const centerChaps = parseTxtToChapters(centerTxt, {}, 'Sách');
+					expect((centerChaps[0].html!.match(/class="line-breaker-1"/g) || []).length).toBe(1);
+					const centerXhtml = buildChapterXhtml(
+						{ title: 'Sách', author: 'Tác giả', language: 'vi' },
+						assignSequentialChapterIds(centerChaps)[0],
+						true,
+						'',
+						null,
+						11
+					);
+					expect(centerXhtml).toContain('<section class="center-page">');
+					expect((centerXhtml.match(/class="line-breaker-11"/g) || []).length).toBe(1);
+					expect(centerXhtml).not.toContain('has-dropcap');
+					expect(validateXhtmlWellFormed(centerXhtml).valid).toBe(true);
 				});
 
 				it('should allow packing TXT with footnote syntax errors when validateSyntax is false without duplicate XML IDs', () => {
@@ -2764,6 +2783,125 @@ Chú thích:
 					);
 					expect(validateXhtmlWellFormed(chap1Xhtml).valid).toBe(true);
 					expect(validateXhtmlWellFormed(notesXhtml).valid).toBe(true);
+				});
+
+				it('should validate optional single leading [info]...[/info] block rules strictly', () => {
+					// 1. TXT without [info] passes with zero errors
+					expect(validateTxtSyntax('@@ Chương 1\nNội dung thường.').isValid).toBe(true);
+
+					// 2. Leading empty or partial [info] block passes cleanly with zero warnings
+					const partialInfo = [
+						'',
+						'[info]',
+						'Tác giả: Nam Cao',
+						'Ghi chú tuỳ chọn không đầy đủ /không sao *hết {1}',
+						'[/info]',
+						'',
+						'@@ Chương 1',
+						'Chữ mở đầu.'
+					].join('\n');
+					expect(validateTxtSyntax(partialInfo)).toMatchObject({ isValid: true, warnings: [] });
+
+					const emptyInfo = '[info]\n[/info]\n\n@@ Chương 1\nNội dung.';
+					expect(validateTxtSyntax(emptyInfo).isValid).toBe(true);
+
+					// Does not create a spurious chapter from [info]
+					const parsed = parseTxtToChapters(partialInfo, {}, 'Sách');
+					expect(parsed).toHaveLength(1);
+					expect(parsed[0].title).toBe('Chương 1');
+
+					// 3. [info] NOT first in file -> error
+					const lateInfo = '@@ Chương 1\nNội dung.\n\n[info]\nTác giả: Nam Cao\n[/info]';
+					const lateRes = validateTxtSyntax(lateInfo);
+					expect(lateRes.isValid).toBe(false);
+					expect(lateRes.errors[0].tag).toBe('[info]');
+					expect(lateRes.errors[0].message).toContain('đứng đầu tiên');
+
+					// 4. [info] nested inside [new] -> error
+					const nestedInfo = '[new]\n[info]\nTác giả: Nam Cao\n[/info]\n[/new]';
+					const nestedRes = validateTxtSyntax(nestedInfo);
+					expect(nestedRes.isValid).toBe(false);
+					expect(nestedRes.errors.some((e) => e.tag === '[info]')).toBe(true);
+
+					// 5. Multiple [info] blocks (> 1) -> error
+					const dupInfo = [
+						'[info]',
+						'Tác giả: A',
+						'[/info]',
+						'@@ Chương 1',
+						'Nội dung.',
+						'[info]',
+						'Tác giả: B',
+						'[/info]'
+					].join('\n');
+					const dupRes = validateTxtSyntax(dupInfo);
+					expect(dupRes.isValid).toBe(false);
+					expect(dupRes.errors[0].tag).toBe('[info]');
+					expect(dupRes.errors[0].message).toContain('nhiều hơn một khối [info]');
+
+					// 6. Unclosed [info] -> error
+					const unclosedInfo = '[info]\nTác giả: A\n@@ Chương 1\nNội dung.';
+					const unclosedRes = validateTxtSyntax(unclosedInfo);
+					expect(unclosedRes.isValid).toBe(false);
+					expect(unclosedRes.errors[0].message).toContain('[/info]');
+				});
+
+				it('should NOT double-escape quotes, ampersands, or angle brackets in chapter titles and TOC', () => {
+					const txt = [
+						'@@ "Mở Đầu" & \'Khúc Nhạc\' <1>',
+						'@ "ăn cơm" & "uống trà"',
+						'Nội dung.'
+					].join('\n');
+
+					const chapters = assignSequentialChapterIds(parseTxtToChapters(txt, {}, 'Sách'));
+					expect(chapters).toHaveLength(1);
+					expect(chapters[0].title).toBe('"Mở Đầu" & \'Khúc Nhạc\' <1>');
+
+					const meta = {
+						title: 'Sách Test',
+						author: 'Tác giả',
+						language: 'vi',
+						publisher: '',
+						identifier: 'urn:uuid:test-toc-escape'
+					};
+					const chapterXhtml = buildChapterXhtml(meta, chapters[0]);
+					const navXhtml = buildNavXhtml(meta, chapters);
+					const tocNcx = buildTocNcx(meta, chapters);
+
+					expect(chapterXhtml).toContain(
+						'<title>&quot;Mở Đầu&quot; &amp; &apos;Khúc Nhạc&apos; &lt;1&gt;</title>'
+					);
+					expect(navXhtml).toContain('&quot;ăn cơm&quot; &amp; &quot;uống trà&quot;');
+					expect(tocNcx).toContain('&quot;ăn cơm&quot; &amp; &quot;uống trà&quot;');
+
+					expect(chapterXhtml).not.toContain('&amp;quot;');
+					expect(navXhtml).not.toContain('&amp;quot;');
+					expect(navXhtml).not.toContain('&amp;amp;');
+					expect(tocNcx).not.toContain('&amp;quot;');
+					expect(tocNcx).not.toContain('&amp;amp;');
+				});
+
+				it('should unescape \\!D in prose and inside [poem]/[letter] without dropping !D', () => {
+					const txt = [
+						'@@ Chương 1',
+						'\\!D Chữ thường đầu dòng',
+						'[poem]',
+						'\\!D Trong thơ',
+						'[/poem]',
+						'[letter]',
+						'\\!D Trong thư',
+						'[/letter]'
+					].join('\n');
+
+					expect(validateTxtSyntax(txt)).toMatchObject({ isValid: true, errors: [], warnings: [] });
+					expect(extractTxtIllustrationTags(txt)).toEqual([]);
+
+					const chapters = parseTxtToChapters(txt, {}, 'Sách');
+					expect(chapters).toHaveLength(1);
+					expect(chapters[0].html).toContain('<p>!D Chữ thường đầu dòng</p>');
+					expect(chapters[0].html).toContain('<p>!D Trong thơ</p>');
+					expect(chapters[0].html).toContain('<p>!D Trong thư</p>');
+					expect(chapters[0].html).not.toContain('no-dropcap');
 				});
 			});
 		});
