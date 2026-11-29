@@ -2729,6 +2729,24 @@ Chú thích:
 					expect(newPageXhtml).toContain(
 						'<p class="has-dropcap"><span class="dropcap">S</span>au kẻ.</p>'
 					);
+
+					// Standalone ___ inside [new:center] renders SVG line breaker without auto-dropcap and passes syntax validation
+					const centerTxt = '[new:center]\nLời đề tặng\n___\nKính tặng bạn đọc\n[/new:center]';
+					expect(validateTxtSyntax(centerTxt)).toMatchObject({ isValid: true, warnings: [] });
+					const centerChaps = parseTxtToChapters(centerTxt, {}, 'Sách');
+					expect((centerChaps[0].html!.match(/class="line-breaker-1"/g) || []).length).toBe(1);
+					const centerXhtml = buildChapterXhtml(
+						{ title: 'Sách', author: 'Tác giả', language: 'vi' },
+						assignSequentialChapterIds(centerChaps)[0],
+						true,
+						'',
+						null,
+						11
+					);
+					expect(centerXhtml).toContain('<section class="center-page">');
+					expect((centerXhtml.match(/class="line-breaker-11"/g) || []).length).toBe(1);
+					expect(centerXhtml).not.toContain('has-dropcap');
+					expect(validateXhtmlWellFormed(centerXhtml).valid).toBe(true);
 				});
 
 				it('should allow packing TXT with footnote syntax errors when validateSyntax is false without duplicate XML IDs', () => {

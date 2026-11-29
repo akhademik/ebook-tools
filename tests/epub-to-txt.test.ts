@@ -974,6 +974,11 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 				'  <div class="line-breaker-15" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
 				'  <p>Trong khung 2</p>',
 				'</div>',
+				'<section class="center-page"><div class="center-page-content">',
+				'  <p>Đề tặng</p>',
+				'  <div class="line-breaker-11" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
+				'  <p>Cuối trang</p>',
+				'</div></section>',
 				'</body>'
 			].join('\n');
 
@@ -982,8 +987,9 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(txt).toContain('[letter]\nDòng thư 1\n___\nDòng thư 2\n[/letter]');
 			expect(txt).toContain('[poem]\nThơ 1\n___\nThơ 2\n[/poem]');
 			expect(txt).toContain('[letter-box]\nTrong khung 1\n___\nTrong khung 2\n[/letter-box]');
-			// Nested line-breaker-* divs inside letter/poem/letter-box are ignored, so each block has only one ___ from <p>___</p>
-			expect(txt.match(/^___$/gm)?.length).toBe(4);
+			expect(txt).toContain('[new:center]\nĐề tặng\n\n___\n\nCuối trang\n[/new]');
+			// Nested line-breaker-* divs inside letter/poem/letter-box are ignored; center-page keeps its standalone ___
+			expect(txt.match(/^___$/gm)?.length).toBe(5);
 		});
 	});
 });
