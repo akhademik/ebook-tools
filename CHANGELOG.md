@@ -4,6 +4,22 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Tối Ưu Inject CSS `style.css` Chỉ Giữ Duy Nhất `.line-breaker-{n}` Được Chọn)
+
+- Thêm/sửa:
+  - **Tối Ưu CSS Line Breaker (`src/lib/epub-packer/templates/css-template/breaks.css`, `src/lib/epub-packer/templates/line-breakers.ts`)**:
+    - Gỡ bỏ danh sách lặp 15 selector `.line-breaker-1..15` và `.line-breaker-1..15 svg` khỏi `breaks.css` (giữ `breaks.css` chỉ chứa `p.scene-break-small` và `p.scene-break-big`).
+    - Bổ sung hàm `getLineBreakerCss(id)` để sinh CSS gọn chỉ gồm `.line-breaker-{n}` và `.line-breaker-{n} svg` cho đúng mẫu đang sử dụng.
+  - **Stylesheet Builder Động (`src/lib/epub-packer/builders/stylesheet-builder.ts`)**:
+    - Cập nhật `getDynamicCss(chapters, ornaments, lineBreakerId)` và `prepareFinalCss()` truyền `fonts?.lineBreakerId`: chỉ inject quy tắc `.line-breaker-{n}` cho đúng `lineBreakerId` được chọn (hoặc ID thực tế trong HTML nếu gọi trực tiếp không truyền `lineBreakerId`), và bỏ qua hoàn toàn khi sách không dùng `___`.
+    - Cập nhật `EPUB_CSS` nối `breaksCss` + `getLineBreakerCss()` mặc định để vẫn hợp lệ CSS và giữ nguyên logic sentinel `customCss !== EPUB_CSS`.
+  - **Kiểm Thử (`tests/epub-packer.test.ts`, `tests/epub-css-specificity.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Bổ sung kiểm tra `style.css` chỉ chứa duy nhất cặp selector `.line-breaker-{n}` đúng mẫu đã chọn (ví dụ `#11` hoặc `#12`), không chứa `.line-breaker-1..15` dư thừa và bằng rỗng khi sách không dùng `___`.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 errors, 0 warnings) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (522/522 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5181` nodes, `11542` edges, `277` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/templates/css-template/breaks.css`, `src/lib/epub-packer/templates/line-breakers.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`, `tests/epub-packer.test.ts`, `tests/epub-css-specificity.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Giới Hạn `___` Line Breaker Đứng Riêng, Tự Động Dropcap Sau `___` & Đồng Bộ EPUB → TXT)
 
 - Thêm/sửa:

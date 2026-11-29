@@ -115,6 +115,29 @@ const LINE_BREAKER_DIV_REGEX =
 	/([ \t]*)<div\b[^>]*\bclass=["'][^"']*\bline-breaker-\d+\b[^"']*["'][^>]*>[\s\S]*?<\/div>\s*/gi;
 
 /**
+ * Generates CSS rules solely for the selected line breaker class (e.g. `.line-breaker-11`).
+ */
+export function getLineBreakerCss(id?: number): string {
+	const tpl = getLineBreakerTemplate(id);
+	return [
+		`.${tpl.className} {`,
+		'\twidth: 80%;',
+		'\tmargin: 1.6em auto;',
+		'\ttext-align: center;',
+		'\tline-height: 0;',
+		'}',
+		'',
+		`.${tpl.className} svg {`,
+		'\twidth: 100%;',
+		'\theight: auto;',
+		'\tmax-height: 28px;',
+		'\tdisplay: block;',
+		'\tmargin: 0 auto;',
+		'}'
+	].join('\n');
+}
+
+/**
  * Updates any rendered line breaker blocks in chapter HTML to match the selected template ID.
  */
 export function applyLineBreakerSelection(html: string, id?: number): string {

@@ -706,7 +706,10 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		expect((chap1!.match(/class="line-breaker-12"/g) || []).length).toBe(1);
 		expect(chap1).toContain('<p>___</p>');
 		expect(chap1).not.toContain('line-breaker-1"');
-		expect(styleCss).toContain('.line-breaker-12');
+		expect(styleCss!.match(/\.line-breaker-\d+/g)).toEqual([
+			'.line-breaker-12',
+			'.line-breaker-12'
+		]);
 	});
 
 	test('should show ignore-syntax checkbox above TXT error and allow packing when checked', async ({

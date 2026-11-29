@@ -1,6 +1,7 @@
 // src/lib/epub-packer/builders/stylesheet-builder.ts
 import { findFont, getFontCSSDeclaration } from '../templates/fonts';
 import { JACKET_TEMPLATES } from '../templates/jacket-templates';
+import { getLineBreakerCss, getLineBreakerTemplate } from '../templates/line-breakers';
 import baseCss from '../templates/css-template/base.css?raw';
 import centerPageCss from '../templates/css-template/center-page.css?raw';
 import headingsCss from '../templates/css-template/headings.css?raw';
@@ -24,6 +25,8 @@ export const EPUB_CSS =
 	'\n' +
 	breaksCss +
 	'\n' +
+	getLineBreakerCss() +
+	'\n' +
 	notesCss +
 	'\n' +
 	headingsCss +
@@ -36,13 +39,16 @@ export const EPUB_CSS =
 
 export function getDynamicCss(
 	chapters: EpubChapterItem[],
-	ornaments?: OrnamentsConfig | null
+	ornaments?: OrnamentsConfig | null,
+	lineBreakerId?: number
 ): string {
 	let css = baseCss;
 	let hasCenterPage = false;
 	let hasHeadings = false;
 	let hasQuotes = false;
 	let hasBreaks = false;
+	let hasLineBreaker = false;
+	const detectedBreakerIds = new Set<number>();
 	let hasNotes = false;
 
 	for (const ch of chapters) {
@@ -77,11 +83,17 @@ export function getDynamicCss(
 		) {
 			hasQuotes = true;
 		}
-		if (
-			!hasBreaks &&
-			/class=["'][^"']*(?:scene-break|sbreak|line-breaker-\d+)[^"']*["']/i.test(html)
-		) {
+		if (!hasBreaks && /class=["'][^"']*(?:scene-break|sbreak)[^"']*["']/i.test(html)) {
 			hasBreaks = true;
+		}
+		if (/class=["'][^"']*\bline-breaker-\d+\b[^"']*["']/i.test(html)) {
+			hasLineBreaker = true;
+			for (const match of html.matchAll(/\bline-breaker-(\d+)\b/gi)) {
+				const parsed = Number.parseInt(match[1], 10);
+				if (!Number.isNaN(parsed)) {
+					detectedBreakerIds.add(getLineBreakerTemplate(parsed).id);
+				}
+			}
 		}
 		if (
 			!hasNotes &&
@@ -94,6 +106,15 @@ export function getDynamicCss(
 
 	if (hasCenterPage) css += '\n' + centerPageCss;
 	if (hasBreaks) css += '\n' + breaksCss;
+	if (hasLineBreaker) {
+		const targetIds =
+			lineBreakerId !== undefined
+				? [getLineBreakerTemplate(lineBreakerId).id]
+				: Array.from(detectedBreakerIds).sort((a, b) => a - b);
+		for (const id of targetIds) {
+			css += '\n' + getLineBreakerCss(id);
+		}
+	}
 	if (hasNotes) css += '\n' + notesCss;
 	if (hasHeadings) css += '\n' + headingsCss;
 	if (ornaments?.chapterOrnament || ornaments?.subchapterOrnament) {
@@ -118,7 +139,9 @@ export function prepareFinalCss(
 	ornaments?: OrnamentsConfig | null
 ): string {
 	let finalCss =
-		customCss && customCss !== EPUB_CSS ? customCss : getDynamicCss(chapters, ornaments);
+		customCss && customCss !== EPUB_CSS
+			? customCss
+			: getDynamicCss(chapters, ornaments, fonts?.lineBreakerId);
 
 	if (
 		(ornaments?.chapterOrnament || ornaments?.subchapterOrnament) &&

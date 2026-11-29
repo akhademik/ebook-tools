@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-29 09:25
-- Đã hoàn thành: Giới hạn thẻ `___` SVG Line Breaker chỉ dùng đứng riêng (trong `[poem]`, `[letter]`, `[letter-box]` giữ nguyên văn bản thành `<p>___</p>`), tự động áp dụng Dropcap cho đoạn văn ngay sau `___` (tương tự sau `@@`/`@`, tôn trọng `!D`), đồng bộ EPUB → TXT tương ứng; thêm `aria-hidden="true"` trực tiếp lên 15 thẻ `<svg>` Line Breaker; hỗ trợ điều hướng phím mũi tên trong `FontSelect.svelte`; đồng bộ thứ tự `H1 → H2 → H2 Sub → Line Breaker → Dropcap → Quote → Quote Author` và tùy chọn bỏ qua lỗi cú pháp TXT ở Bước 1. Toàn bộ pipeline đạt chuẩn (522/522 unit tests trong 24 files + 26/26 E2E tests pass).
+- Cập nhật lần cuối: 2026-11-29 09:35
+- Đã hoàn thành: Tối ưu inject CSS động cho `style.css` chỉ sinh duy nhất `.line-breaker-{n}` đúng mẫu người dùng chọn khi có `___` (thay vì toàn bộ `.line-breaker-1..15` trong `breaks.css`); giới hạn thẻ `___` chỉ dùng đứng riêng (trong `[poem]`, `[letter]`, `[letter-box]` giữ `<p>___</p>`), tự động áp dụng Dropcap sau `___` (tôn trọng `!D`), đồng bộ EPUB → TXT tương ứng; thêm `aria-hidden="true"` trên 15 `<svg>` Line Breaker; điều hướng phím mũi tên `FontSelect.svelte`; đồng bộ thứ tự `H1 → H2 → H2 Sub → Line Breaker → Dropcap → Quote → Quote Author` và tùy chọn bỏ qua lỗi cú pháp TXT ở Bước 1. Toàn bộ pipeline đạt chuẩn (522/522 unit tests trong 24 files + 26/26 E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 
