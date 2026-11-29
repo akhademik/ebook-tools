@@ -877,9 +877,10 @@ function convertHeadingElementToTxt(
 	attrs: string,
 	el: DomElementNode,
 	level: 1 | 2,
-	ctx?: InlineRenderContext
+	ctx?: InlineRenderContext,
+	forceNoToc = false
 ): string {
-	const notoc = isHeadingExcludedFromToc(attrs, el, ctx);
+	const notoc = forceNoToc || isHeadingExcludedFromToc(attrs, el, ctx);
 	const isLeft = isLeftAligned(attrs);
 	const isRight = isRightAligned(attrs);
 
@@ -1143,16 +1144,16 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 					child.rawAttrs,
 					child,
 					child.tag === 'h1' ? 1 : 2,
-					ctx
+					ctx,
+					true
 				);
 				if (h) items.push({ kind: 'block', text: h });
 				continue;
 			}
 			if (/^h[3-6]$/.test(child.tag)) {
 				flushInline();
-				const hPrefix = isHeadingExcludedFromToc(child.rawAttrs, child, ctx) ? '@!' : '@';
 				const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
-				if (title) items.push({ kind: 'block', text: `${hPrefix} ${title}` });
+				if (title) items.push({ kind: 'block', text: `@! ${title}` });
 				continue;
 			}
 			if (child.tag === 'figure') {
@@ -1240,7 +1241,9 @@ function escapeProseTxtSyntaxLines(text: string): string {
 	if (!text) return '';
 	return text
 		.split('\n')
-		.map((line) => (TXT_SYNTAX_LINE_COLLISION_RE.test(line) ? `\\${line}` : line))
+		.map((line) =>
+			/^!D\s+/.test(line) || TXT_SYNTAX_LINE_COLLISION_RE.test(line) ? `\\${line}` : line
+		)
 		.join('\n');
 }
 

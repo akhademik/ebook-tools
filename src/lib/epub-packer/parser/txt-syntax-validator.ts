@@ -74,6 +74,20 @@ interface FootnoteSectionInspection {
 
 const FOOTNOTE_HEADER_RE = /^\s*chú thích:\s*$/i;
 
+const ESCAPABLE_PREFIX_CHARS = new Set(['@', '~', '>', '#', '*', '/', '_', '[', '!']);
+
+/**
+ * Checks whether a trimmed TXT line starts with a backslash escaping a syntax prefix
+ * (such as `\@`, `\~`, `\>`, `\#`, `\*`, `\/`, `\_`, `\[`, or `\!D`).
+ */
+export function isEscapedSyntaxLine(stripped: string): boolean {
+	return (
+		stripped.startsWith('\\') &&
+		stripped.length > 1 &&
+		ESCAPABLE_PREFIX_CHARS.has(stripped.charAt(1))
+	);
+}
+
 /**
  * Inspects the single end-of-book "Chú thích:" section.
  * Enforces:
@@ -312,12 +326,8 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 
 		if (!stripped) continue;
 
-		// Check for escaped lines like \[poem] or \@: skip block/heading rules, but still validate inline {n} syntax
-		if (
-			stripped.startsWith('\\') &&
-			stripped.length > 1 &&
-			['@', '~', '>', '#', '*', '/', '_', '['].includes(stripped.charAt(1))
-		) {
+		// Check for escaped lines like \[poem], \@, or \!D: skip block/heading rules, but still validate inline {n} syntax
+		if (isEscapedSyntaxLine(stripped)) {
 			if (!blockStack.some((b) => b.tag === 'info')) {
 				hasSeenNonEmptyBeforeInfo = true;
 				checkFootnoteSyntax(rawLine, lineNum, errors);

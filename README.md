@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-29 16:18
-- Đã hoàn thành: Khắc phục triệt để lỗi mất mục lục khi tiêu đề chứa `&`, `<`, `>`, `"`, `'` (`extractHeadingPlainTitle()` giải mã HTML entities qua `decodeHtmlEntities()` đồng bộ với `nav.xhtml`/`toc.ncx`); bổ sung thoát ký tự `\` đầu dòng cho văn xuôi trong `[poem]`/`[letter]` (`convertPoemDom()`, `convertLetterDom()`) mà không thoát thẻ do bộ xuất tự sinh, đồng thời hỗ trợ gỡ `\` (`tryUnescapeSyntaxLine()`) bên trong `blockStack` của `txt-parser.ts`; bổ sung giải mã `&scaron;` / `&Scaron;`. Toàn bộ pipeline đạt chuẩn (538/538 unit tests trong 24 files pass).
+- Cập nhật lần cuối: 2026-11-29 16:36
+- Đã hoàn thành: Hoàn thiện xử lý thoát `\!D ` hai chiều cho văn xuôi thường, `[poem]` và `[letter]`; gom danh sách ký tự thoát dùng chung qua helper `isEscapedSyntaxLine()` tại `txt-syntax-validator.ts` và `txt-parser.ts`; đồng thời ép mọi heading bên trong `div.letter` (`convertLetterDom()`) luôn xuất dạng `@@!` / `@!` (không bao giờ phát sinh `@@` / `@` vào mục lục). Toàn bộ pipeline đạt chuẩn (540/540 unit tests trong 24 files pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

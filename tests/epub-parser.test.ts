@@ -2880,6 +2880,29 @@ Chú thích:
 					expect(tocNcx).not.toContain('&amp;quot;');
 					expect(tocNcx).not.toContain('&amp;amp;');
 				});
+
+				it('should unescape \\!D in prose and inside [poem]/[letter] without dropping !D', () => {
+					const txt = [
+						'@@ Chương 1',
+						'\\!D Chữ thường đầu dòng',
+						'[poem]',
+						'\\!D Trong thơ',
+						'[/poem]',
+						'[letter]',
+						'\\!D Trong thư',
+						'[/letter]'
+					].join('\n');
+
+					expect(validateTxtSyntax(txt)).toMatchObject({ isValid: true, errors: [], warnings: [] });
+					expect(extractTxtIllustrationTags(txt)).toEqual([]);
+
+					const chapters = parseTxtToChapters(txt, {}, 'Sách');
+					expect(chapters).toHaveLength(1);
+					expect(chapters[0].html).toContain('<p>!D Chữ thường đầu dòng</p>');
+					expect(chapters[0].html).toContain('<p>!D Trong thơ</p>');
+					expect(chapters[0].html).toContain('<p>!D Trong thư</p>');
+					expect(chapters[0].html).not.toContain('no-dropcap');
+				});
 			});
 		});
 	});

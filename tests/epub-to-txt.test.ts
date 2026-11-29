@@ -1539,5 +1539,79 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			);
 			expect(html).toContain('<div class="poem">\n  <p>Thơ lồng thật</p>\n</div>');
 		});
+
+		it('escapes literal !D prose and forces @@! / @! inside div.letter on external EPUBs', async () => {
+			const { parseTxtToChapters, validateTxtSyntax } =
+				await import('../src/lib/epub-packer/parser/epub-source-parser');
+
+			const zip = new JSZip();
+			zip.file('mimetype', 'application/epub+zip');
+			zip.file(
+				'META-INF/container.xml',
+				'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+			);
+			zip.file(
+				'OEBPS/content.opf',
+				`<?xml version="1.0" encoding="utf-8"?>
+				<package xmlns="http://www.idpf.org/opf/2007/opf" version="3.0" unique-identifier="uid">
+					<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+						<dc:title>External Letter Headings</dc:title>
+						<dc:identifier id="uid">ext-letter-h</dc:identifier>
+					</metadata>
+					<manifest>
+						<item id="c1" href="text/c1.xhtml" media-type="application/xhtml+xml"/>
+					</manifest>
+					<spine><itemref idref="c1"/></spine>
+				</package>`
+			);
+			zip.file(
+				'OEBPS/text/c1.xhtml',
+				`<html xmlns="http://www.w3.org/1999/xhtml"><body>
+					<h1>Chương 1</h1>
+					<p>!D chữ thường</p>
+					<p>!Đi đâu đấy</p>
+					<div class="poem"><p>!D trong thơ</p></div>
+					<div class="letter">
+						<h1>Tiêu đề H1 trong thư</h1>
+						<h2 class="left">Tiêu đề H2 trong thư</h2>
+						<h3>Tiêu đề H3 trong thư</h3>
+						<p>!D trong thư</p>
+					</div>
+				</body></html>`
+			);
+
+			const extracted = await extractEpubToTxt(zip);
+			expect(extracted.text).toContain('\\!D chữ thường');
+			expect(extracted.text).toContain('!Đi đâu đấy');
+			expect(extracted.text).not.toContain('\\!Đi đâu đấy');
+			expect(extracted.text).toContain('\\!D trong thơ');
+			expect(extracted.text).toContain('\\!D trong thư');
+
+			// Headings inside [letter] must always be forced to @@! / @! (never @@ or @)
+			expect(extracted.text).toContain('@@! Tiêu đề H1 trong thư');
+			expect(extracted.text).toContain('@!t Tiêu đề H2 trong thư');
+			expect(extracted.text).toContain('@! Tiêu đề H3 trong thư');
+
+			const validation = validateTxtSyntax(extracted.text);
+			expect(validation.isValid).toBe(true);
+			expect(validation.errors).toEqual([]);
+			expect(validation.warnings).toEqual([]);
+
+			const repacked = parseTxtToChapters(extracted.text, {}, 'External Letter Headings');
+			expect(repacked).toHaveLength(1);
+			expect(repacked[0].html).toContain('<p>!D chữ thường</p>');
+			expect(repacked[0].html).toContain('<p>!Đi đâu đấy</p>');
+			expect(repacked[0].html).toContain('<p>!D trong thơ</p>');
+			expect(repacked[0].html).toContain('<p>!D trong thư</p>');
+			expect(repacked[0].html).toContain(
+				'<h1 class="main-chap center no-toc">Tiêu đề H1 trong thư</h1>'
+			);
+			expect(repacked[0].html).toContain(
+				'<h2 class="side-chap left no-toc">Tiêu đề H2 trong thư</h2>'
+			);
+			expect(repacked[0].html).toContain(
+				'<h2 class="side-chap center no-toc">Tiêu đề H3 trong thư</h2>'
+			);
+		});
 	});
 });

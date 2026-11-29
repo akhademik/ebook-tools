@@ -7,7 +7,11 @@ import type {
 	TxtIllustrationTag,
 	TxtIllustrationValidationResult
 } from '$lib/types';
-import { findFootnoteSectionIndex, validateTxtSyntax } from './txt-syntax-validator';
+import {
+	findFootnoteSectionIndex,
+	isEscapedSyntaxLine,
+	validateTxtSyntax
+} from './txt-syntax-validator';
 import { renderLineBreakerHtml } from '../templates/line-breakers';
 
 export type { ParseTxtOptions, RawChapterItem };
@@ -39,11 +43,7 @@ export function extractTxtIllustrationTags(rawText: string): TxtIllustrationTag[
 			continue;
 		}
 		if (isInsideInfoBlock) continue;
-		if (
-			stripped.startsWith('\\') &&
-			stripped.length > 1 &&
-			['@', '~', '>', '#', '*', '/', '_', '['].includes(stripped.charAt(1))
-		) {
+		if (isEscapedSyntaxLine(stripped)) {
 			continue;
 		}
 		const match = stripped.match(STRICT_ILLUSTRATION_TAG_REGEX);
@@ -137,14 +137,8 @@ function stripHtmlTags(html: string): string {
 	return unescapeXml(stripFootnoteRefs(html).replace(/<[^>]+>/g, '')).trim();
 }
 
-const ESCAPABLE_PREFIX_CHARS = new Set(['@', '~', '>', '#', '*', '/', '_', '[']);
-
 function tryUnescapeSyntaxLine(origLine: string, stripped: string): string | null {
-	if (
-		stripped.startsWith('\\') &&
-		stripped.length > 1 &&
-		ESCAPABLE_PREFIX_CHARS.has(stripped.charAt(1))
-	) {
+	if (isEscapedSyntaxLine(stripped)) {
 		const backslashIdx = origLine.indexOf('\\');
 		return origLine.slice(0, backslashIdx) + origLine.slice(backslashIdx + 1);
 	}

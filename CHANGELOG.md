@@ -4,6 +4,21 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Thoát `\!D ` Hai Chiều, Gom Helper `isEscapedSyntaxLine()` & Ép `@@!` / `@!` Trong `[letter]`)
+
+- Thêm/sửa:
+  - **Thoát & Gỡ `\!D ` Hai Chiều + Gom Helper Dùng Chung (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`)**:
+    - Cập nhật `escapeProseTxtSyntaxLines()` trong `epub-to-txt.ts` để thoát dòng bắt đầu bằng `!D ` thành `\!D ` (không thoát `!Đi...`), áp dụng thống nhất cho cả văn xuôi thường, `[poem]` và `[letter]`.
+    - Xuất helper `isEscapedSyntaxLine()` từ `txt-syntax-validator.ts` (bổ sung `'!'` vào `ESCAPABLE_PREFIX_CHARS`) và dùng chung tại `validateTxtSyntax()`, `extractTxtIllustrationTags()`, `tryUnescapeSyntaxLine()`, thay cho 3 danh sách ký tự thoát trùng lặp trước đây.
+  - **Ép `@@!` / `@!` Cho Heading Trong `div.letter` (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Bổ sung tham số `forceNoToc` ở `convertHeadingElementToTxt()` và ép `forceNoToc = true` trong `convertLetterDom()` (cũng như `@!` cho `h3`–`h6`), đảm bảo bên trong `[letter]` không bao giờ phát sinh `@@` hay `@`.
+  - **Kiểm Thử (`tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Thêm test kiểm tra `\!D ` hai chiều (văn xuôi, `[poem]`, `[letter]`), giữ nguyên `!Đi đâu đấy`, và ép `@@!` / `@!` bên trong `div.letter` của EPUB ngoài qua `validateTxtSyntax()` sạch 0 warning.
+- Kết quả pipeline: format ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (540/540 pass, 24 files) | knip ✅ | graphify: đã cập nhật (`5208` nodes, `11656` edges, `279` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Fix Mất Mục Lục Tiêu Đề Có Ký Tự Đặc Biệt, Thoát Ký Tự Trong `[poem]`/`[letter]` Hai Chiều & Giải Mã `&scaron;`)
 
 - Thêm/sửa:
