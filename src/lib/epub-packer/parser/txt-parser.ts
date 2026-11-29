@@ -8,6 +8,7 @@ import type {
 	TxtIllustrationValidationResult
 } from '$lib/types';
 import { findFootnoteSectionIndex, validateTxtSyntax } from './txt-syntax-validator';
+import { renderLineBreakerHtml } from '../templates/line-breakers';
 
 export type { ParseTxtOptions, RawChapterItem };
 export { validateTxtSyntax };
@@ -280,8 +281,10 @@ function applyInlineFormatting(
 		if (!targetEntry) {
 			return `{${n}}`;
 		}
+		const isFirstMatch = !footnoteContext.matchedNums.has(n);
 		footnoteContext.matchedNums.add(n);
-		return `<a class="noteref" epub:type="noteref" role="doc-noteref" id="fnref${n}" href="notes.xhtml#fn${n}"><sup>${n}</sup></a>`;
+		const idAttr = isFirstMatch ? ` id="fnref${n}"` : '';
+		return `<a class="noteref" epub:type="noteref" role="doc-noteref"${idAttr} href="notes.xhtml#fn${n}"><sup>${n}</sup></a>`;
 	});
 
 	return t;
@@ -341,6 +344,15 @@ function tryRenderIllustrationLine(
 		handled: true,
 		html: `${indent}<figure class="illust-box">\n${indent}  <img class="illust-img" src="../images/${fileName}" alt="${escapeXml(tagKey)}" />\n${indent}</figure>\n`
 	};
+}
+
+function tryRenderLineBreakerLine(
+	stripped: string,
+	lineBreakerId: number | undefined,
+	indent: string
+): string | null {
+	if (stripped !== '___') return null;
+	return renderLineBreakerHtml(lineBreakerId, indent);
 }
 
 interface TxtParserPendingJob {
@@ -519,7 +531,8 @@ export async function parseTxtToChaptersAsync(
 				images: options.images !== undefined ? rawImages : undefined,
 				warnings: [],
 				validateSyntax: options.validateSyntax,
-				mergeBrokenParagraphs: options.mergeBrokenParagraphs
+				mergeBrokenParagraphs: options.mergeBrokenParagraphs,
+				lineBreakerId: options.lineBreakerId
 			};
 
 			try {
@@ -594,13 +607,17 @@ export function parseTxtToChapters(
 			const fnMatch = trimmed.match(/^\{(\d+)\}\s*(.*)$/);
 			if (fnMatch) {
 				const num = fnMatch[1];
-				currentEntry = {
-					num,
-					firstContent: fnMatch[2].trim(),
-					extraLines: []
-				};
-				footnoteEntriesByNum.set(num, currentEntry);
-				footnoteEntries.push(currentEntry);
+				if (!footnoteEntriesByNum.has(num)) {
+					currentEntry = {
+						num,
+						firstContent: fnMatch[2].trim(),
+						extraLines: []
+					};
+					footnoteEntriesByNum.set(num, currentEntry);
+					footnoteEntries.push(currentEntry);
+				} else {
+					currentEntry = null;
+				}
 			} else if (currentEntry) {
 				currentEntry.extraLines.push(trimmed);
 			}
@@ -733,6 +750,14 @@ export function parseTxtToChapters(
 					const activeChapter = ensureChapterOpen();
 					activeChapter.html += illustResult.html;
 				}
+				lineIdx++;
+				continue;
+			}
+
+			const blockLineBreakerHtml = tryRenderLineBreakerLine(stripped, options.lineBreakerId, '  ');
+			if (blockLineBreakerHtml) {
+				const activeChapter = ensureChapterOpen();
+				activeChapter.html += blockLineBreakerHtml;
 				lineIdx++;
 				continue;
 			}
@@ -1060,6 +1085,14 @@ export function parseTxtToChapters(
 		if (stripped === '#') {
 			const activeChapter = ensureChapterOpen();
 			activeChapter.html += `<p class="scene-break-small" role="separator"></p>\n`;
+			lineIdx++;
+			continue;
+		}
+
+		const lineBreakerHtml = tryRenderLineBreakerLine(stripped, options.lineBreakerId, '');
+		if (lineBreakerHtml) {
+			const activeChapter = ensureChapterOpen();
+			activeChapter.html += lineBreakerHtml;
 			lineIdx++;
 			continue;
 		}

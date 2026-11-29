@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-28 16:50
-- Đã hoàn thành: Hoàn thiện quy chuẩn TXT → EPUB và kiểm soát chất lượng XHTML đầu ra: sửa dropcap an toàn không cắt HTML entity (`&`, `<`, `>`), bỏ qua ký tự không phải chữ cái / `###` / `{1}` / emoji nhưng giữ special-case ngoặc kép liền chữ cái (2 ký tự); đếm `{n}` trên cả dòng escape `\@`; đọc TXT chặt theo BOM UTF-8 / UTF-16 và chuẩn hóa CR; tự động xóa/vô hiệu `epubBlob` cũ khi dữ liệu đóng gói thay đổi; lọc `U+FFFF`/`U+FFFE`/surrogate lẻ, đồng bộ tên ảnh có khoảng trắng thừa (`hinh-1 .png`) và kiểm tra XML well-formed cho từng XHTML trước khi đóng gói EPUB; cùng cơ chế xoay/lật góc SVG nội bộ cho Jacket 12–17. Toàn bộ pipeline đạt chuẩn (517/517 unit tests trong 24 files + 24/24 E2E tests pass).
+- Cập nhật lần cuối: 2026-11-29 08:17
+- Đã hoàn thành: Bổ sung cú pháp `___` chuyển thành 9 mẫu Line Breaker SVG (`Mẫu 1`–`Mẫu 9`, mặc định `Mẫu 1`) kèm dropdown & live preview trước trích dẫn trong mục Phông chữ và trích xuất ngược EPUB → TXT; đồng thời thêm tùy chọn bỏ qua lỗi cú pháp TXT ngay phía trên khung báo lỗi ở Bước 1 để kiểm tra dàn trang / đóng gói nhanh (kèm chống trùng ID XML cho `{n}`). Toàn bộ pipeline đạt chuẩn (522/522 unit tests trong 24 files + 26/26 E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 
@@ -68,6 +68,7 @@ Biến các tệp văn bản thô `.txt` hoặc gói file Markdown `.zip` thành
 | `{n}` ... `{n} Chú thích`        | Chú thích chân trang tự động (Footnotes popup chuẩn EPUB 3: bấm vào số chú thích hiển thị bảng giải thích).                          |
 | `[hinh-1]`, `[hinh-2]`           | Đánh dấu vị trí chèn ảnh minh họa tương ứng với file ảnh tải lên.                                                                    |
 | `###` / `##` / `#`               | Đường phân đoạn cảnh lớn (`• • •`), phân cảnh nhỏ (`*`), hoặc phân cảnh khoảng trắng.                                                |
+| `___`                            | Đường kẻ hoa văn phân đoạn bằng SVG (đứng riêng 1 dòng; hỗ trợ cả trong `[new]`, `[letter]`, `[letter-box]`, `[poem]`; 9 mẫu chọn).  |
 | `*chữ đậm*`                      | Định dạng chữ in đậm.                                                                                                                |
 | `/chữ nghiêng/`                  | Định dạng chữ in nghiêng.                                                                                                            |
 | `_chữ gạch chân_`                | Định dạng chữ gạch chân.                                                                                                             |

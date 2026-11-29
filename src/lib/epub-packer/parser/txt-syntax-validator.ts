@@ -168,8 +168,8 @@ export function findFootnoteSectionIndex(lines: string[]): number {
  */
 function checkInlineFormatting(line: string, lineNum: number, warnings: TxtSyntaxWarning[]): void {
 	const trimmed = line.trim();
-	// Ignore scene breaks: *, **, ***, • • •, #, ##, ###
-	if (/^(\*{1,5}|#{1,3}|•(\s*•)+|-{3,})$/.test(trimmed)) {
+	// Ignore scene breaks: *, **, ***, • • •, #, ##, ###, ___
+	if (/^(\*{1,5}|#{1,3}|•(\s*•)+|-{3,}|_{3})$/.test(trimmed)) {
 		return;
 	}
 

@@ -73,7 +73,8 @@ export class EpubState {
 				this.fonts.h2SubFont,
 				this.fonts.dropcapFont,
 				this.fonts.quoteFont,
-				this.fonts.quoteAuthorFont
+				this.fonts.quoteAuthorFont,
+				this.fonts.lineBreakerId
 			],
 			cover: [
 				this.images.coverOriginalUrl,
@@ -204,7 +205,8 @@ export class EpubState {
 					this.invalidateOutput('Nội dung nguồn sách đã thay đổi, vui lòng đóng gói lại EPUB.');
 				}
 			},
-			getIllustrationFiles: () => this.images.illustrationFiles
+			getIllustrationFiles: () => this.images.illustrationFiles,
+			getLineBreakerId: () => this.fonts.lineBreakerId
 		});
 
 		this.images.onIllustrationsChanged = () => {
@@ -312,7 +314,8 @@ export class EpubState {
 				h2SubFont: this.fonts.h2SubFont,
 				dropcapFont: this.fonts.dropcapFont,
 				quoteFont: this.fonts.quoteFont,
-				quoteAuthorFont: this.fonts.quoteAuthorFont
+				quoteAuthorFont: this.fonts.quoteAuthorFont,
+				lineBreakerId: this.fonts.lineBreakerId
 			};
 			const illustrationsSnapshot: IllustrationImageItem[] = this.images.illustrationFiles.map(
 				(img) => ({

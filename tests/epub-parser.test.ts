@@ -16,6 +16,7 @@ import {
 	validateTxtSyntax
 } from '../src/lib/epub-packer/parser/epub-source-parser';
 import { buildChapterXhtml } from '../src/lib/epub-packer/xml-builders/chapter-builder';
+import { LINE_BREAKERS } from '../src/lib/epub-packer/templates/line-breakers';
 import { escapeXml, validateXhtmlWellFormed } from '../src/lib/utils/xml';
 
 describe('epub-parser tests', () => {
@@ -2628,6 +2629,96 @@ Chú thích:
 						false
 					);
 					expect(validateXhtmlWellFormed('<p id="a">1</p><p id="a">2</p>').valid).toBe(false);
+				});
+
+				it('should convert standalone ___ to SVG line breaker outside and inside [new], [letter], [letter-box], [poem] without underline warnings', () => {
+					expect(LINE_BREAKERS.map((b) => b.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+					const txt = [
+						'@@ Chương 1',
+						'Đoạn mở đầu.',
+						'___',
+						'Đoạn chứa ___ ở giữa không đổi.',
+						'\\___',
+						'[letter]',
+						'Thân gửi bạn,',
+						'___',
+						'Hẹn gặp lại.',
+						'[/letter]',
+						'[poem]',
+						'Câu thơ một',
+						'___',
+						'Câu thơ hai',
+						'[/poem]',
+						'[letter-box]',
+						'Nội dung trong khung',
+						'___',
+						'Phần sau khung',
+						'[/letter-box]'
+					].join('\n');
+
+					const validation = validateTxtSyntax(txt);
+					expect(validation.isValid).toBe(true);
+					expect(validation.warnings).toEqual([]);
+
+					const defaultChaps = parseTxtToChapters(txt, {}, 'Sách');
+					expect(defaultChaps).toHaveLength(1);
+					const html1 = defaultChaps[0].html!;
+					expect((html1.match(/class="line-breaker-1"/g) || []).length).toBe(4);
+					expect(html1).toContain('<p>Đoạn chứa ___ ở giữa không đổi.</p>');
+					expect(html1).toContain('<p>___</p>');
+
+					// Selecting another line breaker (e.g. Mẫu 7) or swapping via buildChapterXhtml produces valid XHTML
+					const customChaps = parseTxtToChapters(txt, { lineBreakerId: 7 }, 'Sách');
+					expect((customChaps[0].html!.match(/class="line-breaker-7"/g) || []).length).toBe(4);
+
+					const xhtmlSwapped = buildChapterXhtml(
+						{ title: 'Sách', author: 'Tác giả', language: 'vi' },
+						assignSequentialChapterIds(defaultChaps)[0],
+						true,
+						'',
+						null,
+						9
+					);
+					expect((xhtmlSwapped.match(/class="line-breaker-9"/g) || []).length).toBe(4);
+					expect(xhtmlSwapped).not.toContain('line-breaker-1');
+					expect(xhtmlSwapped).toContain('xmlns="http://www.w3.org/2000/svg"');
+					expect(validateXhtmlWellFormed(xhtmlSwapped).valid).toBe(true);
+				});
+
+				it('should allow packing TXT with footnote syntax errors when validateSyntax is false without duplicate XML IDs', () => {
+					const missingNotesTxt = '@@ Chương 1\nĐoạn thử {1} chưa có chú thích.';
+					expect(() => parseTxtToChapters(missingNotesTxt, {}, 'Sách')).toThrow();
+					const relaxedChaps = parseTxtToChapters(
+						missingNotesTxt,
+						{ validateSyntax: false },
+						'Sách'
+					);
+					expect(relaxedChaps).toHaveLength(1);
+					expect(relaxedChaps[0].html).toContain('{1}');
+
+					// Duplicate {1} in body and Chú thích: must not emit duplicate XML id="fnref1" or id="fn1"
+					const dupTxt = [
+						'@@ Chương 1',
+						'Lần 1 {1} và lần 2 {1}.',
+						'Chú thích:',
+						'{1} Giải nghĩa đầu.',
+						'{1} Giải nghĩa trùng.'
+					].join('\n');
+					const dupChaps = assignSequentialChapterIds(
+						parseTxtToChapters(dupTxt, { validateSyntax: false }, 'Sách')
+					);
+					expect(dupChaps).toHaveLength(2);
+					const chap1Xhtml = buildChapterXhtml(
+						{ title: 'Sách', author: 'A', language: 'vi' },
+						dupChaps[0]
+					);
+					const notesXhtml = buildChapterXhtml(
+						{ title: 'Sách', author: 'A', language: 'vi' },
+						dupChaps[1]
+					);
+					expect(validateXhtmlWellFormed(chap1Xhtml).valid).toBe(true);
+					expect(validateXhtmlWellFormed(notesXhtml).valid).toBe(true);
 				});
 			});
 		});

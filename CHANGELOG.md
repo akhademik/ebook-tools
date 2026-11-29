@@ -4,6 +4,38 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Bỏ Qua Lỗi Cú Pháp TXT Để Đóng Gói Thử Dàn Trang)
+
+- Thêm/sửa:
+  - **Tùy Chọn Bỏ Qua Lỗi Cú Pháp TXT (`src/lib/epub-packer/components/EpubSourceSection.svelte`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`)**:
+    - Bổ sung state `ignoreTxtSyntaxErrors` và checkbox `#epub-ignore-txt-syntax-errors` hiển thị ngay phía trên khung báo lỗi cú pháp TXT (`parseStatus`). Khi tick vào sẽ bỏ qua bước chặn của `validateTxtSyntax`, lập tức chia chương lại với `validateSyntax: false` để mở khóa các bước đóng gói EPUB phục vụ kiểm tra dàn trang (tự động reset về `false` khi chọn file mới).
+  - **Chống Trùng XML ID Khi Chú Thích Chưa Chuẩn (`src/lib/epub-packer/parser/txt-parser.ts`)**:
+    - Đảm bảo `id="fnref{n}"` chỉ gắn cho lần xuất hiện đầu tiên và không tạo trùng `aside id="fn{n}"` trong `notes.xhtml` khi người dùng bỏ qua kiểm tra `{n}`, giúp XHTML vẫn vượt qua `validateXhtmlWellFormed()`.
+  - **Kiểm thử (`tests/epub-parser.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Bổ sung unit test cho `validateSyntax: false` (thiếu `Chú thích:` và trùng `{1}`) và E2E test kiểm tra checkbox xuất hiện trên lỗi `{1}`, tick vào mở khóa đóng gói và tạo EPUB thành công.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 err, 0 warn) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (522/522 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5173` nodes, `11520` edges, `284` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubSourceSection.svelte`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `tests/epub-parser.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-29 (Cú Pháp Line Breaker SVG `___` & Bộ Chọn Mẫu Trong Mục Phông Chữ)
+
+- Thêm/sửa:
+  - **Kho Mẫu Line Breaker SVG (`src/lib/epub-packer/templates/line-breakers.ts`, `src/lib/epub-packer/templates/css-template/breaks.css`, `src/lib/types/epub.type.ts`)**:
+    - Bổ sung 9 mẫu SVG line breaker chuẩn XHTML (`xmlns="http://www.w3.org/2000/svg"`) được đánh số tuần tự `Mẫu 1`–`Mẫu 9` (`.line-breaker-1` đến `.line-breaker-9`, mặc định `Mẫu 1`) kèm CSS hiển thị và helper `renderLineBreakerHtml()` / `applyLineBreakerSelection()`.
+  - **Parser TXT → EPUB & Validator (`src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-packer/builders/zip-writer.ts`)**:
+    - Nhận diện dòng đứng riêng chỉ chứa `___` (cả bên ngoài lẫn bên trong `[new]`, `[new:center]`, `[letter]`, `[letter-box]`, `[poem]`) thành `<div class="line-breaker-N" aria-hidden="true"><svg ...>...</svg></div>`, tự động nhúng CSS phân đoạn và áp dụng lại mẫu SVG đã chọn khi đóng gói EPUB; bỏ qua `___` trong kiểm tra gạch dưới `_..._` của validator.
+  - **Giao diện Chọn Mẫu, Preview & Tài liệu Cú pháp (`src/lib/epub-packer/components/EpubFontSettingsSection.svelte`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `src/lib/epub-packer/state/epub-fonts-state.svelte.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`, `src/lib/epub-packer/epub-state.svelte.ts`)**:
+    - Thêm dropdown `Mẫu Line Breaker (___)` (`Mẫu 1`–`Mẫu 9`) trong mục chọn Phông chữ và hiển thị trực tiếp line breaker đang chọn ở khung Preview ngay trước câu quote `"To Be, or Not To Be, That's the question."`; cập nhật bảng hướng dẫn cú pháp trong modal.
+  - **Trích Xuất Ngược EPUB → TXT (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Nhận diện `<div class="line-breaker-...">` ở cấp chương và bên trong `[letter]`, `[poem]`, `[letter-box]`, `[new:center]` để chuyển ngược về `___`.
+  - **Kiểm thử (`tests/epub-parser.test.ts`, `tests/epub-packer.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Bổ sung unit tests cho parser, CSS specificity, reverse extraction `___` và E2E test kiểm tra dropdown, preview live và file EPUB đóng gói thực tế.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 err, 0 warn) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (521/521 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (25/25 pass) | graphify: đã cập nhật (`5172` nodes, `11517` edges, `276` communities, không có vòng lặp import hay god node mới).
+- File chính bị ảnh hưởng: `src/lib/types/epub.type.ts`, `src/lib/epub-packer/templates/line-breakers.ts`, `src/lib/epub-packer/templates/css-template/breaks.css`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-packer/builders/zip-writer.ts`, `src/lib/epub-packer/state/epub-fonts-state.svelte.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/components/EpubFontSettingsSection.svelte`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/epub-parser.test.ts`, `tests/epub-packer.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-to-txt.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-28 (An Toàn Dropcap, Đếm `{n}` Trên Dòng Escape, Kiểm Tra Encoding, Invalidate EPUB Cũ & XML Guard)
 
 - Thêm/sửa:

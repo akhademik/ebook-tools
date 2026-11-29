@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FontSelect from '$lib/components/FontSelect.svelte';
 	import { findFont } from '$lib/epub-packer/templates/fonts';
+	import { getLineBreakerTemplate, LINE_BREAKERS } from '$lib/epub-packer/templates/line-breakers';
 	import type { EpubState } from '../epub-state.svelte';
 
 	interface Props {
@@ -27,6 +28,7 @@
 	const quoteAuthorFontInfo = $derived(
 		epubState.fonts.quoteAuthorFont !== 'default' ? findFont(epubState.fonts.quoteAuthorFont) : null
 	);
+	const selectedLineBreaker = $derived(getLineBreakerTemplate(epubState.fonts.lineBreakerId));
 </script>
 
 <div class="animate-fade-in">
@@ -74,6 +76,23 @@
 					label="Font cho Tác giả trích dẫn (>)"
 					bind:value={epubState.fonts.quoteAuthorFont}
 				/>
+			</div>
+			<div>
+				<label
+					for="line-breaker-select"
+					class="block text-[13px] font-semibold text-text-color mb-1.5 font-sans"
+				>
+					Mẫu Line Breaker (___)
+				</label>
+				<select
+					id="line-breaker-select"
+					bind:value={epubState.fonts.lineBreakerId}
+					class="w-full h-11 rounded-[10px] border border-field-border bg-panel-2 text-text-color px-3.5 text-sm font-medium focus:border-accent-color outline-none transition-colors cursor-pointer"
+				>
+					{#each LINE_BREAKERS as breaker (breaker.id)}
+						<option value={breaker.id}>{breaker.name}</option>
+					{/each}
+				</select>
 			</div>
 		</div>
 
@@ -126,6 +145,10 @@
 					trí khác (h2 sub) sẽ được hiển thị bằng phông chữ đã chọn, trong khi đoạn văn (p) sử dụng
 					phông chữ Bookerly mặc định của sách.
 				</p>
+				<div class="{selectedLineBreaker.className} line-breaker-preview" aria-hidden="true">
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+					{@html selectedLineBreaker.svg}
+				</div>
 				<blockquote
 					class="my-6 mx-auto border-l-0 text-center"
 					style="display: table; margin: 1.5em auto; text-align: center;"
@@ -160,5 +183,20 @@
 		margin-right: 0.1em;
 		margin-top: 0.02em;
 		font-weight: bold;
+	}
+
+	.line-breaker-preview {
+		width: 80%;
+		margin: 1.6em auto;
+		text-align: center;
+		line-height: 0;
+	}
+
+	.line-breaker-preview :global(svg) {
+		width: 100%;
+		height: auto;
+		max-height: 28px;
+		display: block;
+		margin: 0 auto;
 	}
 </style>

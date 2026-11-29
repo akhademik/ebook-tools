@@ -15,3 +15,34 @@ p.scene-break-big {
 	opacity: 0.8;
 	page-break-inside: avoid;
 }
+
+.line-breaker-1,
+.line-breaker-2,
+.line-breaker-3,
+.line-breaker-4,
+.line-breaker-5,
+.line-breaker-6,
+.line-breaker-7,
+.line-breaker-8,
+.line-breaker-9 {
+	width: 80%;
+	margin: 1.6em auto;
+	text-align: center;
+	line-height: 0;
+}
+
+.line-breaker-1 svg,
+.line-breaker-2 svg,
+.line-breaker-3 svg,
+.line-breaker-4 svg,
+.line-breaker-5 svg,
+.line-breaker-6 svg,
+.line-breaker-7 svg,
+.line-breaker-8 svg,
+.line-breaker-9 svg {
+	width: 100%;
+	height: auto;
+	max-height: 28px;
+	display: block;
+	margin: 0 auto;
+}

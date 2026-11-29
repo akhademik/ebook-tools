@@ -77,7 +77,10 @@ export function getDynamicCss(
 		) {
 			hasQuotes = true;
 		}
-		if (!hasBreaks && /class=["'][^"']*(?:scene-break|sbreak)[^"']*["']/i.test(html)) {
+		if (
+			!hasBreaks &&
+			/class=["'][^"']*(?:scene-break|sbreak|line-breaker-\d+)[^"']*["']/i.test(html)
+		) {
 			hasBreaks = true;
 		}
 		if (

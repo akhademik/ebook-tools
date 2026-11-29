@@ -214,6 +214,26 @@
 								<td class="py-3 px-3 whitespace-nowrap"
 									><code
 										class="bg-brand-bg px-1.5 py-0.5 rounded border border-border-color text-accent-color"
+										>___</code
+									></td
+								>
+								<td class="py-3 px-3">
+									<code
+										>&lt;div class="line-breaker-1"
+										aria-hidden="true"&gt;&lt;svg...&gt;...&lt;/svg&gt;&lt;/div&gt;</code
+									><br />
+									<span class="text-xs text-text-mute"
+										>Đường kẻ hoa văn phân đoạn bằng SVG (phải đứng riêng một dòng, không có chữ
+										trước hoặc sau; hỗ trợ cả bên trong <code>[new]</code>, <code>[letter]</code>,
+										<code>[letter-box]</code>, <code>[poem]</code>). Mặc định là Mẫu 1 và có thể
+										chọn 1 trong 9 mẫu ở mục Font.</span
+									>
+								</td>
+							</tr>
+							<tr>
+								<td class="py-3 px-3 whitespace-nowrap"
+									><code
+										class="bg-brand-bg px-1.5 py-0.5 rounded border border-border-color text-accent-color"
 										>*in đậm*</code
 									></td
 								>

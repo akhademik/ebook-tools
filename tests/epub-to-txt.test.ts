@@ -947,4 +947,37 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			);
 		});
 	});
+
+	describe('SVG Line Breaker reverse extraction', () => {
+		it('extracts line-breaker-1..9 back to ___ outside and inside letter, poem, and letter-box blocks', () => {
+			const html = [
+				'<body>',
+				'<h1 class="main-chap center">Chương 1</h1>',
+				'<p>Đoạn mở.</p>',
+				'<div class="line-breaker-1" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"><line x1="0" y1="14" x2="112" y2="14"/></svg></div>',
+				'<div class="letter">',
+				'  <p>Dòng thư 1</p>',
+				'  <div class="line-breaker-4" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 26"></svg></div>',
+				'  <p>Dòng thư 2</p>',
+				'</div>',
+				'<div class="poem">',
+				'  <p>Thơ 1</p>',
+				'  <div class="line-breaker-7" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
+				'  <p>Thơ 2</p>',
+				'</div>',
+				'<div class="letter-box">',
+				'  <p>Trong khung 1</p>',
+				'  <div class="line-breaker-9" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28"></svg></div>',
+				'  <p>Trong khung 2</p>',
+				'</div>',
+				'</body>'
+			].join('\n');
+
+			const txt = htmlToCleanText(html);
+			expect(txt).toContain('Đoạn mở.\n\n___\n\n[letter]');
+			expect(txt).toContain('[letter]\nDòng thư 1\n\n___\n\nDòng thư 2\n[/letter]');
+			expect(txt).toContain('[poem]\nThơ 1\n___\nThơ 2\n[/poem]');
+			expect(txt).toContain('[letter-box]\nTrong khung 1\n\n___\n\nTrong khung 2\n[/letter-box]');
+		});
+	});
 });

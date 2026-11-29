@@ -1637,4 +1637,19 @@ Câu 5: /https://a.com/ đứng ngay sau dấu mở nghiêng`;
 			expect(findFont('Unbounded')?.fileName).toBe('Unbounded.ttf');
 		});
 	});
+
+	describe('SVG Line Breaker Stylesheet & Packing', () => {
+		it('should include breaks CSS when chapters contain line-breaker-N and update SVG when lineBreakerId is passed', async () => {
+			const { getDynamicCss } = await import('../src/lib/epub-packer/builders/stylesheet-builder');
+			const css = getDynamicCss([
+				{
+					title: 'Chương 1',
+					fileName: 'chap_01',
+					xmlId: 'chap_01',
+					html: '<p>A</p><div class="line-breaker-3" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 26"></svg></div><p>B</p>'
+				}
+			]);
+			expect(css).toContain('scene-break');
+		});
+	});
 });

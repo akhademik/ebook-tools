@@ -1,5 +1,6 @@
 // src/lib/epub-packer/xml-builders/chapter-builder.ts
 import { escapeXml, escapeXmlAttribute, Logger, sanitizeXmlText } from '$lib/utils';
+import { applyLineBreakerSelection } from '../templates/line-breakers';
 import type { EpubMetadata, EpubChapterItem, OrnamentsConfig } from '$lib/types';
 
 function protectSpecialBlocks(html: string): { processedHtml: string; protectedBlocks: string[] } {
@@ -266,7 +267,8 @@ export function buildChapterXhtml(
 	chapter: EpubChapterItem,
 	preserveParagraphs = false,
 	customCss = '',
-	ornaments: OrnamentsConfig | null = null
+	ornaments: OrnamentsConfig | null = null,
+	lineBreakerId?: number
 ): string {
 	Logger.debug(
 		'[EpubPacker]',
@@ -275,6 +277,9 @@ export function buildChapterXhtml(
 	const shouldPreserve = preserveParagraphs || !!chapter.features?.preserveParagraphs;
 	const sanitizedInput = sanitizeXmlText(chapter.html || '');
 	let content = shouldPreserve ? sanitizedInput : mergeBrokenParagraphs(sanitizedInput);
+	if (lineBreakerId !== undefined) {
+		content = applyLineBreakerSelection(content, lineBreakerId);
+	}
 	content = content.replace(
 		/<p>\s*###\s*<\/p>/g,
 		'<p class="scene-break-big" role="separator">• • •</p>'

@@ -310,6 +310,32 @@
 		{/if}
 	{/if}
 
+	{#if epubState.source.fileType === 'txt' && epubState.source.rawTxtText && (epubState.source.parseIsError || epubState.source.ignoreTxtSyntaxErrors)}
+		<div
+			class="mt-4 p-3.5 rounded-xl bg-panel-2 border border-border-color flex items-start gap-3 animate-fade-in"
+		>
+			<input
+				type="checkbox"
+				id="epub-ignore-txt-syntax-errors"
+				bind:checked={epubState.source.ignoreTxtSyntaxErrors}
+				onchange={() => epubState.source.applyTxtGrouping()}
+				class="w-4 h-4 mt-0.5 accent-accent-color cursor-pointer shrink-0"
+			/>
+			<div class="min-w-0">
+				<label
+					for="epub-ignore-txt-syntax-errors"
+					class="text-sm text-text-color cursor-pointer font-medium block"
+				>
+					Bỏ qua lỗi cú pháp TXT để đóng gói thử (kiểm tra dàn trang)
+				</label>
+				<span class="block text-xs text-text-mute mt-0.5">
+					Cho phép tiếp tục chia chương và đóng gói EPUB ngay cả khi thiếu mục Chú thích hoặc còn
+					lỗi cú pháp.
+				</span>
+			</div>
+		</div>
+	{/if}
+
 	{#if epubState.source.parseStatus}
 		{#if epubState.source.parseIsError}
 			<div

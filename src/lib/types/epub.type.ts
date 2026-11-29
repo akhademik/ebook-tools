@@ -63,7 +63,15 @@ export interface EpubFontsConfig {
 	dropcapFont?: string;
 	quoteFont?: string;
 	quoteAuthorFont?: string;
+	lineBreakerId?: number;
 	blobs?: Record<string, Blob>;
+}
+
+export interface LineBreakerTemplate {
+	id: number;
+	name: string;
+	className: string;
+	svg: string;
 }
 
 export interface EpubJacketConfig {
@@ -210,6 +218,7 @@ export interface ParseTxtOptions {
 	signal?: AbortSignal;
 	validateSyntax?: boolean;
 	mergeBrokenParagraphs?: boolean;
+	lineBreakerId?: number;
 }
 
 export interface TxtSyntaxError {

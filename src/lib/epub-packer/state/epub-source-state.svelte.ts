@@ -32,6 +32,7 @@ export interface EpubSourceStateDependencies {
 	onTxtParsed?: (rawText: string) => void;
 	onSourceContentChanged?: () => void;
 	getIllustrationFiles?: () => IllustrationImageItem[];
+	getLineBreakerId?: () => number;
 }
 
 export class EpubSourceState {
@@ -44,6 +45,7 @@ export class EpubSourceState {
 	txtIllustrationTags = $state<TxtIllustrationTag[]>([]);
 	customDefinitions = $state<CustomDefinition[]>([]);
 	ignoreMarkdownFormat = $state<boolean>(false);
+	ignoreTxtSyntaxErrors = $state<boolean>(false);
 
 	txtH1Delim = $state<string>('##');
 	txtH2Delim = $state<string>('#');
@@ -171,7 +173,9 @@ export class EpubSourceState {
 					customDefinitions: this.customDefinitions,
 					images: imagesMap,
 					warnings,
-					signal: ac.signal
+					signal: ac.signal,
+					validateSyntax: !this.ignoreTxtSyntaxErrors,
+					lineBreakerId: this.deps.getLineBreakerId?.()
 				},
 				fallbackTitle
 			);
@@ -274,6 +278,7 @@ export class EpubSourceState {
 		this.txtIllustrationTags = [];
 		this.customDefinitions = [];
 		this.ignoreMarkdownFormat = false;
+		this.ignoreTxtSyntaxErrors = false;
 		this.visibleCleanedCount = 20;
 
 		if (isTxt) {

@@ -212,7 +212,8 @@ export async function assembleEpubZip(
 				chapter,
 				isJacket || isCover || preserveParagraphs,
 				localCss,
-				ornaments
+				ornaments,
+				fonts?.lineBreakerId
 			);
 			const xhtmlCheck = validateXhtmlWellFormed(xhtmlContent);
 			if (!xhtmlCheck.valid) {
