@@ -185,9 +185,11 @@ export function cleanTitleFromFileName(name: unknown): string {
 
 export interface ExtractedMetadata {
 	title?: string;
+	originalTitle?: string;
 	author?: string;
 	translator?: string;
 	publisher?: string;
+	distributor?: string;
 }
 
 /**
@@ -205,16 +207,31 @@ export function extractMetadataFromTxt(rawText: string): ExtractedMetadata {
 	// Only inspect the top lines (header block up to 50 lines / 8000 chars)
 	// Slice first before NFC normalizing to avoid unnecessary O(n) normalization across entire book
 	const text = rawText.slice(0, 8000).normalize('NFC');
-	const lines = text
-		.split('\n')
-		.slice(0, 50)
-		.map((l) => l.trim());
+	const rawTopLines = text.split('\n');
+	const firstNonEmptyIdx = rawTopLines.findIndex((l) => l.trim() !== '');
+	const hasExplicitInfoBlock =
+		firstNonEmptyIdx !== -1 && /^\[info\]$/i.test(rawTopLines[firstNonEmptyIdx].trim());
+
+	let lines: string[];
+	if (hasExplicitInfoBlock) {
+		const endInfoIdx = rawTopLines.findIndex(
+			(l, idx) => idx > firstNonEmptyIdx && /^\[\/info\]$/i.test(l.trim())
+		);
+		const sliceEnd = endInfoIdx !== -1 ? endInfoIdx : rawTopLines.length;
+		lines = rawTopLines.slice(firstNonEmptyIdx + 1, sliceEnd).map((l) => l.trim());
+	} else {
+		lines = rawTopLines.slice(0, 50).map((l) => l.trim());
+	}
 
 	const titlePrefixes = /^(?:tên\s+sách|tựa\s+sách|nhan\s+đề|tiêu\s+đề|title)\s*[:：-]\s*(.+)$/i;
+	const originalTitlePrefixes =
+		/^(?:tên\s+gốc|nhan\s+đề\s+gốc|tựa\s+gốc|original\s+title)\s*[:：-]\s*(.+)$/i;
 	const authorPrefixes = /^(?:tác\s+giả|nguyên\s+tác|tác\s+phẩm\s+của|author)\s*[:：-]\s*(.+)$/i;
 	const translatorPrefixes =
 		/^(?:dịch\s+giả|người\s+dịch|chuyển\s+ngữ|bản\s+dịch|translator)\s*[:：-]\s*(.+)$/i;
 	const publisherPrefixes = /^(?:nhà\s+xuất\s+bản|nxb|publisher)\s*[:：-]\s*(.+)$/i;
+	const distributorPrefixes =
+		/^(?:nhà\s+phát\s+hành|đơn\s+vị\s+phát\s+hành|phát\s+hành|distributor)\s*[:：-]\s*(.+)$/i;
 
 	const cleanValue = (val: string) => {
 		return val
@@ -227,12 +244,19 @@ export function extractMetadataFromTxt(rawText: string): ExtractedMetadata {
 	let standaloneTitle: string | undefined;
 
 	for (const line of lines) {
-		if (!line) continue;
+		if (!line || /^\[\/?info\]$/i.test(line)) continue;
 
 		let m = line.match(titlePrefixes);
 		if (m && !result.title) {
 			const cleaned = cleanValue(m[1]);
 			if (cleaned && cleaned.length < 120) result.title = cleaned;
+			continue;
+		}
+
+		m = line.match(originalTitlePrefixes);
+		if (m && !result.originalTitle) {
+			const cleaned = cleanValue(m[1]);
+			if (cleaned && cleaned.length < 120) result.originalTitle = cleaned;
 			continue;
 		}
 
@@ -257,8 +281,15 @@ export function extractMetadataFromTxt(rawText: string): ExtractedMetadata {
 			continue;
 		}
 
-		// Markdown H1 `# Tiêu đề sách`
-		if (/^#\s+[^#]/.test(line) && !h1Title) {
+		m = line.match(distributorPrefixes);
+		if (m && !result.distributor) {
+			const cleaned = cleanValue(m[1]);
+			if (cleaned && cleaned.length < 100) result.distributor = cleaned;
+			continue;
+		}
+
+		// Markdown H1 `# Tiêu đề sách` (only used when not inside an explicit [info] block)
+		if (!hasExplicitInfoBlock && /^#\s+[^#]/.test(line) && !h1Title) {
 			const titleText = cleanValue(line.replace(/^#\s+/, ''));
 			if (
 				titleText &&
@@ -275,7 +306,7 @@ export function extractMetadataFromTxt(rawText: string): ExtractedMetadata {
 		}
 
 		// First non-empty standalone line without colon (potential title in front of metadata block)
-		if (!standaloneTitle && !line.includes(':') && line.length < 100) {
+		if (!hasExplicitInfoBlock && !standaloneTitle && !line.includes(':') && line.length < 100) {
 			const cleanLine = cleanValue(line);
 			if (
 				cleanLine &&

@@ -434,6 +434,19 @@
 								Dropcap tự động.
 							</td>
 						</tr>
+						<tr>
+							<td><code class="tok">[info]...[/info]</code></td>
+							<td>Khối thông tin sách / Bìa phụ Jacket (tùy chọn)</td>
+							<td>
+								<span class="badge b-info">Tùy chọn</span>
+								<span class="badge b-warn">Đứng đầu file · Tối đa 1 khối</span>
+								Bỏ qua không có lỗi; nếu dùng <strong>bắt buộc đứng đầu tiên</strong> trong file TXT
+								và chỉ tối đa 1 khối. Hỗ trợ điền tự động Jacket &amp; Metadata (các trường đều tùy
+								chọn, có trường nào dùng trường đó): <code>Tên sách:</code>, <code>Tên gốc:</code>,
+								<code>Tác giả:</code>, <code>Dịch giả:</code>, <code>Nhà xuất bản:</code>,
+								<code>Nhà phát hành:</code>.
+							</td>
+						</tr>
 					</tbody>
 				</table>
 			</section>
@@ -712,6 +725,15 @@
 			<section id="sample-book">
 				<h2 class="section-title">6. Ví dụ mẫu file TXT chuẩn</h2>
 				<pre class="sample">
+[info]
+Tên sách: Nghệ Thuật Của Sự Tĩnh Lặng
+Tên gốc: The Art of Stillness
+Tác giả: Nguyễn Văn An
+Dịch giả: Trần Minh Anh
+Nhà xuất bản: 1980 Books
+Nhà phát hành: Nhã Nam
+[/info]
+
 [new:center]
 @@! PHẦN THỨ NHẤT
 @! Nghệ Thuật Của Sự Tĩnh Lặng

@@ -25,10 +25,20 @@ export function extractTxtIllustrationTags(rawText: string): TxtIllustrationTag[
 	const footnoteIdx = findFootnoteSectionIndex(lines);
 	const contentLines = footnoteIdx !== -1 ? lines.slice(0, footnoteIdx) : lines;
 	const tags: TxtIllustrationTag[] = [];
+	let isInsideInfoBlock = false;
 
 	for (let i = 0; i < contentLines.length; i++) {
 		const stripped = contentLines[i].trim();
 		if (!stripped) continue;
+		if (/^\[info\]$/i.test(stripped)) {
+			isInsideInfoBlock = true;
+			continue;
+		}
+		if (/^\[\/info\]$/i.test(stripped)) {
+			isInsideInfoBlock = false;
+			continue;
+		}
+		if (isInsideInfoBlock) continue;
 		if (
 			stripped.startsWith('\\') &&
 			stripped.length > 1 &&
@@ -670,10 +680,26 @@ export function parseTxtToChapters(
 	let isInsideLetterBox = false;
 	let isInsideNewBlock = false;
 	let isInsideNewCenterBlock = false;
+	let isInsideInfoBlock = false;
 	let lineIdx = 0;
 	while (lineIdx < preprocessedLines.length) {
 		const { text: origLine, lineNum } = preprocessedLines[lineIdx];
 		const stripped = origLine.trim();
+
+		if (/^\[info\]$/i.test(stripped)) {
+			isInsideInfoBlock = true;
+			lineIdx++;
+			continue;
+		}
+		if (/^\[\/info\]$/i.test(stripped)) {
+			isInsideInfoBlock = false;
+			lineIdx++;
+			continue;
+		}
+		if (isInsideInfoBlock) {
+			lineIdx++;
+			continue;
+		}
 
 		// Handle letter-box closing tag
 		if (/^\[\/letter-box\]$/i.test(stripped)) {

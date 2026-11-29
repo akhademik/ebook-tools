@@ -4,6 +4,24 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-29 (Nhận Diện EPUB Từ Tool Qua OPF Packer Meta, Bóc/Bỏ Qua `jacket.xhtml` & Khối `[info]...[/info]` Tùy Chọn Idempotent)
+
+- Thêm/sửa:
+  - **Phân Biệt EPUB Nội Bộ vs EPUB Ngoài (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Bổ sung `isToolGeneratedOpf(opfXml)` nhận diện `<meta refines="#packer" property="file-as">akhademik &amp; vc</meta>` (và `<dc:contributor id="packer">akhademik &amp; vc</dc:contributor>`).
+    - Chỉ kích hoạt `tocIndex` suy luận `@@!` / `@!` khi `isToolGenerated === true` (kèm chuẩn hóa Unicode `.normalize('NFC')`, đổi `<br/>` trong heading thành khoảng trắng ở `extractHeadingPlainTitle()`, và gom toàn bộ thuộc tính `id` con cháu qua `collectElementIds()`). EPUB ngoài giữ nguyên `@@` / `@` chuẩn trừ khi có class `no-toc` / `notoc` / `hidden-toc`.
+  - **Xử Lý `jacket.xhtml` & Cú Pháp `[info]...[/info]` Tùy Chọn (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/utils/text.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/epub-state.svelte.ts`)**:
+    - Bổ sung `isJacketDocument()` và `extractJacketMetadataBlock()`: với EPUB do tool tạo, rút trích metadata jacket (`.title`, `.original`, `.author`/`.kicker`/`.stamp`, `.translator`, `.meta`, phân biệt `Nhà xuất bản` vs `Nhà phát hành` qua `opfPublisher`) thành khối `[info]...[/info]` ở đầu file TXT và loại khỏi nội dung chương; với EPUB ngoài, bỏ qua hoàn toàn trang `jacket`. Chuẩn hóa `finalText` theo `.normalize('NFC')`.
+    - Hỗ trợ `[info]...[/info]` là khối tùy chọn (TXT không có `[info]` không báo lỗi, các trường trong `[info]` đều tùy chọn — có trường nào map trường đó vào `EpubState` / `jacket`); kiểm tra chặt quy tắc nếu có `[info]` thì bắt buộc là khối đầu tiên của file TXT và chỉ được phép có tối đa 1 khối `[info]`.
+    - Bỏ qua `[info]...[/info]` trong `parseTxtToChapters()`, `extractTxtIllustrationTags()` và `validateTxtSyntax()` để không tạo chương giả hay trùng lặp qua nhiều vòng TXT ↔ EPUB.
+  - **Tài Liệu & Kiểm Thử (`docs/txt-syntax-guide.html`, `tests/epub-to-txt.test.ts`, `tests/epub-parser.test.ts`)**:
+    - Cập nhật hướng dẫn `[info]...[/info]` vào `docs/txt-syntax-guide.html`.
+    - Thêm test cho heading EPUB ngoài + bỏ qua jacket ngoài, test round-trip 3 vòng TXT ↔ EPUB qua `EpubState` (full & partial optional fields), và test validator kiểm tra vị trí đầu file + giới hạn 1 khối `[info]`.
+- Kết quả pipeline: format ✅ | format:check ✅ | type check (0 errors, 0 warnings) ✅ | lint (0 errors, 3 pre-existing warnings) ✅ | test unit ✅ (529/529 pass, 24 files) | knip ✅ | build ✅ | test:e2e ✅ (26/26 pass) | graphify: đã cập nhật (`5198` nodes, `11612` edges, `261` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/utils/text.ts`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `docs/txt-syntax-guide.html`, `tests/epub-to-txt.test.ts`, `tests/epub-parser.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Khai Báo `properties="svg"` Trong OPF Chuẩn EPUBCheck, Fix Kẹt Status Khi Hủy Đóng Gói & Phục Hồi `@!`/`@@!` Theo TOC)
 
 - Thêm/sửa:

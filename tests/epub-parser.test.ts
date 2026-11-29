@@ -2783,6 +2783,67 @@ Chú thích:
 					expect(validateXhtmlWellFormed(chap1Xhtml).valid).toBe(true);
 					expect(validateXhtmlWellFormed(notesXhtml).valid).toBe(true);
 				});
+
+				it('should validate optional single leading [info]...[/info] block rules strictly', () => {
+					// 1. TXT without [info] passes with zero errors
+					expect(validateTxtSyntax('@@ Chương 1\nNội dung thường.').isValid).toBe(true);
+
+					// 2. Leading empty or partial [info] block passes cleanly with zero warnings
+					const partialInfo = [
+						'',
+						'[info]',
+						'Tác giả: Nam Cao',
+						'Ghi chú tuỳ chọn không đầy đủ /không sao *hết {1}',
+						'[/info]',
+						'',
+						'@@ Chương 1',
+						'Chữ mở đầu.'
+					].join('\n');
+					expect(validateTxtSyntax(partialInfo)).toMatchObject({ isValid: true, warnings: [] });
+
+					const emptyInfo = '[info]\n[/info]\n\n@@ Chương 1\nNội dung.';
+					expect(validateTxtSyntax(emptyInfo).isValid).toBe(true);
+
+					// Does not create a spurious chapter from [info]
+					const parsed = parseTxtToChapters(partialInfo, {}, 'Sách');
+					expect(parsed).toHaveLength(1);
+					expect(parsed[0].title).toBe('Chương 1');
+
+					// 3. [info] NOT first in file -> error
+					const lateInfo = '@@ Chương 1\nNội dung.\n\n[info]\nTác giả: Nam Cao\n[/info]';
+					const lateRes = validateTxtSyntax(lateInfo);
+					expect(lateRes.isValid).toBe(false);
+					expect(lateRes.errors[0].tag).toBe('[info]');
+					expect(lateRes.errors[0].message).toContain('đứng đầu tiên');
+
+					// 4. [info] nested inside [new] -> error
+					const nestedInfo = '[new]\n[info]\nTác giả: Nam Cao\n[/info]\n[/new]';
+					const nestedRes = validateTxtSyntax(nestedInfo);
+					expect(nestedRes.isValid).toBe(false);
+					expect(nestedRes.errors.some((e) => e.tag === '[info]')).toBe(true);
+
+					// 5. Multiple [info] blocks (> 1) -> error
+					const dupInfo = [
+						'[info]',
+						'Tác giả: A',
+						'[/info]',
+						'@@ Chương 1',
+						'Nội dung.',
+						'[info]',
+						'Tác giả: B',
+						'[/info]'
+					].join('\n');
+					const dupRes = validateTxtSyntax(dupInfo);
+					expect(dupRes.isValid).toBe(false);
+					expect(dupRes.errors[0].tag).toBe('[info]');
+					expect(dupRes.errors[0].message).toContain('nhiều hơn một khối [info]');
+
+					// 6. Unclosed [info] -> error
+					const unclosedInfo = '[info]\nTác giả: A\n@@ Chương 1\nNội dung.';
+					const unclosedRes = validateTxtSyntax(unclosedInfo);
+					expect(unclosedRes.isValid).toBe(false);
+					expect(unclosedRes.errors[0].message).toContain('[/info]');
+				});
 			});
 		});
 	});

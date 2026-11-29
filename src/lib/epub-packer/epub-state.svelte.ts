@@ -181,17 +181,27 @@ export class EpubState {
 				this.metadata.title = cleanTitleFromFileName(originalFileName || baseName);
 				this.metadata.author = '';
 				this.metadata.publisher = '';
+				this.jacket.originalTitle = '';
 				this.jacket.translator = '';
+				this.jacket.distributor = '';
 				this.epubBlob = null;
 				this.packedInputSignature = null;
 			},
 			onTxtParsed: (rawText: string) => {
 				const detected = extractMetadataFromTxt(rawText);
+				const hasExplicitInfoBlock = /^\s*(?:\r?\n\s*)*\[info\]\s*(?:\r?\n|$)/i.test(
+					rawText.slice(0, 1024)
+				);
 				if (
 					detected.title &&
-					(!hasVietnameseDiacritics(this.metadata.title) || this.metadata.title === 'Không tên')
+					(hasExplicitInfoBlock ||
+						!hasVietnameseDiacritics(this.metadata.title) ||
+						this.metadata.title === 'Không tên')
 				) {
 					this.metadata.title = detected.title;
+				}
+				if (detected.originalTitle) {
+					this.jacket.originalTitle = detected.originalTitle;
 				}
 				if (detected.author) {
 					this.metadata.author = detected.author;
@@ -201,6 +211,9 @@ export class EpubState {
 				}
 				if (detected.publisher) {
 					this.metadata.publisher = detected.publisher;
+				}
+				if (detected.distributor) {
+					this.jacket.distributor = detected.distributor;
 				}
 			},
 			onSourceContentChanged: () => {
