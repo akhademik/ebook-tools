@@ -195,8 +195,8 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await listbox3.locator('button[data-font-id="bookerly-regular"]').click();
 		await page.waitForTimeout(200);
 
-		// Verify template name and font badge in carousel
-		await expect(page.getByText('Đang chọn: (2/17)')).toBeVisible();
+		// Verify template counter and font badge in carousel
+		await expect(page.getByText('(2/17)')).toBeVisible();
 		await expect(page.locator('#jacket-font-title-btn')).toContainText('Bookerly');
 		await expect(page.locator('#jacket-font-title')).toHaveValue('bookerly-regular');
 
@@ -799,5 +799,62 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await expect(page.getByRole('button', { name: /Tải file \.EPUB/i })).toBeEnabled({
 			timeout: 25000
 		});
+	});
+
+	test('should keep jacket counter compact without horizontal overflow on small mobile and allow left/right swipe', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 360, height: 740 });
+		await page.goto('/epub-packer');
+		await page.waitForLoadState('networkidle');
+
+		const fileInput = page.locator('input[type="file"]').first();
+		await fileInput.setInputFiles({
+			name: 'mobile-jacket.txt',
+			mimeType: 'text/plain',
+			buffer: Buffer.from('@@ Chương 1\nNội dung kiểm tra.', 'utf-8')
+		});
+		await expect(page.getByText(/Đã xử lý file \.TXT thành công/i).first()).toBeVisible({
+			timeout: 25000
+		});
+
+		// Navigate to Step 2: Thông tin sách
+		await page
+			.getByRole('button', { name: /Thông tin/i })
+			.first()
+			.click();
+
+		const counter = page.getByText('(1/17)');
+		await expect(counter).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Kích thước xem trước' })).toBeHidden();
+		await expect(page.locator('button[aria-label="Mẫu trước"]').first()).toBeHidden();
+		await expect(page.locator('button[aria-label="Mẫu tiếp theo"]').first()).toBeHidden();
+
+		// Verify no horizontal page overflow at 360px mobile width
+		const hasOverflow = await page.evaluate(
+			() => document.documentElement.scrollWidth > window.innerWidth
+		);
+		expect(hasOverflow).toBe(false);
+
+		// Swipe left on jacket preview stage -> switches to (2/17)
+		const stage = page.getByRole('region', { name: 'Xem trước trang giới thiệu sách' });
+		await stage.scrollIntoViewIfNeeded();
+		const box = await stage.boundingBox();
+		expect(box).not.toBeNull();
+		const cy = box!.y + box!.height / 2;
+		await page.mouse.move(box!.x + box!.width * 0.75, cy);
+		await page.mouse.down();
+		await page.mouse.move(box!.x + box!.width * 0.25, cy, { steps: 5 });
+		await page.mouse.up();
+
+		await expect(page.getByText('(2/17)')).toBeVisible();
+
+		// Swipe right -> switches back to (1/17)
+		await page.mouse.move(box!.x + box!.width * 0.25, cy);
+		await page.mouse.down();
+		await page.mouse.move(box!.x + box!.width * 0.75, cy, { steps: 5 });
+		await page.mouse.up();
+
+		await expect(page.getByText('(1/17)')).toBeVisible();
 	});
 });

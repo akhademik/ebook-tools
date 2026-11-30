@@ -312,7 +312,7 @@
 
 	{#if epubState.source.fileType === 'txt' && epubState.source.rawTxtText && (epubState.source.parseIsError || !epubState.illustrationValidation.isValid || epubState.source.ignoreTxtSyntaxErrors)}
 		<div
-			class="mt-4 p-3.5 rounded-xl bg-warn/10 border border-warn/40 flex items-start gap-3 animate-fade-in"
+			class="mt-4 p-3.5 rounded-xl bg-warn/10 border border-danger flex items-start gap-3 animate-fade-in"
 		>
 			<input
 				type="checkbox"
@@ -324,7 +324,7 @@
 			<div class="min-w-0">
 				<label
 					for="epub-ignore-txt-syntax-errors"
-					class="text-sm text-warn cursor-pointer font-semibold block"
+					class="text-sm text-danger cursor-pointer font-semibold block"
 				>
 					Bỏ qua mọi lỗi trên file TXT
 				</label>

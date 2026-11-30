@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-30 14:08
-- Đã hoàn thành: Chuẩn hóa toàn bộ 54 file font trong `src/assets/fonts/` theo định dạng thống nhất `<ten-font>-<variation>.<ext>` (kebab-case) từ metadata nhị phân của file font qua `scripts/generate-fonts-meta.js --rename`; bổ sung `displayName` sạch kèm biến thể vào `fonts-metadata.json` để `FontSelect` hiển thị tên từ metadata; cập nhật `base.css` (`bookerly-regular.ttf`) và toàn bộ test liên quan. Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 27/27 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-11-30 17:16
+- Đã hoàn thành: Thu gọn bộ đếm mẫu trang lót `EpubJacketCarousel` thành `(1/17)` với `flex-wrap`/`shrink-0` chống overflow trên mobile nhỏ (`360px`), ẩn toàn bộ thanh nút trên (`Vừa / Lớn / Cực đại`, `Mẫu X / 17`, `Trước / Tiếp`) trên mobile (`hidden sm:flex`) vì mobile hiển thị full-width và đã hỗ trợ vuốt trái/phải (`PointerEvent` + `touch-pan-y`); giữ nguyên chỉnh màu `border-danger` / `text-danger` ở checkbox bỏ qua lỗi TXT (`EpubSourceSection.svelte`). Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

@@ -73,6 +73,56 @@
 	}
 
 	let previewSize = $state<'standard' | 'large' | 'xl'>('large');
+	let swipeStart = $state<{ x: number; y: number; pointerId: number } | null>(null);
+	let swipeOffsetX = $state<number>(0);
+
+	function handleStagePointerDown(e: PointerEvent) {
+		if (e.target instanceof Element && e.target.closest('button')) return;
+		if (e.pointerType === 'mouse' && e.button !== 0) return;
+		swipeStart = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+		swipeOffsetX = 0;
+	}
+
+	function handleStagePointerMove(e: PointerEvent) {
+		if (!swipeStart || e.pointerId !== swipeStart.pointerId) return;
+		const dx = e.clientX - swipeStart.x;
+		const dy = e.clientY - swipeStart.y;
+		if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+			if (
+				e.currentTarget instanceof Element &&
+				typeof e.currentTarget.setPointerCapture === 'function' &&
+				!e.currentTarget.hasPointerCapture?.(e.pointerId)
+			) {
+				try {
+					e.currentTarget.setPointerCapture(e.pointerId);
+				} catch {
+					// Ignore if pointer is no longer active
+				}
+			}
+			swipeOffsetX = Math.max(-48, Math.min(48, dx * 0.4));
+		}
+	}
+
+	function handleStagePointerEnd(e: PointerEvent) {
+		if (!swipeStart || e.pointerId !== swipeStart.pointerId) return;
+		const dx = e.clientX - swipeStart.x;
+		const dy = e.clientY - swipeStart.y;
+		swipeStart = null;
+		swipeOffsetX = 0;
+		if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+			if (dx < 0) {
+				next();
+			} else {
+				prev();
+			}
+		}
+	}
+
+	function handleStagePointerCancel(e: PointerEvent) {
+		if (!swipeStart || e.pointerId !== swipeStart.pointerId) return;
+		swipeStart = null;
+		swipeOffsetX = 0;
+	}
 
 	const maxPreviewWidth = $derived.by(() => {
 		switch (previewSize) {
@@ -131,8 +181,8 @@
 			</p>
 		</div>
 
-		<!-- Nav buttons, template counter & size controls -->
-		<div class="flex items-center gap-2 sm:gap-3 flex-wrap sm:flex-nowrap shrink-0">
+		<!-- Nav buttons, template counter & size controls (hidden on mobile where swipe + full width apply) -->
+		<div class="hidden sm:flex items-center gap-2 sm:gap-3 flex-wrap sm:flex-nowrap shrink-0">
 			<!-- 3 size presets -->
 			<div
 				class="flex items-center bg-panel border border-field-border rounded-xl p-0.5"
@@ -268,7 +318,14 @@
 
 	<!-- Carousel Live Preview Stage -->
 	<div
-		class="relative bg-panel-2/60 rounded-2xl border border-border-color p-4 sm:p-8 flex items-center justify-center min-h-145 overflow-hidden"
+		role="region"
+		aria-roledescription="carousel"
+		aria-label="Xem trước trang giới thiệu sách"
+		class="relative bg-panel-2/60 rounded-2xl border border-border-color p-4 sm:p-8 flex items-center justify-center min-h-145 overflow-hidden touch-pan-y select-none"
+		onpointerdown={handleStagePointerDown}
+		onpointermove={handleStagePointerMove}
+		onpointerup={handleStagePointerEnd}
+		onpointercancel={handleStagePointerCancel}
 	>
 		<!-- Side prev button on large screens -->
 		<button
@@ -283,7 +340,10 @@
 		</button>
 
 		<!-- The live book page -->
-		<div class="preview-container" style="--max-jacket-w: {maxPreviewWidth}px;">
+		<div
+			class="preview-container"
+			style="--max-jacket-w: {maxPreviewWidth}px; transform: translateX({swipeOffsetX}px);"
+		>
 			<div
 				class="preview-wrap shadow-xl"
 				style={baseFontFamily
@@ -316,21 +376,21 @@
 	</div>
 
 	<!-- Carousel Dots Indicator & Counter -->
-	<div class="flex items-center justify-between text-xs text-text-mute mt-3 px-1">
-		<div class="flex items-center gap-1.5">
+	<div class="flex items-center justify-between gap-2 text-xs text-text-mute mt-3 px-1">
+		<div class="flex items-center flex-wrap gap-1 sm:gap-1.5 min-w-0">
 			{#each JACKET_TEMPLATES as t, idx (t.id)}
 				<button
 					type="button"
 					onclick={() => select(idx)}
 					aria-label={`Chuyển tới mẫu ${idx + 1}`}
-					class="h-1.5 rounded-full transition-all cursor-pointer {currentIdx === idx
-						? 'w-6 bg-accent-color'
-						: 'w-2 bg-border-color hover:bg-text-mute'}"
+					class="h-1.5 rounded-full transition-all cursor-pointer shrink-0 {currentIdx === idx
+						? 'w-4 sm:w-6 bg-accent-color'
+						: 'w-1.5 sm:w-2 bg-border-color hover:bg-text-mute'}"
 				></button>
 			{/each}
 		</div>
-		<span class="font-sans font-medium text-text-mute">
-			Đang chọn: ({currentIdx + 1}/{JACKET_TEMPLATES.length})
+		<span class="font-sans font-medium text-text-mute shrink-0 whitespace-nowrap tabular-nums">
+			({currentIdx + 1}/{JACKET_TEMPLATES.length})
 		</span>
 	</div>
 </div>
@@ -342,7 +402,9 @@
 		max-width: var(--max-jacket-w, 460px);
 		display: flex;
 		justify-content: center;
-		transition: max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+		transition:
+			max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+			transform 0.2s ease-out;
 		margin: 0 auto;
 	}
 
