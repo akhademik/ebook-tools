@@ -312,19 +312,19 @@
 
 	{#if epubState.source.fileType === 'txt' && epubState.source.rawTxtText && (epubState.source.parseIsError || !epubState.illustrationValidation.isValid || epubState.source.ignoreTxtSyntaxErrors)}
 		<div
-			class="mt-4 p-3.5 rounded-xl bg-panel-2 border border-border-color flex items-start gap-3 animate-fade-in"
+			class="mt-4 p-3.5 rounded-xl bg-warn/10 border border-warn/40 flex items-start gap-3 animate-fade-in"
 		>
 			<input
 				type="checkbox"
 				id="epub-ignore-txt-syntax-errors"
 				bind:checked={epubState.source.ignoreTxtSyntaxErrors}
 				onchange={() => epubState.source.applyTxtGrouping()}
-				class="w-4 h-4 mt-0.5 accent-accent-color cursor-pointer shrink-0"
+				class="w-4 h-4 mt-0.5 accent-warn cursor-pointer shrink-0"
 			/>
 			<div class="min-w-0">
 				<label
 					for="epub-ignore-txt-syntax-errors"
-					class="text-sm text-text-color cursor-pointer font-medium block"
+					class="text-sm text-warn cursor-pointer font-semibold block"
 				>
 					Bỏ qua mọi lỗi trên file TXT
 				</label>

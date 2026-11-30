@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-30 12:06
-- Đã hoàn thành: Mở rộng checkbox "Bỏ qua lỗi cú pháp TXT để kiểm tra dàn trang" (`#epub-ignore-txt-syntax-errors`) để hiển thị cả khi văn bản TXT có thẻ `[hinh-N]` bị thiếu/lệch ảnh minh họa, và bỏ qua toàn bộ kiểm tra cú pháp TXT, cảnh báo parser lẫn đối chiếu số lượng/tên file ảnh minh họa khi được tick để đóng EPUB kiểm tra dàn trang. Toàn bộ pipeline đạt chuẩn (541/541 unit tests trong 24 files pass; 27/27 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-11-30 12:25
+- Đã hoàn thành: Đổi màu sắc cảnh báo (`warn` token theo `DESIGN_SYSTEM.md`) cho checkbox "Bỏ qua mọi lỗi trên file TXT" (`#epub-ignore-txt-syntax-errors`) để làm nổi bật trạng thái file đang có lỗi; hoàn thiện bỏ qua kiểm tra cú pháp TXT, cảnh báo parser và thiếu/lệch ảnh `[hinh-N]` khi được tick. Toàn bộ pipeline đạt chuẩn (541/541 unit tests trong 24 files pass; 27/27 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

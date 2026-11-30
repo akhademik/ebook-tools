@@ -4,6 +4,16 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-30 (Làm Nổi Bật Màu Cảnh Báo Cho Checkbox Bỏ Qua Lỗi File TXT)
+
+- Thêm/sửa:
+  - **Đổi Màu Cảnh Báo Cho Checkbox (`src/lib/epub-packer/components/EpubSourceSection.svelte`)**:
+    - Áp dụng token `warn` theo `DESIGN_SYSTEM.md` (`bg-warn/10 border-warn/40`, `accent-warn`, `text-warn font-semibold`) cho khung và nhãn `"Bỏ qua mọi lỗi trên file TXT"` để người dùng dễ nhận biết file đang có lỗi và đang xác nhận bỏ qua.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ | type check ✅ | test ✅ | knip ✅ | build ✅ | e2e ✅ (27/27 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubSourceSection.svelte`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-30 (Bỏ Qua Kiểm Tra Thiếu/Lệch Ảnh `[hinh-N]` Khi Tick Bỏ Qua Lỗi Cú Pháp TXT)
 
 - Thêm/sửa:
