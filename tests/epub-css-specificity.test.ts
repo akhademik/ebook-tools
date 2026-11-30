@@ -234,12 +234,12 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 		];
 		const fonts: EpubFontsConfig = {
 			bodyFont: 'Bookerly',
-			h1Font: 'Absolute-VH',
-			h2Font: 'Absolute-VH',
+			h1Font: 'absolute-regular',
+			h2Font: 'absolute-regular',
 			h2SubFont: 'Bookerly',
-			dropcapFont: 'Absolute-VH',
-			quoteFont: 'Absolute-VH',
-			quoteAuthorFont: 'Absolute-VH',
+			dropcapFont: 'absolute-regular',
+			quoteFont: 'absolute-regular',
+			quoteAuthorFont: 'absolute-regular',
 			jacketFont: 'default'
 		};
 		const ornaments: OrnamentsConfig = {
@@ -341,7 +341,7 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			}
 		];
 		const fonts: EpubFontsConfig = {
-			quoteFont: 'Absolute-VH'
+			quoteFont: 'absolute-regular'
 		};
 		const css = prepareFinalCss(chapters, undefined, fonts, null);
 		const errors = findDescendingSpecificityErrors(css);
@@ -351,8 +351,8 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 	it('should guarantee buildJacketCss generates zero descending specificity errors across all 17 templates with 3 font pairs', () => {
 		const fonts: EpubFontsConfig = {
 			jacketFont: 'Bookerly',
-			jacketTitleFont: 'Absolute-VH',
-			jacketAuthorFont: 'BCDowntown',
+			jacketTitleFont: 'absolute-regular',
+			jacketAuthorFont: 'downtown-regular',
 			jacketMetaFont: 'Bookerly'
 		};
 
@@ -577,12 +577,12 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 
 		// Also test custom font shared between H1, Quote and Quote Author
 		const customFonts: EpubFontsConfig = {
-			h1Font: 'Absolute-VH',
-			quoteFont: 'Absolute-VH',
-			quoteAuthorFont: 'Absolute-VH'
+			h1Font: 'absolute-regular',
+			quoteFont: 'absolute-regular',
+			quoteAuthorFont: 'absolute-regular'
 		};
 		const customCss = prepareFinalCss(chapters, undefined, customFonts);
-		const customMatches = customCss.match(/@font-face\s*\{[^}]*Absolute-VH/g) || [];
+		const customMatches = customCss.match(/@font-face\s*\{[^}]*absolute-regular/g) || [];
 		expect(customMatches.length).toBe(1);
 		expect(customCss).toContain('h1 { font-family: "KKTTAbsolute", serif !important; }');
 		expect(customCss).toContain(
@@ -607,6 +607,68 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		expect(noQuotesFooterMatches.length).toBe(1);
 	});
 
+	it('should disambiguate same-family font variations (e.g. Grenze-Bold vs Grenze-Italic) via weight/style while keeping binary cssFamily for Calibre', () => {
+		const chapters: EpubChapterItem[] = [
+			{
+				xmlId: 'ch1',
+				fileName: 'chap_01',
+				title: 'Chương 1',
+				html: '<h1>Tiêu đề</h1><blockquote><p>Trích dẫn</p></blockquote>',
+				features: { hasQuotes: true, hasHeadings: true } as any
+			}
+		];
+		const fonts: EpubFontsConfig = {
+			h1Font: 'grenze-bold',
+			quoteFont: 'grenze-italic',
+			jacketFont: 'gibsons-one-regular',
+			jacketTitleFont: 'grenze-bold',
+			jacketAuthorFont: 'grenze-italic',
+			jacketMetaFont: 'charlotte-regular'
+		};
+
+		const finalCss = prepareFinalCss(chapters, undefined, fonts);
+		expect(finalCss).toContain(
+			'@font-face {\n  font-family: "Grenze";\n  font-weight: bold;\n  font-style: normal;\n  src: url("../fonts/grenze-bold.ttf");\n}'
+		);
+		expect(finalCss).toContain(
+			'@font-face {\n  font-family: "Grenze";\n  font-weight: normal;\n  font-style: italic;\n  src: url("../fonts/grenze-italic.ttf");\n}'
+		);
+		expect(finalCss).toContain(
+			'h1 { font-family: "Grenze", serif !important; font-weight: bold !important; font-style: normal !important; }'
+		);
+		expect(finalCss).toContain(
+			'blockquote, blockquote p { font-family: "Grenze", serif !important; font-weight: normal !important; font-style: italic !important; }'
+		);
+
+		const jacketCss = buildJacketCss(
+			{
+				enabled: true,
+				templateId: 1,
+				title: 'Tựa Sách',
+				originalTitle: '',
+				author: 'Tác Giả',
+				translator: '',
+				publisher: '',
+				distributor: ''
+			},
+			fonts
+		);
+		expect(jacketCss).toContain(
+			'@font-face {\n  font-family: "Grenze";\n  font-weight: bold;\n  font-style: normal;\n  src: url("../fonts/grenze-bold.ttf");\n}'
+		);
+		expect(jacketCss).toContain(
+			'@font-face {\n  font-family: "Grenze";\n  font-weight: normal;\n  font-style: italic;\n  src: url("../fonts/grenze-italic.ttf");\n}'
+		);
+		expect(jacketCss).toContain('font-family: "HP DNS Gibsons One";');
+		expect(jacketCss).toContain('font-family: "UTM Charlotte";');
+		expect(jacketCss).toContain(
+			'font-family: "Grenze", serif !important;\n\tfont-weight: bold !important;\n\tfont-style: normal !important;'
+		);
+		expect(jacketCss).toContain(
+			'font-family: "Grenze", serif !important;\n\tfont-weight: normal !important;\n\tfont-style: italic !important;'
+		);
+	});
+
 	it('should resolve active fonts with deduplication when quote and quoteAuthor fonts are specified', () => {
 		const fonts: EpubFontsConfig = {
 			h1Font: 'Bookerly',
@@ -623,17 +685,17 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 
 	it('should resolve active fonts with deduplication when jacket font pairs are specified', () => {
 		const fonts: EpubFontsConfig = {
-			jacketTitleFont: 'Absolute-VH',
-			jacketAuthorFont: 'BCDowntown',
-			jacketMetaFont: 'Absolute-VH',
+			jacketTitleFont: 'absolute-regular',
+			jacketAuthorFont: 'downtown-regular',
+			jacketMetaFont: 'absolute-regular',
 			blobs: {
-				'Absolute-VH': new Blob(['mock-absolute-bytes']),
-				BCDowntown: new Blob(['mock-bcdowntown-bytes'])
+				'absolute-regular': new Blob(['mock-absolute-bytes']),
+				'downtown-regular': new Blob(['mock-downtown-bytes'])
 			}
 		};
 
 		const active = resolveActiveFonts(fonts);
-		expect(active).toEqual(['Absolute-VH', 'BCDowntown']);
+		expect(active).toEqual(['absolute-regular', 'downtown-regular']);
 	});
 
 	it('should shrink-wrap blockquote.center with display: table and auto margins so footer aligns with quote', () => {

@@ -4,7 +4,16 @@ import type { FontInfo } from '$lib/types';
 
 export type { FontInfo };
 
-const fontMetaMap = fontMetaMapRaw as Record<string, string>;
+type RawFontMetaEntry =
+	| string
+	| {
+			family?: string;
+			displayName?: string;
+			weight?: 'normal' | 'bold';
+			style?: 'normal' | 'italic';
+	  };
+
+const fontMetaMap = fontMetaMapRaw as Record<string, RawFontMetaEntry>;
 
 const fontFiles = import.meta.glob('../../../assets/fonts/*.{ttf,otf,woff,woff2}', {
 	eager: true,
@@ -65,8 +74,17 @@ export const AVAILABLE_FONTS: FontInfo[] = Object.entries(fontFiles)
 		const fileName = path.split('/').pop() || '';
 		const baseName = fileName.replace(/\.[^/.]+$/, '');
 
-		const cssFamily = fontMetaMap[fileName] || baseName.replace(/[_-]/g, ' ').trim();
-		const cleanName = formatFontDisplayName(baseName, cssFamily);
+		const rawMeta = fontMetaMap[fileName];
+		const cssFamily =
+			(typeof rawMeta === 'string' ? rawMeta : rawMeta?.family) ||
+			baseName.replace(/[_-]/g, ' ').trim();
+		const fontWeight: 'normal' | 'bold' =
+			typeof rawMeta === 'object' && rawMeta?.weight === 'bold' ? 'bold' : 'normal';
+		const fontStyle: 'normal' | 'italic' =
+			typeof rawMeta === 'object' && rawMeta?.style === 'italic' ? 'italic' : 'normal';
+		const cleanName =
+			(typeof rawMeta === 'object' && rawMeta?.displayName) ||
+			formatFontDisplayName(baseName, cssFamily);
 
 		const mimeType = 'application/vnd.ms-opentype';
 
@@ -74,6 +92,8 @@ export const AVAILABLE_FONTS: FontInfo[] = Object.entries(fontFiles)
 			id: baseName,
 			name: cleanName,
 			cssFamily,
+			fontWeight,
+			fontStyle,
 			fileName,
 			url,
 			mimeType
@@ -113,5 +133,7 @@ export function getFontFileName(fontName: string): string {
 export function getFontCSSDeclaration(fontName: string): string {
 	const font = findFont(fontName);
 	if (!font) return '';
-	return `@font-face {\n  font-family: "${font.cssFamily}";\n  font-weight: normal;\n  font-style: normal;\n  src: url("../fonts/${font.fileName}");\n}\n`;
+	// Use actual binary font.cssFamily so Calibre/EPUBCheck match the font file metadata,
+	// paired with its real fontWeight/fontStyle so same-family variations never collide.
+	return `@font-face {\n  font-family: "${font.cssFamily}";\n  font-weight: ${font.fontWeight};\n  font-style: ${font.fontStyle};\n  src: url("../fonts/${font.fileName}");\n}\n`;
 }

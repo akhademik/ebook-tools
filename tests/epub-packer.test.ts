@@ -593,10 +593,10 @@ describe('epub-packer tests', () => {
 				['Akashi', 'Polliwog']
 			);
 			expect(xml).toContain(
-				'<item id="font-utm_akashi" href="fonts/UTM_Akashi.ttf" media-type="application/vnd.ms-opentype"/>'
+				'<item id="font-akashi-regular" href="fonts/akashi-regular.ttf" media-type="application/vnd.ms-opentype"/>'
 			);
 			expect(xml).toContain(
-				'<item id="font-polliwog" href="fonts/Polliwog.otf" media-type="application/vnd.ms-opentype"/>'
+				'<item id="font-polliwog-regular" href="fonts/polliwog-regular.otf" media-type="application/vnd.ms-opentype"/>'
 			);
 		});
 
@@ -1142,7 +1142,7 @@ describe('epub-packer tests', () => {
 			// Verify Bookerly is declared in the content.opf manifest
 			expect(mockZipInstance.file).toHaveBeenCalledWith(
 				'content.opf',
-				expect.stringContaining('href="fonts/Bookerly.ttf"')
+				expect.stringContaining('href="fonts/bookerly-regular.ttf"')
 			);
 			consoleLogSpy.mockRestore();
 		});
@@ -1153,11 +1153,11 @@ describe('epub-packer tests', () => {
 				{ xmlId: 'chap1', title: 'Chương 1', fileName: 'chap_01', html: '<p>Nội dung</p>' }
 			];
 			const fonts = {
-				h2Font: 'UTM_Akashi',
-				h2SubFont: 'Bookerly',
+				h2Font: 'akashi-regular',
+				h2SubFont: 'bookerly-regular',
 				blobs: {
-					UTM_Akashi: new Blob(['akashi-binary']),
-					Bookerly: new Blob(['bookerly-binary'])
+					'akashi-regular': new Blob(['akashi-binary']),
+					'bookerly-regular': new Blob(['bookerly-binary'])
 				}
 			};
 
@@ -1618,23 +1618,23 @@ Câu 5: /https://a.com/ đứng ngay sau dấu mở nghiêng`;
 			);
 		});
 
-		it('should expose all bundled fonts sorted alphabetically with safe filenames and no brackets in display names', () => {
+		it('should expose all bundled fonts sorted alphabetically with canonical ten-font-variation filenames and no brackets in display names', () => {
 			expect(AVAILABLE_FONTS.length).toBe(54);
 			for (const font of AVAILABLE_FONTS) {
 				expect(font.name).not.toMatch(/\[|\]/);
 				expect(font.name.length).toBeGreaterThan(0);
-				expect(font.fileName).toMatch(/^[A-Za-z0-9._-]+$/);
+				expect(font.fileName).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)+\.(?:ttf|otf|woff|woff2)$/);
 			}
 			const names = AVAILABLE_FONTS.map((f) => f.name);
 			const sorted = [...names].sort((a, b) => a.localeCompare(b, 'vi'));
 			expect(names).toEqual(sorted);
 
-			// Lookup continues working by id, clean name, and cssFamily
-			expect(findFont('Phudu')?.name).toBe('Phudu');
-			expect(findFont('Phudu')?.id).toBe('Phudu');
-			expect(findFont('IBM Plex Sans Italic')?.id).toBe('IBMPlexSans-Italic');
-			expect(findFont('DFVN-Gulax')?.fileName).toBe('DFVN-Gulax.ttf');
-			expect(findFont('Unbounded')?.fileName).toBe('Unbounded.ttf');
+			// Lookup continues working by id, clean metadata display name, and cssFamily
+			expect(findFont('phudu-light')?.name).toBe('Phudu Light');
+			expect(findFont('Phudu')?.id).toBe('phudu-light');
+			expect(findFont('IBM Plex Sans Italic')?.id).toBe('ibm-plex-sans-italic');
+			expect(findFont('Gulax')?.fileName).toBe('gulax-regular.ttf');
+			expect(findFont('Unbounded')?.fileName).toBe('unbounded-regular.ttf');
 		});
 	});
 
