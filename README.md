@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-29 16:36
-- Đã hoàn thành: Hoàn thiện xử lý thoát `\!D ` hai chiều cho văn xuôi thường, `[poem]` và `[letter]`; gom danh sách ký tự thoát dùng chung qua helper `isEscapedSyntaxLine()` tại `txt-syntax-validator.ts` và `txt-parser.ts`; đồng thời ép mọi heading bên trong `div.letter` (`convertLetterDom()`) luôn xuất dạng `@@!` / `@!` (không bao giờ phát sinh `@@` / `@` vào mục lục). Toàn bộ pipeline đạt chuẩn (540/540 unit tests trong 24 files pass).
+- Cập nhật lần cuối: 2026-11-30 12:06
+- Đã hoàn thành: Mở rộng checkbox "Bỏ qua lỗi cú pháp TXT để kiểm tra dàn trang" (`#epub-ignore-txt-syntax-errors`) để hiển thị cả khi văn bản TXT có thẻ `[hinh-N]` bị thiếu/lệch ảnh minh họa, và bỏ qua toàn bộ kiểm tra cú pháp TXT, cảnh báo parser lẫn đối chiếu số lượng/tên file ảnh minh họa khi được tick để đóng EPUB kiểm tra dàn trang. Toàn bộ pipeline đạt chuẩn (541/541 unit tests trong 24 files pass; 27/27 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

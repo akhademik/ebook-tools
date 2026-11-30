@@ -756,4 +756,43 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			timeout: 25000
 		});
 	});
+
+	test('should show ignore-syntax checkbox when [hinh-N] images are missing and allow packing when checked', async ({
+		page
+	}) => {
+		await page.goto('/epub-packer');
+		await page.waitForLoadState('networkidle');
+
+		const txtWithMissingImage = [
+			'@@ Chương 1',
+			'[hinh-1]',
+			'Đoạn văn có thẻ ảnh minh họa nhưng không tải ảnh kèm theo.'
+		].join('\n');
+
+		const fileInput = page.locator('input[type="file"]').first();
+		await fileInput.setInputFiles({
+			name: 'draft-missing-img.txt',
+			mimeType: 'text/plain',
+			buffer: Buffer.from(txtWithMissingImage, 'utf-8')
+		});
+
+		await expect(page.getByText(/Đã xử lý file \.TXT thành công/i).first()).toBeVisible({
+			timeout: 25000
+		});
+
+		const ignoreCheckbox = page.locator('#epub-ignore-txt-syntax-errors');
+		await expect(ignoreCheckbox).toBeVisible();
+		await expect(ignoreCheckbox).not.toBeChecked();
+
+		await ignoreCheckbox.check();
+
+		const packStepBtn = page.getByRole('button', { name: /Đóng gói/i }).first();
+		await expect(packStepBtn).toBeEnabled();
+		await packStepBtn.click();
+
+		await page.getByRole('button', { name: /Đóng gói file EPUB/i }).click();
+		await expect(page.getByRole('button', { name: /Tải file \.EPUB/i })).toBeEnabled({
+			timeout: 25000
+		});
+	});
 });

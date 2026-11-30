@@ -310,7 +310,7 @@
 		{/if}
 	{/if}
 
-	{#if epubState.source.fileType === 'txt' && epubState.source.rawTxtText && (epubState.source.parseIsError || epubState.source.ignoreTxtSyntaxErrors)}
+	{#if epubState.source.fileType === 'txt' && epubState.source.rawTxtText && (epubState.source.parseIsError || !epubState.illustrationValidation.isValid || epubState.source.ignoreTxtSyntaxErrors)}
 		<div
 			class="mt-4 p-3.5 rounded-xl bg-panel-2 border border-border-color flex items-start gap-3 animate-fade-in"
 		>
@@ -326,7 +326,7 @@
 					for="epub-ignore-txt-syntax-errors"
 					class="text-sm text-text-color cursor-pointer font-medium block"
 				>
-					Bỏ qua lỗi cú pháp TXT để kiểm tra dàn trang
+					Bỏ qua mọi lỗi trên file TXT
 				</label>
 			</div>
 		</div>

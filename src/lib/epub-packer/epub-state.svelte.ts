@@ -142,7 +142,11 @@ export class EpubState {
 	}
 
 	getIllustrationValidation(): TxtIllustrationValidationResult {
-		if (this.source.fileType !== 'txt' || !this.source.rawTxtText) {
+		if (
+			this.source.fileType !== 'txt' ||
+			!this.source.rawTxtText ||
+			this.source.ignoreTxtSyntaxErrors
+		) {
 			return {
 				isValid: true,
 				requiredTags: [],
@@ -219,6 +223,9 @@ export class EpubState {
 			onSourceContentChanged: () => {
 				if (this.epubBlob || this.processing) {
 					this.invalidateOutput('Nội dung nguồn sách đã thay đổi, vui lòng đóng gói lại EPUB.');
+				} else if (this.isError) {
+					this.isError = false;
+					this.status = '';
 				}
 			},
 			getIllustrationFiles: () => this.images.illustrationFiles,
