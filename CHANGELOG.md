@@ -4,6 +4,44 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-30 (Gỡ Bộ Đếm `Mẫu X / 17` & Nút `Trước` / `Tiếp` Trên Thanh Điều Khiển Desktop)
+
+- Thêm/sửa:
+  - **Đơn Giản Hóa Thanh Công Cụ Carousel Trang Lót (`src/lib/epub-packer/components/EpubJacketCarousel.svelte`)**:
+    - Xóa `Mẫu X / 17` và hai nút `Trước` / `Tiếp` trên thanh header của carousel ở viewport desktop (`>= 640px`), tránh trùng lặp với mũi tên điều hướng hai bên khung preview (`md:flex`) và dải dot + bộ đếm `(X/17)` phía dưới.
+    - Giữ nguyên cụm nút chọn kích thước xem trước `Vừa / Lớn / Cực đại` (`hidden sm:flex`).
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubJacketCarousel.svelte`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-30 (Thu Gọn Chiều Cao Khung Preview Jacket Theo Nội Dung & Tăng Độ Rõ Font Mobile)
+
+- Thêm/sửa:
+  - **Tối Ưu Tỷ Lệ & Khoảng Trắng Preview Trang Lót (`src/lib/epub-packer/components/EpubJacketCarousel.svelte`)**:
+    - Bỏ `aspect-ratio: 19 / 27` trên `.preview-wrap` và bỏ `min-h-145` (giảm padding stage từ `p-4 sm:p-8` xuống `p-3 sm:p-6`) trên stage carousel để khung trắng preview co sát vừa đủ theo nội dung thực tế của từng mẫu jacket, loại bỏ khoảng trắng thừa phía trên/dưới.
+    - Giữ `padding: 1em 0` trong `.preview-wrap` nhằm tránh cắt mất các họa tiết SVG góc có offset âm (`-6px` đến `-10px`) ở các mẫu trang lót có viền hoa văn.
+    - Cập nhật `font-size: max(14px, calc(100cqi * (16 / 380)))` để giữ nguyên tỷ lệ chữ trên desktop (`380px`/`460px`/`520px`) và tăng độ rõ chữ trên màn hình nhỏ.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubJacketCarousel.svelte`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-30 (Thu Gọn Bộ Đếm Jacket Trên Mobile, Hỗ Trợ Vuốt Trái/Phải Đổi Mẫu & Màu Checkbox Lỗi TXT)
+
+- Thêm/sửa:
+  - **Chống Overflow Bộ Đếm & Vuốt Trái/Phải Cho Carousel Trang Lót (`src/lib/epub-packer/components/EpubJacketCarousel.svelte`)**:
+    - Thu gọn bộ đếm từ `Đang chọn: (X/17)` thành `(X/17)` với `shrink-0 whitespace-nowrap tabular-nums`, thu gọn dot indicator trên mobile (`w-1.5 sm:w-2`, `flex-wrap min-w-0`) để không tràn ngang ở màn hình nhỏ (`360px`).
+    - Bổ sung thao tác vuốt trái/phải qua `PointerEvent` (`touch-pan-y`, `setPointerCapture` khi vuốt ngang, ngưỡng 40px kèm hiệu ứng kéo mượt `translateX`) trên vùng preview `role="region"`, đồng thời ẩn thanh điều khiển trên (`Vừa / Lớn / Cực đại`, `Mẫu X / 17` và 2 nút `Trước` / `Tiếp`) ở viewport mobile (`hidden sm:flex`).
+  - **Màu Cảnh Báo Đỏ Cho Checkbox Bỏ Qua Lỗi TXT (`src/lib/epub-packer/components/EpubSourceSection.svelte`)**:
+    - Giữ cập nhật `border-danger` và `text-danger` trên `#epub-ignore-txt-syntax-errors`.
+  - **Kiểm Thử (`tests-e2e/epub-workflow.spec.ts`)**:
+    - Cập nhật assertion bộ đếm `(2/17)` và bổ sung test E2E ở viewport mobile `360x740` kiểm tra không overflow ngang, ẩn nhóm nút kích thước & `Trước` / `Tiếp` trên mobile và vuốt trái/phải đổi mẫu `(1/17)` ↔ `(2/17)`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubJacketCarousel.svelte`, `src/lib/epub-packer/components/EpubSourceSection.svelte`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-30 (Chuẩn Hóa Tên File Font `<ten-font>-<variation>.<ext>` & Hiển Thị `displayName` Từ Metadata)
 
 - Thêm/sửa:
