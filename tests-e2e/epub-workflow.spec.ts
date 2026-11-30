@@ -664,6 +664,11 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await page.keyboard.press('ArrowDown');
 		await expect(page.locator('#h1-font-select')).not.toHaveValue('default');
 		const firstSelectedH1 = await page.locator('#h1-font-select').inputValue();
+		const triggerInlineFont = await h1TriggerBtn
+			.locator('span')
+			.first()
+			.evaluate((el) => el.style.fontFamily);
+		expect(triggerInlineFont).toBe('');
 		const h1PreviewFont = await page
 			.locator('h1', { hasText: 'PHẦN THỨ NHẤT' })
 			.evaluate((el) => el.style.fontFamily);

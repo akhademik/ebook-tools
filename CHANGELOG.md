@@ -4,6 +4,19 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-30 (Hiển Thị Tên Font Ở Nút Trigger `FontSelect` Bằng Phông UI Dễ Đọc)
+
+- Thêm/sửa:
+  - **Bỏ Áp Dụng Style Lên Tên Font Ở Trigger Đóng (`src/lib/components/FontSelect.svelte`)**:
+    - Bỏ `style="font-family: ..."` khỏi phần hiển thị tên font trên nút trigger ngoài (cả chế độ `compact` và mặc định), đồng thời gộp 2 nhánh hiển thị thành 1 khối thống nhất dùng phông UI `font-sans`.
+    - Giữ nguyên hiển thị trong danh sách dropdown: `[Tên font]` bằng phông UI mặc định + `-` + `Text mẫu` có áp dụng typeface thực tế của font.
+  - **Kiểm Thử (`tests-e2e/epub-workflow.spec.ts`)**:
+    - Bổ sung assertion E2E kiểm tra nút trigger ngoài không gán inline `fontFamily` trong khi preview `H1` cập nhật đúng theo font đã chọn.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (27/27 pass).
+- File chính bị ảnh hưởng: `src/lib/components/FontSelect.svelte`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-30 (Khắc Phục Cảnh Báo Calibre Cho `font-family` & Phân Tách Biến Thể Qua `font-weight` / `font-style`)
 
 - Thêm/sửa:

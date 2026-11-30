@@ -190,40 +190,11 @@
 		aria-expanded={isOpen}
 		aria-haspopup="listbox"
 	>
-		{#if compact}
-			<div class="flex items-center min-w-0 mr-2 truncate">
-				{#if !activeFont || value === 'default'}
-					<span
-						class="text-xs text-text-color truncate font-medium"
-						style="font-family: 'Bookerly', serif;"
-					>
-						{placeholder}
-					</span>
-				{:else}
-					<span
-						class="text-xs truncate font-medium text-text-color"
-						style="font-family: '{activeFont.id}', '{activeFont.cssFamily}', '{activeFont.name}', sans-serif;"
-					>
-						{activeFont.name}
-					</span>
-				{/if}
-			</div>
-		{:else}
-			<div class="flex items-center min-w-0 mr-2 text-left truncate">
-				{#if !activeFont || value === 'default'}
-					<span class="text-sm font-medium text-text-color truncate">
-						{placeholder || 'Bookerly'}
-					</span>
-				{:else}
-					<span
-						class="text-sm font-medium text-text-color truncate"
-						style="font-family: '{activeFont.id}', '{activeFont.cssFamily}', '{activeFont.name}', sans-serif;"
-					>
-						{activeFont.name}
-					</span>
-				{/if}
-			</div>
-		{/if}
+		<div class="flex items-center min-w-0 mr-2 text-left truncate">
+			<span class="font-medium text-text-color truncate {compact ? 'text-xs' : 'text-sm'}">
+				{!activeFont || value === 'default' ? placeholder || 'Bookerly' : activeFont.name}
+			</span>
+		</div>
 
 		<svg
 			xmlns="http://www.w3.org/2000/svg"
