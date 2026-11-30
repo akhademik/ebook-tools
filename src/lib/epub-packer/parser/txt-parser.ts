@@ -350,7 +350,7 @@ function tryRenderIllustrationLine(
 		!hasExplicitImagesMap
 	);
 	if (isMissingIllustration) {
-		const warnMsg = `Dòng ${lineNum}: Thẻ ảnh '[${tagKey}]' chưa có file ảnh minh họa khớp (sẽ kiểm tra trước khi đóng gói ở Bước 5).`;
+		const warnMsg = `Dòng ${lineNum}: Thẻ ảnh '[${tagKey}]' chưa có file ảnh minh họa khớp.`;
 		Logger.warn('[epub-parser]', warnMsg);
 		warnings?.push(warnMsg);
 		return { handled: true, html: '' };

@@ -172,7 +172,7 @@ export class EpubSourceState {
 				{
 					customDefinitions: this.customDefinitions,
 					images: imagesMap,
-					warnings,
+					warnings: this.ignoreTxtSyntaxErrors ? undefined : warnings,
 					signal: ac.signal,
 					validateSyntax: !this.ignoreTxtSyntaxErrors,
 					lineBreakerId: this.deps.getLineBreakerId?.()
@@ -205,7 +205,7 @@ export class EpubSourceState {
 			}
 
 			this.cleanedLinesReport = [];
-			this.parseWarnings = warnings;
+			this.parseWarnings = this.ignoreTxtSyntaxErrors ? [] : warnings;
 			this.parseStatus = `Đã xử lý file .TXT thành công (${this.epubChapters.length} chương).`;
 			this.parseIsError = false;
 			this.deps.onSourceContentChanged?.();

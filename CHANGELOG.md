@@ -4,6 +4,21 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-30 (Bỏ Qua Kiểm Tra Thiếu/Lệch Ảnh `[hinh-N]` Khi Tick Bỏ Qua Lỗi Cú Pháp TXT)
+
+- Thêm/sửa:
+  - **Hiển Thị Checkbox Khi Thiếu/Lệch Ảnh Minh Họa (`src/lib/epub-packer/components/EpubSourceSection.svelte`)**:
+    - Mở rộng điều kiện hiển thị `#epub-ignore-txt-syntax-errors` khi `!epubState.illustrationValidation.isValid` (bên cạnh `parseIsError` và `ignoreTxtSyntaxErrors`), không thêm thành phần UI mới.
+  - **Bỏ Qua Toàn Bộ Kiểm Tra Cú Pháp, Cảnh Báo & Ảnh Minh Họa Khi Tick (`src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`)**:
+    - Trong `EpubState.getIllustrationValidation()`, trả về `isValid: true` khi `this.source.ignoreTxtSyntaxErrors` đang bật, giúp `processEpub()` và `isDownloadReady` không bị chặn khi thiếu ảnh `[hinh-N]`, dư ảnh hoặc lệch tên file.
+    - Xóa lỗi tồn đọng ở `onSourceContentChanged()` khi nguồn cập nhật sau lần đóng gói lỗi trước đó, và ẩn `parseWarnings` trong `applyTxtGrouping()` khi đang bật `ignoreTxtSyntaxErrors`.
+  - **Kiểm Thử (`tests/txt-footnote-packing.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Bổ sung unit test và Playwright E2E test kiểm tra hiển thị checkbox khi thiếu ảnh `[hinh-N]` / có lỗi cú pháp, bỏ qua kiểm tra khi tick để đóng gói và tải `.epub` thành công, và khôi phục kiểm tra khi bỏ tick.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (541/541 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (27/27 pass) | graphify: đã cập nhật (`5209` nodes, `11661` edges, `280` communities).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`, `src/lib/epub-packer/components/EpubSourceSection.svelte`, `tests/txt-footnote-packing.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-29 (Thoát `\!D ` Hai Chiều, Gom Helper `isEscapedSyntaxLine()` & Ép `@@!` / `@!` Trong `[letter]`)
 
 - Thêm/sửa:

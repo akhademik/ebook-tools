@@ -281,4 +281,57 @@ Chú thích:
 		expect(stateBadUtf8.source.parseStatus).toContain('UTF-8');
 		expect(stateBadUtf8.source.epubChapters).toHaveLength(0);
 	});
+
+	it('should bypass both TXT syntax validation and illustration checks when ignoreTxtSyntaxErrors is enabled', async () => {
+		const rawTxt = `@@ Chương 1
+[hinh-1]
+Đoạn văn có {1} chưa có mục Chú thích và thiếu ảnh minh họa.
+
+@@ Chương 2
+[hinh-2]
+Đoạn văn thứ hai.`;
+
+		const state = new EpubState();
+		const fakeFile = new File([rawTxt], 'draft-missing-images-and-syntax.txt', {
+			type: 'text/plain'
+		});
+		await state.source.handleFile(fakeFile);
+
+		// Initially blocked by syntax error and missing illustrations
+		expect(state.source.parseIsError).toBe(true);
+		expect(state.illustrationValidation.isValid).toBe(false);
+		expect(state.illustrationValidation.missingTags).toEqual(['hinh-1', 'hinh-2']);
+
+		// Also upload an unmatched image to verify extra/mismatched images are ignored too
+		const extraImg = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'extra.jpg', {
+			type: 'image/jpeg'
+		});
+		await state.images.handleIllustrationFiles([extraImg]);
+		expect(state.illustrationValidation.isValid).toBe(false);
+
+		// Enable ignoreTxtSyntaxErrors and re-run grouping
+		state.source.ignoreTxtSyntaxErrors = true;
+		await state.source.applyTxtGrouping();
+
+		expect(state.source.parseIsError).toBe(false);
+		expect(state.source.parseWarnings).toEqual([]);
+		expect(state.source.epubChapters).toHaveLength(2);
+		expect(state.illustrationValidation.isValid).toBe(true);
+
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(new Blob(['font-bytes']))));
+		try {
+			await state.processEpub();
+			expect(state.isError).toBe(false);
+			expect(state.epubBlob).not.toBeNull();
+			expect(state.isDownloadReady).toBe(true);
+
+			// Unchecking ignore restores illustration validation guard immediately
+			state.source.ignoreTxtSyntaxErrors = false;
+			await state.source.applyTxtGrouping();
+			expect(state.illustrationValidation.isValid).toBe(false);
+			expect(state.isDownloadReady).toBe(false);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
 });
