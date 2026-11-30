@@ -152,6 +152,9 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			alignItems: 'center'
 		});
 
+		const boxM1 = await previewWrap.boundingBox();
+		expect(boxM1).not.toBeNull();
+
 		const titleFont = await page
 			.locator('.preview-wrap .title')
 			.evaluate((el) => window.getComputedStyle(el).fontFamily);
@@ -160,6 +163,18 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		// Click "Tiếp" to navigate to Mẫu 2
 		await page.locator('button[aria-label="Mẫu tiếp theo"]').first().click();
 		await page.waitForTimeout(200);
+		const boxM2 = await previewWrap.boundingBox();
+		expect(boxM2).not.toBeNull();
+		expect(Math.abs(boxM2!.height - boxM1!.height)).toBeLessThan(1);
+
+		// Also verify tallest template (Mẫu 5) shares the exact same preview height
+		await page.locator('button[aria-label="Chuyển tới mẫu 5"]').click();
+		await page.waitForTimeout(100);
+		const boxM5 = await previewWrap.boundingBox();
+		expect(boxM5).not.toBeNull();
+		expect(Math.abs(boxM5!.height - boxM1!.height)).toBeLessThan(1);
+		await page.locator('button[aria-label="Chuyển tới mẫu 2"]').click();
+		await page.waitForTimeout(100);
 		const titleFontM2 = await page
 			.locator('.preview-wrap .title')
 			.evaluate((el) => window.getComputedStyle(el).fontFamily);
