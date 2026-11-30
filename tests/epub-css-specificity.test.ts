@@ -378,9 +378,9 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			expect(jacketCss).toContain('margin: auto;');
 
 			// Assert title font injection
-			expect(jacketCss).toContain('font-family: "Absolute-VH", serif !important;');
+			expect(jacketCss).toContain('font-family: "KKTTAbsolute", serif !important;');
 			// Assert author font injection
-			expect(jacketCss).toContain('font-family: "BCDowntown", serif !important;');
+			expect(jacketCss).toContain('font-family: "iCielBC Downtown", serif !important;');
 			// Assert meta font injection
 			expect(jacketCss).toContain('font-family: "Bookerly", serif !important;');
 
@@ -584,12 +584,12 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		const customCss = prepareFinalCss(chapters, undefined, customFonts);
 		const customMatches = customCss.match(/@font-face\s*\{[^}]*Absolute-VH/g) || [];
 		expect(customMatches.length).toBe(1);
-		expect(customCss).toContain('h1 { font-family: "Absolute-VH", serif !important; }');
+		expect(customCss).toContain('h1 { font-family: "KKTTAbsolute", serif !important; }');
 		expect(customCss).toContain(
-			'blockquote, blockquote p { font-family: "Absolute-VH", serif !important; }'
+			'blockquote, blockquote p { font-family: "KKTTAbsolute", serif !important; }'
 		);
 		expect(customCss).toContain(
-			'blockquote footer {\n\tfont-family: "Absolute-VH", serif !important;'
+			'blockquote footer {\n\tfont-family: "KKTTAbsolute", serif !important;'
 		);
 		const customFooterMatches = customCss.match(/blockquote footer\s*\{/g) || [];
 		expect(customFooterMatches.length).toBe(1);
@@ -607,7 +607,7 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		expect(noQuotesFooterMatches.length).toBe(1);
 	});
 
-	it('should disambiguate same-family font variations (e.g. Grenze-Bold vs Grenze-Italic) in both style.css and jacket.css', () => {
+	it('should disambiguate same-family font variations (e.g. Grenze-Bold vs Grenze-Italic) via weight/style while keeping binary cssFamily for Calibre', () => {
 		const chapters: EpubChapterItem[] = [
 			{
 				xmlId: 'ch1',
@@ -620,18 +620,24 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		const fonts: EpubFontsConfig = {
 			h1Font: 'Grenze-Bold',
 			quoteFont: 'Grenze-Italic',
+			jacketFont: 'HP-DNS-Gibsons-One',
 			jacketTitleFont: 'Grenze-Bold',
-			jacketAuthorFont: 'Grenze-Italic'
+			jacketAuthorFont: 'Grenze-Italic',
+			jacketMetaFont: 'UTM_Charlotte'
 		};
 
 		const finalCss = prepareFinalCss(chapters, undefined, fonts);
-		expect(finalCss).toContain('@font-face {\n  font-family: "Grenze-Bold";');
-		expect(finalCss).toContain('src: url("../fonts/Grenze-Bold.ttf");');
-		expect(finalCss).toContain('@font-face {\n  font-family: "Grenze-Italic";');
-		expect(finalCss).toContain('src: url("../fonts/Grenze-Italic.ttf");');
-		expect(finalCss).toContain('h1 { font-family: "Grenze-Bold", serif !important; }');
 		expect(finalCss).toContain(
-			'blockquote, blockquote p { font-family: "Grenze-Italic", serif !important; }'
+			'@font-face {\n  font-family: "Grenze";\n  font-weight: bold;\n  font-style: normal;\n  src: url("../fonts/Grenze-Bold.ttf");\n}'
+		);
+		expect(finalCss).toContain(
+			'@font-face {\n  font-family: "Grenze";\n  font-weight: normal;\n  font-style: italic;\n  src: url("../fonts/Grenze-Italic.ttf");\n}'
+		);
+		expect(finalCss).toContain(
+			'h1 { font-family: "Grenze", serif !important; font-weight: bold !important; font-style: normal !important; }'
+		);
+		expect(finalCss).toContain(
+			'blockquote, blockquote p { font-family: "Grenze", serif !important; font-weight: normal !important; font-style: italic !important; }'
 		);
 
 		const jacketCss = buildJacketCss(
@@ -647,10 +653,20 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			},
 			fonts
 		);
-		expect(jacketCss).toContain('font-family: "Grenze-Bold";');
-		expect(jacketCss).toContain('font-family: "Grenze-Italic";');
-		expect(jacketCss).toContain('font-family: "Grenze-Bold", serif !important;');
-		expect(jacketCss).toContain('font-family: "Grenze-Italic", serif !important;');
+		expect(jacketCss).toContain(
+			'@font-face {\n  font-family: "Grenze";\n  font-weight: bold;\n  font-style: normal;\n  src: url("../fonts/Grenze-Bold.ttf");\n}'
+		);
+		expect(jacketCss).toContain(
+			'@font-face {\n  font-family: "Grenze";\n  font-weight: normal;\n  font-style: italic;\n  src: url("../fonts/Grenze-Italic.ttf");\n}'
+		);
+		expect(jacketCss).toContain('font-family: "HP DNS Gibsons One";');
+		expect(jacketCss).toContain('font-family: "UTM Charlotte";');
+		expect(jacketCss).toContain(
+			'font-family: "Grenze", serif !important;\n\tfont-weight: bold !important;\n\tfont-style: normal !important;'
+		);
+		expect(jacketCss).toContain(
+			'font-family: "Grenze", serif !important;\n\tfont-weight: normal !important;\n\tfont-style: italic !important;'
+		);
 	});
 
 	it('should resolve active fonts with deduplication when quote and quoteAuthor fonts are specified', () => {

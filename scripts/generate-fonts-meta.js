@@ -22,18 +22,32 @@ for (const file of files) {
 	try {
 		const font = fontkit.openSync(filePath);
 
-		// fontkit bóc tách chính xác tên Family chuẩn bên trong file binary
+		// fontkit bóc tách chính xác tên Family, weight và style bên trong file binary
 		const actualName = font.familyName || font.fullName || font.postscriptName;
+		const subfamily = font.subfamilyName || '';
+		const os2 = font['OS/2'];
+		const isItalic = Boolean(os2?.fsSelection?.italic) || /\b(?:italic|oblique)\b/i.test(subfamily);
+		const isBold = Boolean(os2?.fsSelection?.bold) || /\bbold\b/i.test(subfamily);
 
 		if (actualName && actualName.trim()) {
-			metadata[file] = actualName.trim();
-			console.log(`✓ [Font OK] ${file} -> "${metadata[file]}"`);
+			metadata[file] = {
+				family: actualName.trim(),
+				weight: isBold ? 'bold' : 'normal',
+				style: isItalic ? 'italic' : 'normal'
+			};
+			console.log(
+				`✓ [Font OK] ${file} -> "${metadata[file].family}" (${metadata[file].weight}, ${metadata[file].style})`
+			);
 		} else {
 			throw new Error('Không tìm thấy familyName');
 		}
 	} catch (err) {
 		console.warn(`⚠️ [Font Parser Fallback] ${file}: ${err.message}`);
-		metadata[file] = path.basename(file, ext).replace(/[_-]/g, ' ').trim();
+		metadata[file] = {
+			family: path.basename(file, ext).replace(/[_-]/g, ' ').trim(),
+			weight: 'normal',
+			style: 'normal'
+		};
 	}
 }
 

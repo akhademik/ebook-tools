@@ -95,6 +95,8 @@ export interface FontInfo {
 	id: string;
 	name: string;
 	cssFamily: string;
+	fontWeight: 'normal' | 'bold';
+	fontStyle: 'normal' | 'italic';
 	fileName: string;
 	url: string;
 	mimeType: string;

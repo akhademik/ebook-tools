@@ -1,56 +1,272 @@
 {
-	"1FTV-Hirosaki.ttf": "1FTV Hirosaki",
-	"Absolute-VH.ttf": "KKTTAbsolute",
-	"BCDowntown.otf": "iCielBC Downtown",
-	"Bookerly.ttf": "Bookerly",
-	"DFVN-Belligoes.otf": "DFVN Belligoes",
-	"DFVN-Boris.otf": "DFVN Boris",
-	"DFVN-Fantasya.otf": "DFVN Fantasya",
-	"DFVN-Ghelisyah.otf": "DFVN Ghelisyah",
-	"DFVN-Goatskin-Brush.otf": "DFVN Goatskin Brush",
-	"DFVN-Gulax.ttf": "DFVN Gulax",
-	"DFVN-Takashimura-Bold.otf": "DFVN Takashimura Bold",
-	"DeBorstel-Brush.ttf": "LNTH-DeBorstel Brush Reduced",
-	"Designors.ttf": "1314Designors",
-	"Font-Lourena-Viet-Hoa.ttf": "Lourena",
-	"Fz-FZShiTianSongS-Cloud.ttf": "Fz FZShiTianSongS Cloud",
-	"Grenze-Bold.ttf": "Grenze",
-	"Grenze-Italic.ttf": "Grenze",
-	"GrenzeGotisch-Regular.ttf": "Grenze Gotisch",
-	"GreyQo-Regular.ttf": "Grey Qo",
-	"HP-DNS-Gibsons-One-Semi-Bold.otf": "HP DNS Gibsons One Semi Bold",
-	"HP-DNS-Gibsons-One.otf": "HP DNS Gibsons One",
-	"IBMPlexSans-Italic.ttf": "IBM Plex Sans",
-	"LNTH-Annyeong-Haseyo.ttf": "LNTH-a Annyeong Haseyo",
-	"LNTH-Korean_Calligraphy.ttf": "LNTH-Korean Calligraphy",
-	"LNTH-Line-Phone.ttf": "LNTH-Line phone font",
-	"Luong-Tuong.otf": "Hanom",
-	"MJ-GeometricSlab703BT-Medium.otf": "MJ GeoSlab703 Md BT",
-	"Matterdi-Bold.ttf": "Matterdi-Bold",
-	"Matterdi-Regular.ttf": "Matterdi-Regular",
-	"Morning-Calm.ttf": "NVN Morning Calm",
-	"Nokio.ttf": "FS Nokio Bold",
-	"Oi-Regular.ttf": "Oi",
-	"Phudu.ttf": "Phudu Light",
-	"Polliwog.otf": "Polliwog",
-	"SVN-Air-Balloon.otf": "SVN-Air Balloon",
-	"SVN-Jabana.otf": "SVN-Jabana",
-	"SVN-Mangoberry.otf": "SVN-Mangoberry",
-	"SVN-Nuit.otf": "SVN-Nuit",
-	"SVN-Timber-Wolf.otf": "SVN-Timber Wolf",
-	"Sacred-Bridge-Letterpress-Italic.otf": "Sacred Bridge Old Italic",
-	"Sacred-Bridge-Letterpress.otf": "Sacred Bridge Old",
-	"SankofaDisplay-Regular.ttf": "Sankofa Display",
-	"Srisakdi-Bold.ttf": "Srisakdi",
-	"StyleScript-Regular.ttf": "Style Script",
-	"TLM-Snotmaster-V.ttf": "TLM Snotmaster V",
-	"TP-Han-Zi.otf": "TP Han Zi",
-	"TP-Lost-Land.ttf": "TP Lost Land",
-	"Tapestry-Regular.ttf": "Tapestry",
-	"UTM-Bebas.ttf": "UTM Bebas",
-	"UTM_Akashi.ttf": "UTM Akashi",
-	"UTM_Charlotte.ttf": "UTM Charlotte",
-	"Unbounded.ttf": "Unbounded",
-	"Updock-Regular.ttf": "Updock",
-	"VL-Emphatic-Regular.otf": "VL Emphatic"
+	"1FTV-Hirosaki.ttf": {
+		"family": "1FTV Hirosaki",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Absolute-VH.ttf": {
+		"family": "KKTTAbsolute",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"BCDowntown.otf": {
+		"family": "iCielBC Downtown",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Bookerly.ttf": {
+		"family": "Bookerly",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"DFVN-Belligoes.otf": {
+		"family": "DFVN Belligoes",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"DFVN-Boris.otf": {
+		"family": "DFVN Boris",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"DFVN-Fantasya.otf": {
+		"family": "DFVN Fantasya",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"DFVN-Ghelisyah.otf": {
+		"family": "DFVN Ghelisyah",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"DFVN-Goatskin-Brush.otf": {
+		"family": "DFVN Goatskin Brush",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"DFVN-Gulax.ttf": {
+		"family": "DFVN Gulax",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"DFVN-Takashimura-Bold.otf": {
+		"family": "DFVN Takashimura Bold",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"DeBorstel-Brush.ttf": {
+		"family": "LNTH-DeBorstel Brush Reduced",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Designors.ttf": {
+		"family": "1314Designors",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Font-Lourena-Viet-Hoa.ttf": {
+		"family": "Lourena",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Fz-FZShiTianSongS-Cloud.ttf": {
+		"family": "Fz FZShiTianSongS Cloud",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Grenze-Bold.ttf": {
+		"family": "Grenze",
+		"weight": "bold",
+		"style": "normal"
+	},
+	"Grenze-Italic.ttf": {
+		"family": "Grenze",
+		"weight": "normal",
+		"style": "italic"
+	},
+	"GrenzeGotisch-Regular.ttf": {
+		"family": "Grenze Gotisch",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"GreyQo-Regular.ttf": {
+		"family": "Grey Qo",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"HP-DNS-Gibsons-One-Semi-Bold.otf": {
+		"family": "HP DNS Gibsons One Semi Bold",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"HP-DNS-Gibsons-One.otf": {
+		"family": "HP DNS Gibsons One",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"IBMPlexSans-Italic.ttf": {
+		"family": "IBM Plex Sans",
+		"weight": "normal",
+		"style": "italic"
+	},
+	"LNTH-Annyeong-Haseyo.ttf": {
+		"family": "LNTH-a Annyeong Haseyo",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"LNTH-Korean_Calligraphy.ttf": {
+		"family": "LNTH-Korean Calligraphy",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"LNTH-Line-Phone.ttf": {
+		"family": "LNTH-Line phone font",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Luong-Tuong.otf": {
+		"family": "Hanom",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"MJ-GeometricSlab703BT-Medium.otf": {
+		"family": "MJ GeoSlab703 Md BT",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Matterdi-Bold.ttf": {
+		"family": "Matterdi-Bold",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Matterdi-Regular.ttf": {
+		"family": "Matterdi-Regular",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Morning-Calm.ttf": {
+		"family": "NVN Morning Calm",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Nokio.ttf": {
+		"family": "FS Nokio Bold",
+		"weight": "bold",
+		"style": "normal"
+	},
+	"Oi-Regular.ttf": {
+		"family": "Oi",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Phudu.ttf": {
+		"family": "Phudu Light",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Polliwog.otf": {
+		"family": "Polliwog",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"SVN-Air-Balloon.otf": {
+		"family": "SVN-Air Balloon",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"SVN-Jabana.otf": {
+		"family": "SVN-Jabana",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"SVN-Mangoberry.otf": {
+		"family": "SVN-Mangoberry",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"SVN-Nuit.otf": {
+		"family": "SVN-Nuit",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"SVN-Timber-Wolf.otf": {
+		"family": "SVN-Timber Wolf",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Sacred-Bridge-Letterpress-Italic.otf": {
+		"family": "Sacred Bridge Old Italic",
+		"weight": "normal",
+		"style": "italic"
+	},
+	"Sacred-Bridge-Letterpress.otf": {
+		"family": "Sacred Bridge Old",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"SankofaDisplay-Regular.ttf": {
+		"family": "Sankofa Display",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Srisakdi-Bold.ttf": {
+		"family": "Srisakdi",
+		"weight": "bold",
+		"style": "normal"
+	},
+	"StyleScript-Regular.ttf": {
+		"family": "Style Script",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"TLM-Snotmaster-V.ttf": {
+		"family": "TLM Snotmaster V",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"TP-Han-Zi.otf": {
+		"family": "TP Han Zi",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"TP-Lost-Land.ttf": {
+		"family": "TP Lost Land",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Tapestry-Regular.ttf": {
+		"family": "Tapestry",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"UTM-Bebas.ttf": {
+		"family": "UTM Bebas",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"UTM_Akashi.ttf": {
+		"family": "UTM Akashi",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"UTM_Charlotte.ttf": {
+		"family": "UTM Charlotte",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Unbounded.ttf": {
+		"family": "Unbounded",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"Updock-Regular.ttf": {
+		"family": "Updock",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"VL-Emphatic-Regular.otf": {
+		"family": "VL Emphatic",
+		"weight": "normal",
+		"style": "normal"
+	}
 }

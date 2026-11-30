@@ -1174,7 +1174,7 @@ describe('epub-packer tests', () => {
 
 			expect(mockZipInstance.file).toHaveBeenCalledWith(
 				'style.css',
-				expect.stringContaining('h2, .side-chap { font-family: "UTM_Akashi", serif !important; }')
+				expect.stringContaining('h2, .side-chap { font-family: "UTM Akashi", serif !important; }')
 			);
 			expect(mockZipInstance.file).toHaveBeenCalledWith(
 				'style.css',
@@ -1188,12 +1188,12 @@ describe('epub-packer tests', () => {
 			);
 			expect(mockZipInstance.file).toHaveBeenCalledWith(
 				'style.css',
-				expect.stringContaining('h1 + h2 { font-family: "UTM_Akashi", serif !important; }')
+				expect.stringContaining('h1 + h2 { font-family: "UTM Akashi", serif !important; }')
 			);
 			expect(mockZipInstance.file).toHaveBeenCalledWith(
 				'style.css',
 				expect.stringContaining(
-					'h1.main-chap + h2.side-chap, h1.main-chap + .subchapter-ornament + h2.side-chap { font-family: "UTM_Akashi", serif !important; }'
+					'h1.main-chap + h2.side-chap, h1.main-chap + .subchapter-ornament + h2.side-chap { font-family: "UTM Akashi", serif !important; }'
 				)
 			);
 			consoleLogSpy.mockRestore();

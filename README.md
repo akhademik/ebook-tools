@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-30 12:36
-- Đã hoàn thành: Sửa lỗi trùng tên `font-family` giữa các biến thể cùng họ phông (ví dụ `Grenze-Bold` và `Grenze-Italic`) khi xuất CSS EPUB (`style.css` & `jacket.css`) bằng cách dùng `font.id` duy nhất cho từng file phông trong `@font-face` và các rule CSS tương ứng; bổ sung unit test kiểm tra phân tách biến thể cùng họ phông. Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 27/27 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-11-30 13:43
+- Đã hoàn thành: Sửa cảnh báo Calibre (`CSS font-family name does not match the actual font name`) bằng cách dùng lại `font.cssFamily` (tên `familyName` nhị phân thực tế của file font) trong `@font-face` và CSS EPUB, đồng thời bóc tách thêm `weight` (`normal`/`bold`) và `style` (`normal`/`italic`) từ metadata font (`scripts/generate-fonts-meta.js` → `fonts-metadata.json`) để phân biệt các biến thể cùng family (như `Grenze-Bold` vs `Grenze-Italic`) mà không gây ghi đè. Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 27/27 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

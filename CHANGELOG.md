@@ -4,6 +4,21 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-30 (Khắc Phục Cảnh Báo Calibre Cho `font-family` & Phân Tách Biến Thể Qua `font-weight` / `font-style`)
+
+- Thêm/sửa:
+  - **Bóc Tách `weight` / `style` Trong Font Metadata (`scripts/generate-fonts-meta.js`, `src/assets/fonts-metadata.json`, `src/lib/types/epub.type.ts`, `src/lib/epub-packer/templates/fonts.ts`)**:
+    - Bóc tách `family`, `weight` (`normal`/`bold`) và `style` (`normal`/`italic`) từ bảng `OS/2` & `subfamilyName` vào `fonts-metadata.json` và trường `fontWeight`, `fontStyle` trên `FontInfo`.
+    - `getFontCSSDeclaration()` xuất đúng `font-family: "${font.cssFamily}"` (khớp tên nhị phân thực tế của font để không phát sinh warning Calibre) kèm `font-weight` / `font-style` chuẩn của biến thể.
+  - **Cập Nhật CSS Builder (`src/lib/epub-packer/builders/stylesheet-builder.ts`)**:
+    - Dùng helper `buildFontDeclarations()` xuất `font.cssFamily` cùng `font-weight` / `font-style` khi chọn biến thể không phải `normal/normal` (như `Grenze-Bold`, `Grenze-Italic`, `FS Nokio Bold`, `Srisakdi-Bold`, `IBM Plex Sans Italic`, `Sacred Bridge Old Italic`) cho cả `style.css` và `jacket.css`, đồng thời tránh bỏ sót `@font-face` ở biến thể khác `normal/normal` cùng family.
+  - **Kiểm Thử (`tests/epub-css-specificity.test.ts`, `tests/epub-packer.test.ts`)**:
+    - Kiểm tra `HP DNS Gibsons One`, `UTM Charlotte`, `UTM Akashi`, `KKTTAbsolute`, `iCielBC Downtown` giữ nguyên `cssFamily` nhị phân, đồng thời `Grenze-Bold` vs `Grenze-Italic` được phân biệt chính xác bằng `font-weight`/`font-style` trong `style.css` và `jacket.css`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (27/27 pass).
+- File chính bị ảnh hưởng: `scripts/generate-fonts-meta.js`, `src/assets/fonts-metadata.json`, `src/lib/types/epub.type.ts`, `src/lib/epub-packer/templates/fonts.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-packer.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-30 (Phân Tách Biến Thể Font Cùng Family Bằng `font.id` Trong CSS EPUB)
 
 - Thêm/sửa:
