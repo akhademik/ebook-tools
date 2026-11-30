@@ -113,5 +113,7 @@ export function getFontFileName(fontName: string): string {
 export function getFontCSSDeclaration(fontName: string): string {
 	const font = findFont(fontName);
 	if (!font) return '';
-	return `@font-face {\n  font-family: "${font.cssFamily}";\n  font-weight: normal;\n  font-style: normal;\n  src: url("../fonts/${font.fileName}");\n}\n`;
+	// Use unique per-file font.id as CSS font-family so same-family variations
+	// (e.g. Grenze-Bold vs Grenze-Italic) never overwrite each other in @font-face.
+	return `@font-face {\n  font-family: "${font.id}";\n  font-weight: normal;\n  font-style: normal;\n  src: url("../fonts/${font.fileName}");\n}\n`;
 }

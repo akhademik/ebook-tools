@@ -4,6 +4,18 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-30 (Phân Tách Biến Thể Font Cùng Family Bằng `font.id` Trong CSS EPUB)
+
+- Thêm/sửa:
+  - **Dùng `font.id` Duy Nhất Trong `@font-face` & CSS Rules (`src/lib/epub-packer/templates/fonts.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`)**:
+    - Cập nhật `getFontCSSDeclaration()`, `prepareFinalCss()` và `buildJacketCss()` sử dụng `font.id` thay cho `font.cssFamily`, ngăn các biến thể cùng `familyName` (như `Grenze-Bold` và `Grenze-Italic`) ghi đè nhau hoặc bị bỏ qua khi kiểm tra `alreadyDeclared` trong EPUB.
+  - **Kiểm Thử (`tests/epub-css-specificity.test.ts`, `tests/epub-packer.test.ts`)**:
+    - Cập nhật kỳ vọng `font-family` theo `font.id` và bổ sung test kiểm tra tách biệt biến thể cùng family (`Grenze-Bold` vs `Grenze-Italic`) trong cả `style.css` và `jacket.css`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (27/27 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/templates/fonts.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-packer.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-30 (Làm Nổi Bật Màu Cảnh Báo Cho Checkbox Bỏ Qua Lỗi File TXT)
 
 - Thêm/sửa:

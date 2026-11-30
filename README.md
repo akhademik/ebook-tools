@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-30 12:25
-- Đã hoàn thành: Đổi màu sắc cảnh báo (`warn` token theo `DESIGN_SYSTEM.md`) cho checkbox "Bỏ qua mọi lỗi trên file TXT" (`#epub-ignore-txt-syntax-errors`) để làm nổi bật trạng thái file đang có lỗi; hoàn thiện bỏ qua kiểm tra cú pháp TXT, cảnh báo parser và thiếu/lệch ảnh `[hinh-N]` khi được tick. Toàn bộ pipeline đạt chuẩn (541/541 unit tests trong 24 files pass; 27/27 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-11-30 12:36
+- Đã hoàn thành: Sửa lỗi trùng tên `font-family` giữa các biến thể cùng họ phông (ví dụ `Grenze-Bold` và `Grenze-Italic`) khi xuất CSS EPUB (`style.css` & `jacket.css`) bằng cách dùng `font.id` duy nhất cho từng file phông trong `@font-face` và các rule CSS tương ứng; bổ sung unit test kiểm tra phân tách biến thể cùng họ phông. Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 27/27 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

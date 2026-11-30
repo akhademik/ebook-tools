@@ -177,15 +177,15 @@ export function prepareFinalCss(
 				? findFont(fonts.quoteAuthorFont)
 				: null;
 
-		// Deduplicate @font-face declarations
+		// Deduplicate @font-face declarations using unique per-file font.id
 		const fontFaceIds = new Set<string>();
 		for (const f of [f1, f2, f2Sub, fd, fq, fqa]) {
 			if (f && !fontFaceIds.has(f.id)) {
 				fontFaceIds.add(f.id);
 				const alreadyDeclared =
 					finalCss.includes(f.fileName) ||
-					finalCss.includes(`font-family: '${f.cssFamily}'`) ||
-					finalCss.includes(`font-family: "${f.cssFamily}"`);
+					finalCss.includes(`font-family: '${f.id}'`) ||
+					finalCss.includes(`font-family: "${f.id}"`);
 				if (!alreadyDeclared) {
 					fontFaces += getFontCSSDeclaration(f.id);
 				}
@@ -193,17 +193,17 @@ export function prepareFinalCss(
 		}
 
 		if (f1) {
-			fontBaseRules += `\nh1 { font-family: "${f1.cssFamily}", serif !important; }`;
+			fontBaseRules += `\nh1 { font-family: "${f1.id}", serif !important; }`;
 		}
 
 		if (fq) {
 			if (finalCss.includes('blockquote p {')) {
 				finalCss = finalCss.replace(
 					'blockquote p {',
-					`blockquote, blockquote p { font-family: "${fq.cssFamily}", serif !important; }\n\nblockquote p {`
+					`blockquote, blockquote p { font-family: "${fq.id}", serif !important; }\n\nblockquote p {`
 				);
 			} else {
-				fontBaseRules += `\nblockquote, blockquote p { font-family: "${fq.cssFamily}", serif !important; }`;
+				fontBaseRules += `\nblockquote, blockquote p { font-family: "${fq.id}", serif !important; }`;
 			}
 		}
 
@@ -211,44 +211,44 @@ export function prepareFinalCss(
 			if (finalCss.includes('blockquote footer {')) {
 				finalCss = finalCss.replace(
 					'blockquote footer {',
-					`blockquote footer {\n\tfont-family: "${fqa.cssFamily}", serif !important;`
+					`blockquote footer {\n\tfont-family: "${fqa.id}", serif !important;`
 				);
 			} else {
-				fontBaseRules += `\nblockquote footer { font-family: "${fqa.cssFamily}", serif !important; }`;
+				fontBaseRules += `\nblockquote footer { font-family: "${fqa.id}", serif !important; }`;
 			}
 		}
 
 		if (f2 && f2Sub) {
 			// Base layer (0, 0, x)
-			fontBaseRules += `\nh2, .side-chap { font-family: "${f2.cssFamily}", serif !important; }`;
-			fontBaseRules += `\nh1 + h2 { font-family: "${f2.cssFamily}", serif !important; }`;
-			fontBaseRules += `\nh2 + h2 { font-family: "${f2Sub.cssFamily}", serif !important; }`;
+			fontBaseRules += `\nh2, .side-chap { font-family: "${f2.id}", serif !important; }`;
+			fontBaseRules += `\nh1 + h2 { font-family: "${f2.id}", serif !important; }`;
+			fontBaseRules += `\nh2 + h2 { font-family: "${f2Sub.id}", serif !important; }`;
 
 			// Subchapter layer (0, 1, 1) and (0, 1, 2)
-			fontSubchapterRules += `\nh2.h2-sub { font-family: "${f2Sub.cssFamily}", serif !important; }`;
-			fontSubchapterRules += `\nh1 + .subchapter-ornament + h2 { font-family: "${f2.cssFamily}", serif !important; }`;
+			fontSubchapterRules += `\nh2.h2-sub { font-family: "${f2Sub.id}", serif !important; }`;
+			fontSubchapterRules += `\nh1 + .subchapter-ornament + h2 { font-family: "${f2.id}", serif !important; }`;
 
 			// Compound class layer (0, 2, 0)
-			fontCompoundRules += `\n.side-chap.h2-sub, .side-chap + .side-chap { font-family: "${f2Sub.cssFamily}", serif !important; }`;
+			fontCompoundRules += `\n.side-chap.h2-sub, .side-chap + .side-chap { font-family: "${f2Sub.id}", serif !important; }`;
 
 			// High specificity layer (0, 2, 2) and (0, 3, 2)
-			fontHighSpecificityRules += `\nh1.main-chap + h2.side-chap, h1.main-chap + .subchapter-ornament + h2.side-chap { font-family: "${f2.cssFamily}", serif !important; }`;
+			fontHighSpecificityRules += `\nh1.main-chap + h2.side-chap, h1.main-chap + .subchapter-ornament + h2.side-chap { font-family: "${f2.id}", serif !important; }`;
 		} else if (f2 && !f2Sub) {
-			fontBaseRules += `\nh2, .side-chap { font-family: "${f2.cssFamily}", serif !important; }`;
+			fontBaseRules += `\nh2, .side-chap { font-family: "${f2.id}", serif !important; }`;
 		} else if (!f2 && f2Sub) {
-			fontBaseRules += `\nh2 + h2 { font-family: "${f2Sub.cssFamily}", serif !important; }`;
-			fontSubchapterRules += `\nh2.h2-sub { font-family: "${f2Sub.cssFamily}", serif !important; }`;
-			fontCompoundRules += `\n.side-chap.h2-sub, .side-chap + .side-chap { font-family: "${f2Sub.cssFamily}", serif !important; }`;
+			fontBaseRules += `\nh2 + h2 { font-family: "${f2Sub.id}", serif !important; }`;
+			fontSubchapterRules += `\nh2.h2-sub { font-family: "${f2Sub.id}", serif !important; }`;
+			fontCompoundRules += `\n.side-chap.h2-sub, .side-chap + .side-chap { font-family: "${f2Sub.id}", serif !important; }`;
 		}
 
 		if (fd) {
 			if (finalCss.includes('.dropcap {')) {
 				finalCss = finalCss.replace(
 					'.dropcap {',
-					`.dropcap {\n  font-family: "${fd.cssFamily}", serif !important;`
+					`.dropcap {\n  font-family: "${fd.id}", serif !important;`
 				);
 			} else {
-				fontBaseRules += `\n.dropcap { font-family: "${fd.cssFamily}", serif !important; }`;
+				fontBaseRules += `\n.dropcap { font-family: "${fd.id}", serif !important; }`;
 			}
 		}
 	}
@@ -381,7 +381,7 @@ export function buildJacketCss(
 	if (fonts?.jacketFont && fonts.jacketFont !== 'default') {
 		const jFont = findFont(fonts.jacketFont);
 		if (jFont) {
-			const baseRule = `body, p, span, div, hr, h1, h2 { font-family: "${jFont.cssFamily}", serif !important; }`;
+			const baseRule = `body, p, span, div, hr, h1, h2 { font-family: "${jFont.id}", serif !important; }`;
 			header = header ? `${header}\n\n${baseRule}` : baseRule;
 		}
 	}
@@ -407,25 +407,21 @@ export function buildJacketCss(
 	if (fonts?.jacketTitleFont && fonts.jacketTitleFont !== 'default') {
 		const fTitle = findFont(fonts.jacketTitleFont);
 		if (fTitle) {
-			css = injectFontIntoRules(css, /\.(?:title|original)\b(?!\s*::)/, fTitle.cssFamily);
+			css = injectFontIntoRules(css, /\.(?:title|original)\b(?!\s*::)/, fTitle.id);
 		}
 	}
 
 	if (fonts?.jacketAuthorFont && fonts.jacketAuthorFont !== 'default') {
 		const fAuthor = findFont(fonts.jacketAuthorFont);
 		if (fAuthor) {
-			css = injectFontIntoRules(
-				css,
-				/\.(?:author|kicker|stamp|translator)\b(?!\s*::)/,
-				fAuthor.cssFamily
-			);
+			css = injectFontIntoRules(css, /\.(?:author|kicker|stamp|translator)\b(?!\s*::)/, fAuthor.id);
 		}
 	}
 
 	if (fonts?.jacketMetaFont && fonts.jacketMetaFont !== 'default') {
 		const fMeta = findFont(fonts.jacketMetaFont);
 		if (fMeta) {
-			css = injectFontIntoRules(css, /\.meta\b(?!\s*::)/, fMeta.cssFamily);
+			css = injectFontIntoRules(css, /\.meta\b(?!\s*::)/, fMeta.id);
 		}
 	}
 
