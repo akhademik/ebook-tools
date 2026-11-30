@@ -131,7 +131,7 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 
 		const listbox = page.locator('[role="listbox"]');
 		await expect(listbox).toBeVisible();
-		const bookerlyOption = listbox.locator('button[data-font-id="Bookerly"]');
+		const bookerlyOption = listbox.locator('button[data-font-id="bookerly-regular"]');
 		await expect(bookerlyOption).toBeVisible();
 		await bookerlyOption.click();
 		await expect(listbox).not.toBeVisible();
@@ -169,7 +169,7 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await fontTrigger.click();
 		const listbox2 = page.locator('[role="listbox"]');
 		await expect(listbox2).toBeVisible();
-		await listbox2.locator('button[data-font-id="UTM_Akashi"]').first().click();
+		await listbox2.locator('button[data-font-id="akashi-regular"]').first().click();
 		await page.waitForTimeout(200);
 		const titleFontM2Akashi = await page
 			.locator('.preview-wrap .title')
@@ -192,13 +192,13 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await fontTrigger.click();
 		const listbox3 = page.locator('[role="listbox"]');
 		await expect(listbox3).toBeVisible();
-		await listbox3.locator('button[data-font-id="Bookerly"]').click();
+		await listbox3.locator('button[data-font-id="bookerly-regular"]').click();
 		await page.waitForTimeout(200);
 
 		// Verify template name and font badge in carousel
 		await expect(page.getByText('Đang chọn: (2/17)')).toBeVisible();
 		await expect(page.locator('#jacket-font-title-btn')).toContainText('Bookerly');
-		await expect(page.locator('#jacket-font-title')).toHaveValue('Bookerly');
+		await expect(page.locator('#jacket-font-title')).toHaveValue('bookerly-regular');
 
 		// 4. Test FontSelect live preview dropdown for H1 font and H2 Sub font
 		// Switch to Step 4: Font chữ
@@ -216,12 +216,12 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 
 		const listbox4 = page.locator('[role="listbox"]');
 		await expect(listbox4).toBeVisible();
-		const h1BookerlyOption = listbox4.locator('button[data-font-id="Bookerly"]');
+		const h1BookerlyOption = listbox4.locator('button[data-font-id="bookerly-regular"]');
 		await expect(h1BookerlyOption).toBeVisible();
 		await h1BookerlyOption.click();
 		await expect(listbox4).not.toBeVisible();
 		await expect(h1Trigger).toContainText('Bookerly');
-		await expect(page.locator('#h1-font-select')).toHaveValue('Bookerly');
+		await expect(page.locator('#h1-font-select')).toHaveValue('bookerly-regular');
 
 		// Re-open H1 font dropdown to verify auto-scroll retains position at selected font
 		await h1Trigger.click();
@@ -243,12 +243,12 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await h2SubTrigger.click();
 		const listboxSub = page.locator('[role="listbox"]');
 		await expect(listboxSub).toBeVisible();
-		const akashiOption = listboxSub.locator('button[data-font-id="UTM_Akashi"]').first();
+		const akashiOption = listboxSub.locator('button[data-font-id="akashi-regular"]').first();
 		await expect(akashiOption).toBeVisible();
 		await akashiOption.click();
 		await expect(listboxSub).not.toBeVisible();
 		await expect(h2SubTrigger).toContainText('Akashi');
-		await expect(page.locator('#h2-sub-font-select')).toHaveValue('UTM_Akashi');
+		await expect(page.locator('#h2-sub-font-select')).toHaveValue('akashi-regular');
 
 		// 5. Navigate to Step 5 and verify Pack button is enabled
 		await page.getByRole('button', { name: /Tiếp: Đóng gói/i }).click();

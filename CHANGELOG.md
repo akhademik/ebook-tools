@@ -4,6 +4,20 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-30 (Chuẩn Hóa Tên File Font `<ten-font>-<variation>.<ext>` & Hiển Thị `displayName` Từ Metadata)
+
+- Thêm/sửa:
+  - **Chuẩn Hóa Tên File & Metadata Font (`scripts/generate-fonts-meta.js`, `src/assets/fonts/*`, `src/assets/fonts-metadata.json`)**:
+    - Cập nhật `generate-fonts-meta.js` (hỗ trợ `--dry-run` và `--rename`) đọc metadata từ binary font (`familyName`, `subfamilyName`, `preferredFamily`, `preferredSubfamily`) để chuẩn hóa tên sạch không trùng lặp biến thể và đổi tên đồng bộ 54 file font sang `<ten-font>-<variation>.<ext>` (ví dụ `bookerly-regular.ttf`, `grenze-bold.ttf`, `grenze-italic.ttf`, `akashi-regular.ttf`, `gibsons-one-semi-bold.otf`).
+    - Ghi thêm `displayName` sạch kèm biến thể vào `fonts-metadata.json` trong khi giữ nguyên `family` (`cssFamily`) khớp metadata nhị phân cho Calibre/EPUBCheck.
+  - **Cập Nhật Template & Kiểm Thử (`src/lib/epub-packer/templates/fonts.ts`, `src/lib/epub-packer/templates/css-template/base.css`, `tests/epub-packer.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-packer-lifecycle.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - `AVAILABLE_FONTS` ưu tiên lấy `displayName` từ `fonts-metadata.json`; `base.css` trỏ `../fonts/bookerly-regular.ttf`.
+    - Cập nhật ID/tên file font mới trong các bài test và bổ sung kiểm tra regex định dạng file `<ten-font>-<variation>.<ext>` trên toàn bộ 54 font.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (27/27 pass).
+- File chính bị ảnh hưởng: `scripts/generate-fonts-meta.js`, `src/assets/fonts/*`, `src/assets/fonts-metadata.json`, `src/lib/epub-packer/templates/fonts.ts`, `src/lib/epub-packer/templates/css-template/base.css`, `tests/epub-packer.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-packer-lifecycle.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-30 (Hiển Thị Tên Font Ở Nút Trigger `FontSelect` Bằng Phông UI Dễ Đọc)
 
 - Thêm/sửa:

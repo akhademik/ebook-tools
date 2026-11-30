@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-30 13:53
-- Đã hoàn thành: Cập nhật `FontSelect.svelte` để nút trigger bên ngoài luôn hiển thị tên font bằng phông UI mặc định dễ đọc (không áp dụng style typeface lên tên font đã chọn ở trạng thái đóng), trong khi danh sách dropdown vẫn giữ `[Tên font] - Text mẫu` với preview trực tiếp trên `Text mẫu`. Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 27/27 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-11-30 14:08
+- Đã hoàn thành: Chuẩn hóa toàn bộ 54 file font trong `src/assets/fonts/` theo định dạng thống nhất `<ten-font>-<variation>.<ext>` (kebab-case) từ metadata nhị phân của file font qua `scripts/generate-fonts-meta.js --rename`; bổ sung `displayName` sạch kèm biến thể vào `fonts-metadata.json` để `FontSelect` hiển thị tên từ metadata; cập nhật `base.css` (`bookerly-regular.ttf`) và toàn bộ test liên quan. Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 27/27 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

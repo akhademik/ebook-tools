@@ -8,6 +8,7 @@ type RawFontMetaEntry =
 	| string
 	| {
 			family?: string;
+			displayName?: string;
 			weight?: 'normal' | 'bold';
 			style?: 'normal' | 'italic';
 	  };
@@ -81,7 +82,9 @@ export const AVAILABLE_FONTS: FontInfo[] = Object.entries(fontFiles)
 			typeof rawMeta === 'object' && rawMeta?.weight === 'bold' ? 'bold' : 'normal';
 		const fontStyle: 'normal' | 'italic' =
 			typeof rawMeta === 'object' && rawMeta?.style === 'italic' ? 'italic' : 'normal';
-		const cleanName = formatFontDisplayName(baseName, cssFamily);
+		const cleanName =
+			(typeof rawMeta === 'object' && rawMeta?.displayName) ||
+			formatFontDisplayName(baseName, cssFamily);
 
 		const mimeType = 'application/vnd.ms-opentype';
 

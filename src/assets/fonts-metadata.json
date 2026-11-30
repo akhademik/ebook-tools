@@ -1,271 +1,325 @@
 {
-	"1FTV-Hirosaki.ttf": {
-		"family": "1FTV Hirosaki",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Absolute-VH.ttf": {
+	"absolute-regular.ttf": {
 		"family": "KKTTAbsolute",
+		"displayName": "Absolute",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"BCDowntown.otf": {
-		"family": "iCielBC Downtown",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Bookerly.ttf": {
-		"family": "Bookerly",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"DFVN-Belligoes.otf": {
-		"family": "DFVN Belligoes",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"DFVN-Boris.otf": {
-		"family": "DFVN Boris",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"DFVN-Fantasya.otf": {
-		"family": "DFVN Fantasya",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"DFVN-Ghelisyah.otf": {
-		"family": "DFVN Ghelisyah",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"DFVN-Goatskin-Brush.otf": {
-		"family": "DFVN Goatskin Brush",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"DFVN-Gulax.ttf": {
-		"family": "DFVN Gulax",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"DFVN-Takashimura-Bold.otf": {
-		"family": "DFVN Takashimura Bold",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"DeBorstel-Brush.ttf": {
-		"family": "LNTH-DeBorstel Brush Reduced",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Designors.ttf": {
-		"family": "1314Designors",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Font-Lourena-Viet-Hoa.ttf": {
-		"family": "Lourena",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Fz-FZShiTianSongS-Cloud.ttf": {
-		"family": "Fz FZShiTianSongS Cloud",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Grenze-Bold.ttf": {
-		"family": "Grenze",
-		"weight": "bold",
-		"style": "normal"
-	},
-	"Grenze-Italic.ttf": {
-		"family": "Grenze",
-		"weight": "normal",
-		"style": "italic"
-	},
-	"GrenzeGotisch-Regular.ttf": {
-		"family": "Grenze Gotisch",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"GreyQo-Regular.ttf": {
-		"family": "Grey Qo",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"HP-DNS-Gibsons-One-Semi-Bold.otf": {
-		"family": "HP DNS Gibsons One Semi Bold",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"HP-DNS-Gibsons-One.otf": {
-		"family": "HP DNS Gibsons One",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"IBMPlexSans-Italic.ttf": {
-		"family": "IBM Plex Sans",
-		"weight": "normal",
-		"style": "italic"
-	},
-	"LNTH-Annyeong-Haseyo.ttf": {
-		"family": "LNTH-a Annyeong Haseyo",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"LNTH-Korean_Calligraphy.ttf": {
-		"family": "LNTH-Korean Calligraphy",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"LNTH-Line-Phone.ttf": {
-		"family": "LNTH-Line phone font",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Luong-Tuong.otf": {
-		"family": "Hanom",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"MJ-GeometricSlab703BT-Medium.otf": {
-		"family": "MJ GeoSlab703 Md BT",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Matterdi-Bold.ttf": {
-		"family": "Matterdi-Bold",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Matterdi-Regular.ttf": {
-		"family": "Matterdi-Regular",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Morning-Calm.ttf": {
-		"family": "NVN Morning Calm",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Nokio.ttf": {
-		"family": "FS Nokio Bold",
-		"weight": "bold",
-		"style": "normal"
-	},
-	"Oi-Regular.ttf": {
-		"family": "Oi",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Phudu.ttf": {
-		"family": "Phudu Light",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Polliwog.otf": {
-		"family": "Polliwog",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"SVN-Air-Balloon.otf": {
+	"air-balloon-regular.otf": {
 		"family": "SVN-Air Balloon",
+		"displayName": "Air Balloon",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"SVN-Jabana.otf": {
-		"family": "SVN-Jabana",
+	"akashi-regular.ttf": {
+		"family": "UTM Akashi",
+		"displayName": "Akashi",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"SVN-Mangoberry.otf": {
-		"family": "SVN-Mangoberry",
+	"annyeong-haseyo-regular.ttf": {
+		"family": "LNTH-a Annyeong Haseyo",
+		"displayName": "Annyeong Haseyo",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"SVN-Nuit.otf": {
-		"family": "SVN-Nuit",
+	"bebas-regular.ttf": {
+		"family": "UTM Bebas",
+		"displayName": "Bebas",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"SVN-Timber-Wolf.otf": {
-		"family": "SVN-Timber Wolf",
+	"belligoes-regular.otf": {
+		"family": "DFVN Belligoes",
+		"displayName": "Belligoes",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"Sacred-Bridge-Letterpress-Italic.otf": {
-		"family": "Sacred Bridge Old Italic",
-		"weight": "normal",
-		"style": "italic"
-	},
-	"Sacred-Bridge-Letterpress.otf": {
-		"family": "Sacred Bridge Old",
+	"bookerly-regular.ttf": {
+		"family": "Bookerly",
+		"displayName": "Bookerly",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"SankofaDisplay-Regular.ttf": {
-		"family": "Sankofa Display",
+	"boris-regular.otf": {
+		"family": "DFVN Boris",
+		"displayName": "Boris",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"Srisakdi-Bold.ttf": {
-		"family": "Srisakdi",
+	"charlotte-regular.ttf": {
+		"family": "UTM Charlotte",
+		"displayName": "Charlotte",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"deborstel-brush-regular.ttf": {
+		"family": "LNTH-DeBorstel Brush Reduced",
+		"displayName": "DeBorstel Brush",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"designors-regular.ttf": {
+		"family": "1314Designors",
+		"displayName": "Designors",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"downtown-regular.otf": {
+		"family": "iCielBC Downtown",
+		"displayName": "Downtown",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"emphatic-regular.otf": {
+		"family": "VL Emphatic",
+		"displayName": "Emphatic",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"fantasya-regular.otf": {
+		"family": "DFVN Fantasya",
+		"displayName": "Fantasya",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"fz-shitiansong-cloud-regular.ttf": {
+		"family": "Fz FZShiTianSongS Cloud",
+		"displayName": "FZ ShiTianSong Cloud",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"geoslab-703-md-bt-medium.otf": {
+		"family": "MJ GeoSlab703 Md BT",
+		"displayName": "GeoSlab 703 Md BT Medium",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"ghelisyah-regular.otf": {
+		"family": "DFVN Ghelisyah",
+		"displayName": "Ghelisyah",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"gibsons-one-regular.otf": {
+		"family": "HP DNS Gibsons One",
+		"displayName": "Gibsons One",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"gibsons-one-semi-bold.otf": {
+		"family": "HP DNS Gibsons One Semi Bold",
+		"displayName": "Gibsons One Semi Bold",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"goatskin-brush-regular.otf": {
+		"family": "DFVN Goatskin Brush",
+		"displayName": "Goatskin Brush",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"grenze-bold.ttf": {
+		"family": "Grenze",
+		"displayName": "Grenze Bold",
 		"weight": "bold",
 		"style": "normal"
 	},
-	"StyleScript-Regular.ttf": {
-		"family": "Style Script",
+	"grenze-gotisch-regular.ttf": {
+		"family": "Grenze Gotisch",
+		"displayName": "Grenze Gotisch",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"TLM-Snotmaster-V.ttf": {
-		"family": "TLM Snotmaster V",
+	"grenze-italic.ttf": {
+		"family": "Grenze",
+		"displayName": "Grenze Italic",
+		"weight": "normal",
+		"style": "italic"
+	},
+	"grey-qo-regular.ttf": {
+		"family": "Grey Qo",
+		"displayName": "Grey Qo",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"TP-Han-Zi.otf": {
+	"gulax-regular.ttf": {
+		"family": "DFVN Gulax",
+		"displayName": "Gulax",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"han-zi-regular.otf": {
 		"family": "TP Han Zi",
+		"displayName": "Han Zi",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"TP-Lost-Land.ttf": {
+	"hirosaki-regular.ttf": {
+		"family": "1FTV Hirosaki",
+		"displayName": "Hirosaki",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"ibm-plex-sans-italic.ttf": {
+		"family": "IBM Plex Sans",
+		"displayName": "IBM Plex Sans Italic",
+		"weight": "normal",
+		"style": "italic"
+	},
+	"jabana-regular.otf": {
+		"family": "SVN-Jabana",
+		"displayName": "Jabana",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"korean-calligraphy-regular.ttf": {
+		"family": "LNTH-Korean Calligraphy",
+		"displayName": "Korean Calligraphy",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"line-phone-font-regular.ttf": {
+		"family": "LNTH-Line phone font",
+		"displayName": "Line Phone Font",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"lost-land-regular.ttf": {
 		"family": "TP Lost Land",
+		"displayName": "Lost Land",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"Tapestry-Regular.ttf": {
+	"lourena-regular.ttf": {
+		"family": "Lourena",
+		"displayName": "Lourena",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"luong-tuong-regular.otf": {
+		"family": "Hanom",
+		"displayName": "Luong Tuong",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"mangoberry-regular.otf": {
+		"family": "SVN-Mangoberry",
+		"displayName": "Mangoberry",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"matterdi-bold.ttf": {
+		"family": "Matterdi-Bold",
+		"displayName": "Matterdi Bold",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"matterdi-regular.ttf": {
+		"family": "Matterdi-Regular",
+		"displayName": "Matterdi",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"morning-calm-regular.ttf": {
+		"family": "NVN Morning Calm",
+		"displayName": "Morning Calm",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"nokio-bold.ttf": {
+		"family": "FS Nokio Bold",
+		"displayName": "Nokio Bold",
+		"weight": "bold",
+		"style": "normal"
+	},
+	"nuit-regular.otf": {
+		"family": "SVN-Nuit",
+		"displayName": "Nuit",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"oi-regular.ttf": {
+		"family": "Oi",
+		"displayName": "Oi",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"phudu-light.ttf": {
+		"family": "Phudu Light",
+		"displayName": "Phudu Light",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"polliwog-regular.otf": {
+		"family": "Polliwog",
+		"displayName": "Polliwog",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"sacred-bridge-old-italic.otf": {
+		"family": "Sacred Bridge Old Italic",
+		"displayName": "Sacred Bridge Old Italic",
+		"weight": "normal",
+		"style": "italic"
+	},
+	"sacred-bridge-old-regular.otf": {
+		"family": "Sacred Bridge Old",
+		"displayName": "Sacred Bridge Old",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"sankofa-display-regular.ttf": {
+		"family": "Sankofa Display",
+		"displayName": "Sankofa Display",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"snotmaster-regular.ttf": {
+		"family": "TLM Snotmaster V",
+		"displayName": "Snotmaster",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"srisakdi-bold.ttf": {
+		"family": "Srisakdi",
+		"displayName": "Srisakdi Bold",
+		"weight": "bold",
+		"style": "normal"
+	},
+	"style-script-regular.ttf": {
+		"family": "Style Script",
+		"displayName": "Style Script",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"takashimura-bold.otf": {
+		"family": "DFVN Takashimura Bold",
+		"displayName": "Takashimura Bold",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"tapestry-regular.ttf": {
 		"family": "Tapestry",
+		"displayName": "Tapestry",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"UTM-Bebas.ttf": {
-		"family": "UTM Bebas",
+	"timber-wolf-regular.otf": {
+		"family": "SVN-Timber Wolf",
+		"displayName": "Timber Wolf",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"UTM_Akashi.ttf": {
-		"family": "UTM Akashi",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"UTM_Charlotte.ttf": {
-		"family": "UTM Charlotte",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"Unbounded.ttf": {
+	"unbounded-regular.ttf": {
 		"family": "Unbounded",
+		"displayName": "Unbounded",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"Updock-Regular.ttf": {
+	"updock-regular.ttf": {
 		"family": "Updock",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"VL-Emphatic-Regular.otf": {
-		"family": "VL Emphatic",
+		"displayName": "Updock",
 		"weight": "normal",
 		"style": "normal"
 	}
