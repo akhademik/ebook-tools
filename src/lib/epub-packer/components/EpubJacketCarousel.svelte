@@ -371,6 +371,8 @@
 		background: #ffffff;
 		margin: 0 auto;
 		width: 100%;
+		/* Match Mẫu 5 (.jacket-5 min-height: 22em + 2em vertical padding + 2px border) so switching templates never shifts layout height */
+		min-height: calc(24em + 2px);
 		display: flex;
 		flex-direction: column;
 		justify-content: center;

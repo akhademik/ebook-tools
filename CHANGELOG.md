@@ -4,6 +4,18 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-30 (Cố Định Chiều Cao Preview Jacket Theo Mẫu 5 Để Loại Bỏ Glitch Khi Chọn Mẫu)
+
+- Thêm/sửa:
+  - **Đồng Bộ Chiều Cao Khung Xem Trước Trang Lót (`src/lib/epub-packer/components/EpubJacketCarousel.svelte`)**:
+    - Đặt `min-height: calc(24em + 2px)` cho `.preview-wrap` (tương ứng `min-height: 22em` của `.jacket-5` + `2em` padding dọc + `2px` viền trên/dưới). Nhờ dùng đơn vị `em` gắn với `font-size: max(14px, calc(100cqi * (16 / 380)))`, chiều cao khung xem trước đồng nhất tuyệt đối giữa cả 17 mẫu ở mọi preset (`Vừa`, `Lớn`, `Cực đại`) và viewport mobile, loại bỏ glitch nhảy bố cục khi chuyển mẫu.
+  - **Kiểm Thử (`tests-e2e/epub-workflow.spec.ts`)**:
+    - Bổ sung assertion kiểm tra chiều cao `.preview-wrap` khớp nhau giữa Mẫu 1, Mẫu 2 và Mẫu 5 (`< 1px` sai lệch).
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubJacketCarousel.svelte`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-30 (Gỡ Bộ Đếm `Mẫu X / 17` & Nút `Trước` / `Tiếp` Trên Thanh Điều Khiển Desktop)
 
 - Thêm/sửa:
