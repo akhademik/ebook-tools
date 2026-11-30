@@ -181,85 +181,44 @@
 			</p>
 		</div>
 
-		<!-- Nav buttons, template counter & size controls (hidden on mobile where swipe + full width apply) -->
-		<div class="hidden sm:flex items-center gap-2 sm:gap-3 flex-wrap sm:flex-nowrap shrink-0">
-			<!-- 3 size presets -->
-			<div
-				class="flex items-center bg-panel border border-field-border rounded-xl p-0.5"
-				role="group"
-				aria-label="Kích thước xem trước"
-			>
-				<button
-					type="button"
-					onclick={() => (previewSize = 'standard')}
-					class="px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer {previewSize ===
-					'standard'
-						? 'bg-panel-2 text-accent-color font-semibold shadow-xs'
-						: 'text-text-mute hover:text-text-color'}"
-					title="Cỡ vừa (380px)"
-				>
-					Vừa
-				</button>
-				<button
-					type="button"
-					onclick={() => (previewSize = 'large')}
-					class="px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer {previewSize ===
-					'large'
-						? 'bg-panel-2 text-accent-color font-semibold shadow-xs'
-						: 'text-text-mute hover:text-text-color'}"
-					title="Cỡ lớn (460px - Mặc định)"
-				>
-					Lớn
-				</button>
-				<button
-					type="button"
-					onclick={() => (previewSize = 'xl')}
-					class="px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer {previewSize ===
-					'xl'
-						? 'bg-panel-2 text-accent-color font-semibold shadow-xs'
-						: 'text-text-mute hover:text-text-color'}"
-					title="Cỡ cực đại (520px)"
-				>
-					Cực đại
-				</button>
-			</div>
-
-			<span class="text-xs text-text-mute font-medium mr-1">
-				Mẫu <strong class="text-text-color">{currentIdx + 1}</strong> / {JACKET_TEMPLATES.length}
-			</span>
+		<!-- Size controls (hidden on mobile where full width + swipe apply) -->
+		<div
+			class="hidden sm:flex items-center bg-panel border border-field-border rounded-xl p-0.5 shrink-0"
+			role="group"
+			aria-label="Kích thước xem trước"
+		>
 			<button
 				type="button"
-				onclick={prev}
-				class="h-9 px-3 bg-panel-2 border border-field-border text-text-color hover:border-accent-color font-sans text-xs font-semibold rounded-xl active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1"
-				aria-label="Mẫu trước"
+				onclick={() => (previewSize = 'standard')}
+				class="px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer {previewSize ===
+				'standard'
+					? 'bg-panel-2 text-accent-color font-semibold shadow-xs'
+					: 'text-text-mute hover:text-text-color'}"
+				title="Cỡ vừa (380px)"
 			>
-				<svg
-					class="w-3.5 h-3.5"
-					fill="none"
-					viewBox="0 0 24 24"
-					stroke="currentColor"
-					stroke-width="2"
-				>
-					<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-				</svg>
-				Trước
+				Vừa
 			</button>
 			<button
 				type="button"
-				onclick={next}
-				class="h-9 px-3 bg-panel-2 border border-field-border text-text-color hover:border-accent-color font-sans text-xs font-semibold rounded-xl active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1"
-				aria-label="Mẫu tiếp theo"
+				onclick={() => (previewSize = 'large')}
+				class="px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer {previewSize ===
+				'large'
+					? 'bg-panel-2 text-accent-color font-semibold shadow-xs'
+					: 'text-text-mute hover:text-text-color'}"
+				title="Cỡ lớn (460px - Mặc định)"
 			>
-				Tiếp
-				<svg
-					class="w-3.5 h-3.5"
-					fill="none"
-					viewBox="0 0 24 24"
-					stroke="currentColor"
-					stroke-width="2"
-				>
-					<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-				</svg>
+				Lớn
+			</button>
+			<button
+				type="button"
+				onclick={() => (previewSize = 'xl')}
+				class="px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer {previewSize ===
+				'xl'
+					? 'bg-panel-2 text-accent-color font-semibold shadow-xs'
+					: 'text-text-mute hover:text-text-color'}"
+				title="Cỡ cực đại (520px)"
+			>
+				Cực đại
 			</button>
 		</div>
 	</div>
@@ -321,7 +280,7 @@
 		role="region"
 		aria-roledescription="carousel"
 		aria-label="Xem trước trang giới thiệu sách"
-		class="relative bg-panel-2/60 rounded-2xl border border-border-color p-4 sm:p-8 flex items-center justify-center min-h-145 overflow-hidden touch-pan-y select-none"
+		class="relative bg-panel-2/60 rounded-2xl border border-border-color p-3 sm:p-6 flex items-center justify-center overflow-hidden touch-pan-y select-none"
 		onpointerdown={handleStagePointerDown}
 		onpointermove={handleStagePointerMove}
 		onpointerup={handleStagePointerEnd}
@@ -412,7 +371,6 @@
 		background: #ffffff;
 		margin: 0 auto;
 		width: 100%;
-		aspect-ratio: 19 / 27;
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
@@ -426,7 +384,7 @@
 		overflow: hidden;
 		position: relative;
 		text-align: left;
-		font-size: calc(100cqi * (16 / 380));
+		font-size: max(14px, calc(100cqi * (16 / 380)));
 	}
 
 	@supports not (font-size: 100cqi) {

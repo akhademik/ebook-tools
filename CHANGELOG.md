@@ -4,6 +4,29 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-11-30 (Gỡ Bộ Đếm `Mẫu X / 17` & Nút `Trước` / `Tiếp` Trên Thanh Điều Khiển Desktop)
+
+- Thêm/sửa:
+  - **Đơn Giản Hóa Thanh Công Cụ Carousel Trang Lót (`src/lib/epub-packer/components/EpubJacketCarousel.svelte`)**:
+    - Xóa `Mẫu X / 17` và hai nút `Trước` / `Tiếp` trên thanh header của carousel ở viewport desktop (`>= 640px`), tránh trùng lặp với mũi tên điều hướng hai bên khung preview (`md:flex`) và dải dot + bộ đếm `(X/17)` phía dưới.
+    - Giữ nguyên cụm nút chọn kích thước xem trước `Vừa / Lớn / Cực đại` (`hidden sm:flex`).
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubJacketCarousel.svelte`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-11-30 (Thu Gọn Chiều Cao Khung Preview Jacket Theo Nội Dung & Tăng Độ Rõ Font Mobile)
+
+- Thêm/sửa:
+  - **Tối Ưu Tỷ Lệ & Khoảng Trắng Preview Trang Lót (`src/lib/epub-packer/components/EpubJacketCarousel.svelte`)**:
+    - Bỏ `aspect-ratio: 19 / 27` trên `.preview-wrap` và bỏ `min-h-145` (giảm padding stage từ `p-4 sm:p-8` xuống `p-3 sm:p-6`) trên stage carousel để khung trắng preview co sát vừa đủ theo nội dung thực tế của từng mẫu jacket, loại bỏ khoảng trắng thừa phía trên/dưới.
+    - Giữ `padding: 1em 0` trong `.preview-wrap` nhằm tránh cắt mất các họa tiết SVG góc có offset âm (`-6px` đến `-10px`) ở các mẫu trang lót có viền hoa văn.
+    - Cập nhật `font-size: max(14px, calc(100cqi * (16 / 380)))` để giữ nguyên tỷ lệ chữ trên desktop (`380px`/`460px`/`520px`) và tăng độ rõ chữ trên màn hình nhỏ.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubJacketCarousel.svelte`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-30 (Thu Gọn Bộ Đếm Jacket Trên Mobile, Hỗ Trợ Vuốt Trái/Phải Đổi Mẫu & Màu Checkbox Lỗi TXT)
 
 - Thêm/sửa:

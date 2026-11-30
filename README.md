@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-30 17:16
-- Đã hoàn thành: Thu gọn bộ đếm mẫu trang lót `EpubJacketCarousel` thành `(1/17)` với `flex-wrap`/`shrink-0` chống overflow trên mobile nhỏ (`360px`), ẩn toàn bộ thanh nút trên (`Vừa / Lớn / Cực đại`, `Mẫu X / 17`, `Trước / Tiếp`) trên mobile (`hidden sm:flex`) vì mobile hiển thị full-width và đã hỗ trợ vuốt trái/phải (`PointerEvent` + `touch-pan-y`); giữ nguyên chỉnh màu `border-danger` / `text-danger` ở checkbox bỏ qua lỗi TXT (`EpubSourceSection.svelte`). Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-11-30 17:39
+- Đã hoàn thành: Gỡ bộ đếm `Mẫu X / 17` và 2 nút `Trước` / `Tiếp` ở thanh điều khiển phía trên của `EpubJacketCarousel` trên desktop (chỉ giữ nhóm nút kích thước `Vừa / Lớn / Cực đại` trên desktop, vì stage đã có mũi tên hai bên và dải dot indicator/bộ đếm `(X/17)` phía dưới); đồng thời khung preview trang lót đã co sát theo nội dung và hiển thị chữ rõ hơn. Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 
