@@ -4,6 +4,20 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-01 (Sửa Lỗi Trùng Khai Báo Bookerly `OPF-074` & Chữ `Ă` Hoa Trong Goatskin Brush)
+
+- Thêm/sửa:
+  - **Chống Trùng Khai Báo Font `Bookerly` (`src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/builders/asset-builder.ts`)**:
+    - Lọc trùng `neededFonts` và `resolveActiveFonts` theo mã chuẩn `findFont(name)?.id` thay vì so chuỗi thô, tránh việc chọn `Bookerly` (`bookerly-regular`) ở dropdown kết hợp với auto-embed `'Bookerly'` gây khai báo trùng `href="fonts/bookerly-regular.ttf"` trong `content.opf` (lỗi EPUBCheck `OPF-074`).
+  - **Sửa Chữ `Ă` Hoa Trong Font Goatskin Brush (`src/assets/fonts/goatskin-brush-regular.otf`)**:
+    - Dựng lại glyph `Abreve` (`U+0102`) trong bảng `CFF` từ `uni1EB6` (`Ặ`, bỏ contour dấu nặng bên dưới) và đồng bộ `hmtx['Abreve'] = (443, 1)` với `A`, `Acircumflex`, `uni1EB6`.
+  - **Kiểm Thử (`tests/epub-packer.test.ts`, `tests/epub-packer-lifecycle.test.ts`)**:
+    - Bổ sung 2 unit test kiểm tra không fetch trùng và chỉ khai báo `href="fonts/bookerly-regular.ttf"` đúng 1 lần trong `content.opf` khi chọn `bookerly-regular`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (544/544 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/builders/asset-builder.ts`, `src/assets/fonts/goatskin-brush-regular.otf`, `tests/epub-packer.test.ts`, `tests/epub-packer-lifecycle.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-01 (Bật Nén `DEFLATE` Cho Font Khi Đóng Gói EPUB)
 
 - Thêm/sửa:

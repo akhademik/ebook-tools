@@ -1150,6 +1150,34 @@ describe('epub-packer tests', () => {
 			consoleLogSpy.mockRestore();
 		});
 
+		it('should deduplicate Bookerly in manifest and ZIP when selected explicitly by id alongside Bookerly key', async () => {
+			const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+			const chapters = [
+				{ xmlId: 'chap1', title: 'Chương 1', fileName: 'chap_01', html: '<p>Nội dung</p>' }
+			];
+
+			await buildEpubBlob({ title: 'Dedup Bookerly' }, chapters, 'body {}', false, null, null, {
+				h1Font: 'bookerly-regular',
+				dropcapFont: 'bookerly-regular',
+				blobs: {
+					'bookerly-regular': new Blob(['bookerly-id']),
+					Bookerly: new Blob(['bookerly-alias'])
+				}
+			});
+
+			const opfCall = mockZipInstance.file.mock.calls.find((c) => c[0] === 'content.opf');
+			expect(opfCall).toBeDefined();
+			const opfXml = String(opfCall?.[1] ?? '');
+			const matches = opfXml.match(/href="fonts\/bookerly-regular\.ttf"/g) ?? [];
+			expect(matches).toHaveLength(1);
+
+			const fontWriteCalls = mockZipInstance.file.mock.calls.filter(
+				(c) => c[0] === 'bookerly-regular.ttf'
+			);
+			expect(fontWriteCalls).toHaveLength(1);
+			consoleLogSpy.mockRestore();
+		});
+
 		it('should inject separate font rules for h2 (main after h1) and h2SubFont (standalone or h2 + h2)', async () => {
 			const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 			const chapters = [

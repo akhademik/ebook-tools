@@ -396,16 +396,19 @@ export class EpubState {
 					];
 					for (const k of fontKeys) {
 						const fontName = fontsSnapshot[k];
-						if (
-							typeof fontName === 'string' &&
-							fontName !== 'default' &&
-							!neededFonts.includes(fontName)
-						) {
-							neededFonts.push(fontName);
+						if (typeof fontName === 'string' && fontName !== 'default') {
+							const canonicalId = findFont(fontName)?.id ?? fontName;
+							if (!neededFonts.some((n) => (findFont(n)?.id ?? n) === canonicalId)) {
+								neededFonts.push(fontName);
+							}
 						}
 					}
-					// Always embed Bookerly font if available
-					if (findFont('Bookerly') && !neededFonts.includes('Bookerly')) {
+					// Always embed Bookerly font if available (avoid duplicate if already selected via id/alias)
+					const bookerlyFont = findFont('Bookerly');
+					if (
+						bookerlyFont &&
+						!neededFonts.some((n) => (findFont(n)?.id ?? n) === bookerlyFont.id)
+					) {
 						neededFonts.push('Bookerly');
 					}
 

@@ -1123,5 +1123,37 @@ describe('EPUB Packer Lifecycle & Robustness (P1 & P2 fixes)', () => {
 			expect(state.status).toContain('Đã hủy đóng gói');
 			expect(state.status).not.toContain('Đang tải font chữ');
 		});
+
+		it('should not duplicate bookerly-regular.ttf in content.opf or fetch twice when Bookerly is explicitly selected in UI slots', async () => {
+			const state = new EpubState();
+			state.source.epubChapters = [
+				{
+					id: '1',
+					xmlId: 'item-0',
+					title: 'Chương 1',
+					fileName: 'chap_01',
+					html: '<h1>Chương 1</h1><p class="has-dropcap"><span class="dropcap">N</span>ội dung</p>'
+				}
+			];
+			state.metadata.title = 'Bookerly Dedup Test';
+			state.fonts.h1Font = 'bookerly-regular';
+			state.fonts.jacketTitleFont = 'bookerly-regular';
+			state.fonts.dropcapFont = 'bookerly-regular';
+			state.fonts.quoteFont = 'bookerly-regular';
+
+			const fetchMock = vi.fn().mockResolvedValue(new Response(new Blob(['bookerly-bytes'])));
+			vi.stubGlobal('fetch', fetchMock);
+
+			await state.processEpub();
+
+			expect(fetchMock).toHaveBeenCalledTimes(1);
+			expect(state.epubBlob).toBeInstanceOf(Blob);
+
+			const zip = await JSZip.loadAsync(await state.epubBlob!.arrayBuffer());
+			const opf = await zip.file('OEBPS/content.opf')?.async('string');
+			expect(opf).toBeDefined();
+			const bookerlyItems = opf!.match(/href="fonts\/bookerly-regular\.ttf"/g) ?? [];
+			expect(bookerlyItems).toHaveLength(1);
+		});
 	});
 });
