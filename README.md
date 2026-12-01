@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-11-30 20:58
-- Đã hoàn thành: Cố định chiều cao tối thiểu mặc định của khung xem trước trang lót (`.preview-wrap` trong `EpubJacketCarousel`) bằng tổng chiều cao của Mẫu 5 (`min-height: calc(24em + 2px)`), loại bỏ hoàn toàn hiện tượng nhảy chiều cao / glitch bố cục khi chuyển đổi giữa 17 mẫu ở mọi kích cỡ xem trước (`Vừa`, `Lớn`, `Cực đại`) và trên thiết bị di động. Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-01 09:01
+- Đã hoàn thành: Chuyển phương thức ghi font vào EPUB ZIP (`src/lib/epub-packer/builders/zip-writer.ts`) từ `STORE` (không nén) sang `DEFLATE` để giảm dung lượng file EPUB thành phẩm mà không cần sửa đổi file font gốc, kèm assertion kiểm tra trong `tests/epub-packer.test.ts`. Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

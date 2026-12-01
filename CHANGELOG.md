@@ -4,6 +4,44 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-01 (Bật Nén `DEFLATE` Cho Font Khi Đóng Gói EPUB)
+
+- Thêm/sửa:
+  - **Đóng Gói ZIP EPUB (`src/lib/epub-packer/builders/zip-writer.ts`)**:
+    - Đổi `fontsFolder.file(fileName, data, { compression: 'STORE' })` sang `{ compression: 'DEFLATE' }` để nén toàn bộ file font `.ttf` / `.otf` trong `OEBPS/fonts/` theo chuẩn EPUB (chỉ giữ `mimetype` ở `STORE`).
+  - **Kiểm Thử (`tests/epub-packer.test.ts`)**:
+    - Bổ sung assertion xác nhận font được ghi vào ZIP với `{ compression: 'DEFLATE' }`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/builders/zip-writer.ts`, `tests/epub-packer.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-01 (Bổ Sung Dấu Tiếng Việt Cho 5 Font Lỗi Nét Trong Kho Font)
+
+- Thêm/sửa:
+  - **Sửa Lỗi Glyph Tiếng Việt Bằng `fontTools` (`src/assets/fonts/*`)**:
+    - `akashi-regular.ttf`: Bổ sung dấu huyền (từ `ù`) cho chữ **`ỳ`** (`U+1EF3`).
+    - `hirosaki-regular.ttf`: Chuyển chữ **`ỵ`** (`U+1EF5`) sang composite glyph (`y` + `dotbelowcomb`) để bổ sung dấu nặng bên dưới.
+    - `goatskin-brush-regular.otf`: Bổ sung dấu chấm nặng bên dưới (từ `Ặ`) vào bảng `CFF` cho chữ **`Ậ`** (`U+1EAC`).
+    - `absolute-regular.ttf` & `lost-land-regular.ttf`: Bổ sung lại dấu chấm trên đầu chữ `i` cho ký tự **`ị`** (`U+1ECB`).
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/assets/fonts/akashi-regular.ttf`, `src/assets/fonts/hirosaki-regular.ttf`, `src/assets/fonts/goatskin-brush-regular.otf`, `src/assets/fonts/absolute-regular.ttf`, `src/assets/fonts/lost-land-regular.ttf`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-01 (Loại Bỏ 2 Font Thiếu Ký Tự Tiếng Việt Khỏi Kho Font Đóng Gói)
+
+- Thêm/sửa:
+  - **Kho Phông Chữ (`src/assets/fonts/`, `src/assets/fonts-metadata.json`)**:
+    - Xóa `sacred-bridge-old-regular.otf` và `sacred-bridge-old-italic.otf` do thiếu 102/178 ký tự tiếng Việt mở rộng (`ả, ạ, ă, â, đ, ơ, ư...`).
+    - Chạy `pnpm prebuild` (`scripts/generate-fonts-meta.js`) tái sinh `src/assets/fonts-metadata.json` với danh sách 52 font còn lại.
+  - **Kiểm Thử (`tests/epub-packer.test.ts`)**:
+    - Cập nhật assertion `AVAILABLE_FONTS.length` từ `54` xuống `52`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/assets/fonts/sacred-bridge-old-regular.otf` (đã xóa), `src/assets/fonts/sacred-bridge-old-italic.otf` (đã xóa), `src/assets/fonts-metadata.json`, `tests/epub-packer.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-11-30 (Cố Định Chiều Cao Preview Jacket Theo Mẫu 5 Để Loại Bỏ Glitch Khi Chọn Mẫu)
 
 - Thêm/sửa:
