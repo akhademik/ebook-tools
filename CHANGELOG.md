@@ -4,6 +4,20 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-01 (Tinh Chỉnh E-Ink Cho `DeBorstel Brush` & Bổ Sung `[ ] #` Cho `Air Balloon`)
+
+- Thêm/sửa:
+  - **`deborstel-brush-regular.ttf` (`DeBorstel Brush`)**:
+    - Vẽ lại `/` và `\` nghiêng gắt hơn (~39°, vượt chữ `l` 21.4° và `I` 13.1°), nét thẳng mảnh vừa (~64 units) để `20/11`, `về/ở` không còn bị nhầm sang `l`/`I` ở cỡ chữ nhỏ.
+    - Làm dày đều thân dấu `-`, `–`, `—` (~76–78 units) thay cho nét vuốt nhọn mảnh, chống đứt/mờ trên màn hình e-ink.
+    - Bổ sung cặp dấu `[` và `]` nét cọ nghiêng đồng bộ (~21°).
+  - **`air-balloon-regular.otf` (`Air Balloon`)**:
+    - Bổ sung thêm `[`, `]`, `#` ghép theo đúng độ dày nét gốc (~44–48 units) thay vì phụ thuộc fallback cho các ký tự tiêu đề hay dùng; chỉ giữ `{ }` và ký hiệu hiếm chưa ánh xạ để fallback.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (544/544 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/assets/fonts/deborstel-brush-regular.ttf`, `src/assets/fonts/air-balloon-regular.otf`, `src/assets/fonts-metadata.json`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-01 (Sửa Dấu `Fantomen`, Tái Tạo Glyph Cho `Air Balloon` & `DeBorstel Brush`, Xóa `Fantomen Press`)
 
 - Thêm/sửa:
