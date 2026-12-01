@@ -1621,7 +1621,7 @@ Câu 5: /https://a.com/ đứng ngay sau dấu mở nghiêng`;
 		});
 
 		it('should expose all bundled fonts sorted alphabetically with canonical ten-font-variation filenames and no brackets in display names', () => {
-			expect(AVAILABLE_FONTS.length).toBe(45);
+			expect(AVAILABLE_FONTS.length).toBe(44);
 			for (const font of AVAILABLE_FONTS) {
 				expect(font.name).not.toMatch(/\[|\]/);
 				expect(font.name.length).toBeGreaterThan(0);
@@ -1637,7 +1637,7 @@ Câu 5: /https://a.com/ đứng ngay sau dấu mở nghiêng`;
 			expect(findFont('IBM Plex Sans Italic')?.id).toBe('ibm-plex-sans-italic');
 			expect(findFont('Orcish')?.fileName).toBe('orcish-regular.ttf');
 			expect(findFont('Fantomen')?.fileName).toBe('fantomen-regular.ttf');
-			expect(findFont('Fantomen Press')?.fileName).toBe('fantomen-press-regular.ttf');
+			expect(findFont('Fantomen Press')).toBeNull();
 			expect(findFont('Jaapokki')?.fileName).toBe('jaapokki-regular.otf');
 			expect(findFont('Jaapokki Enchance')).toBeNull();
 			expect(findFont('Jaapokki Subtract')?.fileName).toBe('jaapokki-subtract.otf');
