@@ -853,6 +853,181 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 				].join('\n')
 			);
 		});
+
+		it('16. extracts bidirectional external Notes.xhtml (<a id="b1" href="../Text/Notes.xhtml#n1"><sup>[1]</sup></a> <-> <p id="n1">) accurately', async () => {
+			const zip = createSampleEpubZip([
+				{
+					id: 'ch002',
+					href: 'Text/CH002.xhtml',
+					content: `
+						<h1>Chương 2</h1>
+						<p>Illas hét lên. Thật ra anh đã nói: “Đưa phần việc của thằng ranh con này.” Thằng ranh con<a id="b1" href="../Text/Notes.xhtml#n1"><sup>[1]</sup></a> ấy là một bạn da đen nên đó là một câu chửi độc địa.</p>
+						<p>Xem lại <a href="CH002.xhtml#sec-ref">đoạn trước</a> không phải chú thích.</p>
+					`
+				},
+				{
+					id: 'notes',
+					href: 'Text/Notes.xhtml',
+					content: `
+						<h1>Chú thích</h1>
+						<p id="n1"><a href="../Text/CH002.xhtml#b1"><sup>[1]</sup></a> Dịch gượng từ “boy” trong tiếng Anh thường dùng với nghĩa “cậu con trai” nhưng nhiều người Mỹ lại dùng để gọi người da đen bất kể còn trẻ hay đã già, ra ý khinh miệt.</p>
+					`
+				}
+			]);
+
+			const result = await extractEpubToTxt(zip);
+
+			expect(result.text).toContain(
+				'Thằng ranh con{1} ấy là một bạn da đen nên đó là một câu chửi độc địa.'
+			);
+			expect(result.text).toContain('Xem lại đoạn trước không phải chú thích.');
+			expect(result.text).toContain(
+				'Chú thích:\n{1} Dịch gượng từ “boy” trong tiếng Anh thường dùng với nghĩa “cậu con trai” nhưng nhiều người Mỹ lại dùng để gọi người da đen bất kể còn trẻ hay đã già, ra ý khinh miệt.'
+			);
+			// No duplicate empty "@@ Chú thích" chapter header
+			expect(result.text).not.toContain('@@ Chú thích');
+		});
+
+		it('17. discovers un-spined Notes.xhtml via href links and handles Notes.xhtml appearing before chapters in spine', async () => {
+			// Case A: Notes.xhtml exists in archive/manifest but is omitted from <spine>
+			const unspinedZip = createSampleEpubZip(
+				[
+					{
+						id: 'ch1',
+						href: 'Text/CH001.xhtml',
+						content:
+							'<p>Từ ngữ đặc biệt<a id="b1" href="../Text/Notes.xhtml#n1"><sup>[1]</sup></a> trong chương.</p>'
+					},
+					{
+						id: 'notes',
+						href: 'Text/Notes.xhtml',
+						content:
+							'<p id="n1"><a href="../Text/CH001.xhtml#b1"><sup>[1]</sup></a> Giải thích ở file ngoài spine.</p>'
+					}
+				],
+				{ spineIds: ['ch1'] }
+			);
+
+			const unspinedRes = await extractEpubToTxt(unspinedZip);
+			expect(unspinedRes.text).toContain('Từ ngữ đặc biệt{1} trong chương.');
+			expect(unspinedRes.text).toContain('Chú thích:\n{1} Giải thích ở file ngoài spine.');
+
+			// Case B: Notes.xhtml appears BEFORE CH002.xhtml in <spine>
+			const notesFirstZip = createSampleEpubZip(
+				[
+					{
+						id: 'notes',
+						href: 'Text/Notes.xhtml',
+						content:
+							'<p id="n1"><a href="../Text/CH002.xhtml#b1"><sup>[1]</sup></a> Chú thích đặt đầu spine.</p>'
+					},
+					{
+						id: 'ch2',
+						href: 'Text/CH002.xhtml',
+						content:
+							'<p>Đoạn văn có chú thích<a id="b1" href="../Text/Notes.xhtml#n1"><sup>[1]</sup></a> ở sau.</p>'
+					}
+				],
+				{ spineIds: ['notes', 'ch2'] }
+			);
+
+			const notesFirstRes = await extractEpubToTxt(notesFirstZip);
+			expect(notesFirstRes.text).toContain('Đoạn văn có chú thích{1} ở sau.');
+			expect(notesFirstRes.text).toContain('Chú thích:\n{1} Chú thích đặt đầu spine.');
+		});
+
+		it('18. never drops non-footnote content in Notes.xhtml (plain notes or mixed prose + footnotes)', async () => {
+			// Case A: Notes.xhtml has plain text without recognized footnotes
+			const plainNotesZip = createSampleEpubZip([
+				{
+					id: 'ch1',
+					href: 'Text/CH001.xhtml',
+					content: '<h1>Chương 1</h1><p>Nội dung chính.</p>'
+				},
+				{
+					id: 'notes',
+					href: 'Text/Notes.xhtml',
+					content:
+						'<h1>Ghi chú của dịch giả</h1><p>Toàn bộ ghi chú dạng đoạn văn tự do không đánh số phải được giữ nguyên.</p>'
+				}
+			]);
+
+			const plainRes = await extractEpubToTxt(plainNotesZip);
+			expect(plainRes.text).toContain('@@ Ghi chú của dịch giả');
+			expect(plainRes.text).toContain(
+				'Toàn bộ ghi chú dạng đoạn văn tự do không đánh số phải được giữ nguyên.'
+			);
+
+			// Case B: Notes.xhtml has both extracted footnotes AND extra non-footnote commentary
+			const mixedNotesZip = createSampleEpubZip([
+				{
+					id: 'ch1',
+					href: 'Text/CH001.xhtml',
+					content: '<p>Chi tiết<a id="b1" href="../Text/Notes.xhtml#n1"><sup>[1]</sup></a>.</p>'
+				},
+				{
+					id: 'notes',
+					href: 'Text/Notes.xhtml',
+					content: `
+						<h1>Chú thích</h1>
+						<p id="n1"><a href="../Text/CH001.xhtml#b1"><sup>[1]</sup></a> Chú thích số một.</p>
+						<p>Bình luận bổ sung cuối sách không phải footnote đánh số.</p>
+					`
+				}
+			]);
+
+			const mixedRes = await extractEpubToTxt(mixedNotesZip);
+			expect(mixedRes.text).toContain('Chi tiết{1}.');
+			expect(mixedRes.text).toContain('Bình luận bổ sung cuối sách không phải footnote đánh số.');
+			expect(mixedRes.text).toContain('Chú thích:\n{1} Chú thích số một.');
+		});
+
+		it('19. applies both tool-standard structures and external list/div footnotes on external EPUBs without akhademik meta', async () => {
+			const zip = createSampleEpubZip([
+				{
+					id: 'c1',
+					href: 'c1.xhtml',
+					content: `
+						<h1>Chương 1</h1>
+						<div class="poem"><p>Thơ theo chuẩn tool</p></div>
+						<p>Chú thích kiểu tool<a class="noteref" href="endnotes.xhtml#fn1"><sup>1</sup></a> và kiểu ngoài<sup><a id="ref2" href="endnotes.xhtml#ftn2">2</a></sup>.</p>
+					`
+				},
+				{
+					id: 'endnotes',
+					href: 'endnotes.xhtml',
+					content: `
+						<aside epub:type="footnote" id="fn1" class="note"><p><a class="notenum" href="c1.xhtml">1.</a> Nội dung chuẩn tool.</p></aside>
+						<ol class="footnotes">
+							<li id="ftn2"><p>Nội dung trong thẻ li có link quay lại. <a href="c1.xhtml#ref2">[Quay lại]</a></p></li>
+						</ol>
+					`
+				}
+			]);
+
+			const result = await extractEpubToTxt(zip);
+			expect(result.text).toContain('[poem]\nThơ theo chuẩn tool\n[/poem]');
+			expect(result.text).toContain('Chú thích kiểu tool{1} và kiểu ngoài{2}.');
+			expect(result.text).toContain(
+				'Chú thích:\n{1} Nội dung chuẩn tool.\n{2} Nội dung trong thẻ li có link quay lại.'
+			);
+			expect(result.text).not.toContain('[Quay lại]');
+		});
+
+		it('20. converts external EPUBs exceeding 5,000 entries (e.g. 6,000+ chapters) cleanly under the 30,000 limit', async () => {
+			const count = 6000;
+			const chapters = Array.from({ length: count }, (_, idx) => ({
+				id: `c${idx + 1}`,
+				href: `Text/c${idx + 1}.xhtml`,
+				content: `<p>Chương ${idx + 1}</p>`
+			}));
+			const zip = createSampleEpubZip(chapters);
+			const result = await extractEpubToTxt(zip);
+
+			expect(result.chapterCount).toBe(count);
+			expect(result.text).toContain('Chương 1');
+			expect(result.text).toContain(`Chương ${count}`);
+		}, 15000);
 	});
 
 	describe('extractEpubMedia — Font, Image & Media ZIP Extraction', () => {

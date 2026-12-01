@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-01 14:32
-- Đã hoàn thành: Hoàn thiện chi tiết hiển thị cho 3 font theo đánh giá thực tế (`air-balloon-regular.otf` bổ sung thêm `[`, `]`, `#` đồng bộ nét gốc và chỉ fallback `{ }`; `fantomen-regular.ttf` chuẩn hóa dấu sắc/huyền và xóa `fantomen-press-regular.ttf`; `deborstel-brush-regular.ttf` vẽ lại `/` & `\` nghiêng ~39° mảnh hơn tránh nhầm với `l`/`I`, tăng độ dày `- – —` chống mờ trên e-ink, và bổ sung `[ ]`). Toàn bộ pipeline đạt chuẩn cho 44 font (544/544 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-01 17:21
+- Đã hoàn thành: Nâng cấp bộ chuyển đổi `EPUB → TXT` tách rõ 2 nhánh dựa trên chữ ký OPF (`akhademik & vc`): nhánh 1 giữ nguyên reverse-engine chuẩn; nhánh 2 (EPUB ngoài) kết hợp bộ nhận diện chuẩn của tool với bộ quét 2-pass đồ thị liên kết (`noteref ↔ footnote`) trong `src/lib/epub-to-txt/external-footnotes.ts`, tự nạp file liên kết ngoài `<spine>` và bảo toàn nội dung `Notes.xhtml`. Nâng ngưỡng `MAX_EPUB_TOTAL_ENTRIES` lên `30.000`, tối ưu `chapterPaths` (`O(N)`) + giải phóng DOM từng chương (`WeakMap`), và nâng ngưỡng `MAX_TXT_FILE_SIZE` từ `50MB` lên `150MB`. Toàn bộ pipeline đạt chuẩn (551/551 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

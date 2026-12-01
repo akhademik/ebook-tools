@@ -124,11 +124,11 @@ describe('Shared ZIP Safety Layer', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('should expose default EPUB limits matching 5000 entries / 50MB / 500MB', () => {
-		expect(MAX_EPUB_TOTAL_ENTRIES).toBe(5000);
+	it('should expose default EPUB limits matching 30000 entries / 50MB / 500MB', () => {
+		expect(MAX_EPUB_TOTAL_ENTRIES).toBe(30000);
 		expect(MAX_EPUB_SINGLE_ENTRY_SIZE).toBe(50 * 1024 * 1024);
 		expect(MAX_EPUB_TOTAL_UNCOMPRESSED_SIZE).toBe(500 * 1024 * 1024);
-		expect(DEFAULT_EPUB_ZIP_LIMITS.maxEntries).toBe(5000);
+		expect(DEFAULT_EPUB_ZIP_LIMITS.maxEntries).toBe(30000);
 		expect(DEFAULT_EPUB_ZIP_LIMITS.maxSingleEntrySize).toBe(50 * 1024 * 1024);
 		expect(DEFAULT_EPUB_ZIP_LIMITS.maxTotalUncompressedSize).toBe(500 * 1024 * 1024);
 	});
@@ -299,6 +299,21 @@ describe('Shared ZIP Safety Layer', () => {
 	});
 
 	describe('Pre-decompression quota checks & raw CD pre-flight', () => {
+		it('should allow large multi-chapter EPUB archives (e.g. 8500 entries) up to MAX_EPUB_TOTAL_ENTRIES and reject > 30000', () => {
+			const makeFakeZip = (count: number): JSZip => {
+				const files: Record<string, { dir: boolean; _data: { uncompressedSize: number } }> = {};
+				for (let i = 0; i < count; i++) {
+					files[`OEBPS/Text/ch${i}.xhtml`] = { dir: false, _data: { uncompressedSize: 100 } };
+				}
+				return { files } as unknown as JSZip;
+			};
+
+			expect(() => validateZipArchiveSafety(makeFakeZip(8500))).not.toThrow();
+			expect(() => validateZipArchiveSafety(makeFakeZip(MAX_EPUB_TOTAL_ENTRIES + 1))).toThrow(
+				ZipSafetyError
+			);
+		});
+
 		it('should reject archive exceeding maxEntries before JSZip.loadAsync', async () => {
 			const rawZip = buildRawZipBuffer([
 				{ name: 'a.txt', content: '1' },
