@@ -5,6 +5,7 @@ import { resolveRelativePath } from '$lib/epub-editor/epub-editor';
 import type { ExternalFootnoteCandidate, ExternalFootnotePlan } from '$lib/types/epub-to-txt.type';
 import {
 	Logger,
+	toAsciiSlug,
 	loadSafeEpubZip,
 	validateZipArchiveSafety,
 	createZipExtractionBudget,
@@ -2150,13 +2151,7 @@ export async function extractEpubToTxt(
 	const charCount = finalText.length;
 	const wordCount = finalText ? finalText.split(/\s+/).filter(Boolean).length : 0;
 
-	const baseFileName =
-		(metadata.title || originalName)
-			.toLowerCase()
-			.normalize('NFD')
-			.replace(/[\u0300-\u036f]/g, '')
-			.replace(/[^a-z0-9]+/g, '-')
-			.replace(/^-+|-+$/g, '') || 'ebook';
+	const baseFileName = toAsciiSlug(metadata.title || originalName, 'ebook');
 
 	const outFileName = `${baseFileName}.txt`;
 	const txtBlob = new Blob([finalText], { type: 'text/plain;charset=utf-8' });

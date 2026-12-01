@@ -461,7 +461,7 @@ export class EpubState {
 					Logger.info('[EpubState]', 'buildEpubBlob returned blob successfully');
 					this.epubBlob = blob;
 					this.packedInputSignature = packStartSignature;
-					this.status = `Hoàn tất — ${chaptersSnapshot.length} chương đã được đóng gói thành công! Vui lòng nhấn nút 'Tải file .EPUB' để tải về.`;
+					this.status = '';
 				} catch (err: unknown) {
 					if (ac.signal.aborted || this.packGeneration !== currentGen) return;
 					const errorMsg = err instanceof Error ? err.message : String(err);

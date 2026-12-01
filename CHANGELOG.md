@@ -4,6 +4,77 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-01 (Bỏ Các Dòng Thừa Ở Bước Đóng Gói EPUB)
+
+- Thêm/sửa:
+  - **Xóa các thông báo và hàng tóm tắt trùng lặp ở Bước 5 (`src/routes/epub-packer/+page.svelte`, `src/lib/epub-packer/epub-state.svelte.ts`)**:
+    - Xóa banner `"Đã đủ để đóng gói file EPUB"` ở cột phải (chỉ giữ cảnh báo khi thiếu nội dung hoặc thiếu ảnh minh họa).
+    - Xóa status `"Đã đóng gói thành công! Vui lòng nhấn nút 'Tải file .EPUB' để tải về."` sau khi `processEpub()` hoàn tất (`this.status = ''`).
+    - Xóa hàng `"Nguồn tài liệu"` ở cột trái vì tiêu đề `Tóm tắt thông tin sách` đã hiển thị badge số chương.
+  - **Kiểm thử (`tests/epub-packer-lifecycle.test.ts`, `tests-e2e/epub-download-inspection.spec.ts`)**:
+    - Cập nhật unit test và E2E test để xác minh không hiển thị các chuỗi thừa trên và `status` được xóa sạch sau khi đóng gói.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (554/554 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5288 nodes, 11875 edges, 295 communities.
+- File chính bị ảnh hưởng: `src/routes/epub-packer/+page.svelte`, `src/lib/epub-packer/epub-state.svelte.ts`, `tests/epub-packer-lifecycle.test.ts`, `tests-e2e/epub-download-inspection.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-01 (Tinh Gọn Panel Tóm Tắt Bước 5 & Hiển Thị Dung Lượng File EPUB Đã Đóng Gói)
+
+- Thêm/sửa:
+  - **Dùng chung helper định dạng dung lượng (`src/lib/utils/text.ts`, `src/lib/epub-editor/cleaner/reference-extractor.ts`)**:
+    - Đưa `formatByteSize()` về `$lib/utils` để dùng chung giữa EPUB Packer và EPUB Cleaner (giữ re-export tại `reference-extractor.ts` để tương thích ngược, không trùng lặp logic).
+  - **Tinh gọn cột trái Bước 5 (`src/routes/epub-packer/+page.svelte`)**:
+    - Bỏ hàng `Font chữ tiêu đề`, thay hàng `Bìa và hoa văn` bằng `Dung lượng file EPUB` (hiển thị `Chưa đóng gói` khi chưa đóng gói/bị vô hiệu hóa và hiển thị dung lượng thực tế từ `epubState.epubBlob.size` sau khi đóng gói).
+    - Xóa toàn bộ nút `Sửa →` ở các hàng thông tin trong panel tóm tắt bên trái.
+  - **Kiểm thử E2E (`tests-e2e/epub-download-inspection.spec.ts`)**:
+    - Xác minh panel tóm tắt Bước 5 hiển thị `Dung lượng file EPUB` (`Chưa đóng gói` trước khi đóng gói, chuyển sang dung lượng `B`/`KB`/`MB` sau khi đóng gói) và không còn `Font chữ tiêu đề`, `Bìa và hoa văn` hay nút `Sửa →`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (554/554 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5287 nodes, 11871 edges, 273 communities.
+- File chính bị ảnh hưởng: `src/routes/epub-packer/+page.svelte`, `src/lib/utils/text.ts`, `src/lib/epub-editor/cleaner/reference-extractor.ts`, `tests-e2e/epub-download-inspection.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-01 (Bỏ Ô Nhập Tên File Ở Bước Đóng Gói & Tự Bỏ Dấu Tên File `.TXT` Mặc Định)
+
+- Thêm/sửa:
+  - **Bỏ ô sửa tên file tải về (`src/lib/epub-packer/components/EpubPackSection.svelte`)**:
+    - Xóa ô nhập `Tên file EPUB` và dòng `File tải về:` ở Bước 5 để người dùng chọn tên trực tiếp khi trình duyệt mở hộp thoại lưu file.
+  - **Tên file mặc định không dấu dùng chung (`src/lib/utils/text.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-to-txt/media-extractor.ts`)**:
+    - Thêm helper `toAsciiSlug()` (khử toàn bộ dấu tiếng Việt kể cả `đ`/`Đ` thành ASCII không dấu) và áp dụng cho tên EPUB mặc định từ file `.txt`/`.zip` đầu vào (cũng như dùng chung cho `epub-to-txt.ts` và `media-extractor.ts`).
+  - **Kiểm thử (`tests/helpers.test.ts`, `tests/epub-packer-lifecycle.test.ts`)**:
+    - Bổ sung 3 test cho `toAsciiSlug()` và tên file mặc định `dau-pha-thuong-khung.epub` khi nạp `Đấu Phá Thương Khung.txt`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (554/554 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/components/EpubPackSection.svelte`, `src/lib/utils/text.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-to-txt/media-extractor.ts`, `tests/helpers.test.ts`, `tests/epub-packer-lifecycle.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-01 (Phân Biệt Màu & Trạng Thái Enable/Disable Theo Giai Đoạn Cho Nút Bấm `TXT → EPUB`)
+
+- Thêm/sửa:
+  - **Thành phần nút dùng chung (`src/lib/components/Button.svelte`, `DESIGN_SYSTEM.md`)**:
+    - Tách rõ màu trạng thái `disabled` theo bảng màu Solarized (`bg-panel text-text-mute border border-border-color shadow-none opacity-65 cursor-not-allowed`) thay cho kiểu giữ nguyên màu xanh `bg-accent-color` mờ 70% trước đây.
+  - **Điều phối nút theo giai đoạn (`src/lib/epub-packer/components/EpubPackSection.svelte`, `src/routes/epub-packer/+page.svelte`, `src/lib/epub-packer/components/EpubCoverSection.svelte`)**:
+    - Bước 1 (`Nguồn`): Ẩn nút `Tiếp: Thông tin sách →` khi chưa nạp file sách, chỉ hiển thị và kích hoạt sau khi đã nạp file hợp lệ.
+    - Bước 5 (`Đóng gói`): Khóa `Đóng gói file EPUB` khi chưa có chương, đang thiếu ảnh minh họa `[hinh-N]`, đang xử lý, hoặc đã đóng gói xong (`isDownloadReady`); tự động bật lại nếu chỉnh sửa dữ liệu. Đồng thời chuyển nút `Tải file .EPUB` sang nổi bật (`variant="primary"`) ngay khi sẵn sàng tải.
+    - Bước 3 (`Bìa sách`): Khóa `Khôi phục lề` và các nút `−20` khi giá trị cắt lề đang bằng `0`.
+  - **Kiểm thử (`tests-e2e/epub-workflow.spec.ts`)**:
+    - Bổ sung kiểm tra bật/tắt tuần tự các nút Bước 1 → Bước 5 trước và sau khi đóng gói EPUB.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (551/551 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/components/Button.svelte`, `src/lib/epub-packer/components/EpubPackSection.svelte`, `src/lib/epub-packer/components/EpubCoverSection.svelte`, `src/routes/epub-packer/+page.svelte`, `tests-e2e/epub-workflow.spec.ts`, `DESIGN_SYSTEM.md`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-01 (Cập Nhật Thông Báo Hoàn Tất Đóng Gói EPUB)
+
+- Thêm/sửa:
+  - **Thông báo đóng gói (`src/lib/epub-packer/epub-state.svelte.ts`)**:
+    - Đổi nội dung `status` sau khi đóng gói xong từ `Hoàn tất — N chương đã được đóng gói thành công! Vui lòng nhấn nút 'Tải file .EPUB' để tải về.` thành `Đã đóng gói thành công! Vui lòng nhấn nút 'Tải file .EPUB' để tải về.`.
+  - **Kiểm thử (`tests/epub-packer-lifecycle.test.ts`)**:
+    - Cập nhật assertion theo thông báo mới.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (551/551 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/epub-state.svelte.ts`, `tests/epub-packer-lifecycle.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-01 (Nâng Giới Hạn File `.TXT` Lên 150MB)
 
 - Thêm/sửa:

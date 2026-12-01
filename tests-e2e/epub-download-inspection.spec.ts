@@ -103,18 +103,29 @@ test.describe('End-to-End Browser File Download & Deep Structure Inspection', ()
 			timeout: 10000
 		});
 
-		// 3. Navigate to Step 5 (Đóng gói) & Trigger EPUB Packing
+		// 3. Navigate to Step 5 (Đóng gói) & verify summary panel before/after packing
 		await page
 			.getByRole('button', { name: /Đóng gói/i })
 			.first()
 			.click();
+		const summaryCard = page.getByText('Tóm tắt thông tin sách').locator('..').locator('..');
+		await expect(summaryCard).toContainText('Dung lượng file EPUB');
+		await expect(page.getByTestId('packed-epub-size')).toHaveText('Chưa đóng gói');
+		await expect(summaryCard).not.toContainText('Nguồn tài liệu');
+		await expect(summaryCard).not.toContainText('Font chữ tiêu đề');
+		await expect(summaryCard).not.toContainText('Bìa và hoa văn');
+		await expect(summaryCard.getByRole('button', { name: /Sửa/i })).toHaveCount(0);
+		await expect(page.getByText('Đã đủ để đóng gói file EPUB')).toHaveCount(0);
+
 		const packBtn = page.getByRole('button', { name: /Đóng gói file EPUB/i }).first();
 		await expect(packBtn).toBeEnabled();
 		await packBtn.click();
 
-		// 4. Wait for download button & trigger download
+		// 4. Wait for download button & packed size, then trigger download
 		const downloadBtn = page.getByRole('button', { name: /Tải file \.EPUB/i }).first();
-		await expect(downloadBtn).toBeVisible({ timeout: 25000 });
+		await expect(downloadBtn).toBeEnabled({ timeout: 25000 });
+		await expect(page.getByTestId('packed-epub-size')).toHaveText(/\d+(\.\d+)?\s*(B|KB|MB)/);
+		await expect(page.getByText(/Đã đóng gói thành công/i)).toHaveCount(0);
 
 		const downloadPromise = page.waitForEvent('download');
 		await downloadBtn.click();

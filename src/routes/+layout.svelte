@@ -439,9 +439,6 @@
 						{isDark ? 'Giao diện Sáng' : 'Giao diện Tối'}
 					</span>
 				</span>
-				<span class="text-xs text-text-mute font-mono {isCollapsed ? 'md:hidden' : 'inline'}">
-					Đổi
-				</span>
 			</button>
 		</div>
 	</aside>

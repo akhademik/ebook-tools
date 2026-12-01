@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-01 17:21
-- Đã hoàn thành: Nâng cấp bộ chuyển đổi `EPUB → TXT` tách rõ 2 nhánh dựa trên chữ ký OPF (`akhademik & vc`): nhánh 1 giữ nguyên reverse-engine chuẩn; nhánh 2 (EPUB ngoài) kết hợp bộ nhận diện chuẩn của tool với bộ quét 2-pass đồ thị liên kết (`noteref ↔ footnote`) trong `src/lib/epub-to-txt/external-footnotes.ts`, tự nạp file liên kết ngoài `<spine>` và bảo toàn nội dung `Notes.xhtml`. Nâng ngưỡng `MAX_EPUB_TOTAL_ENTRIES` lên `30.000`, tối ưu `chapterPaths` (`O(N)`) + giải phóng DOM từng chương (`WeakMap`), và nâng ngưỡng `MAX_TXT_FILE_SIZE` từ `50MB` lên `150MB`. Toàn bộ pipeline đạt chuẩn (551/551 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-01 19:33
+- Đã hoàn thành: Làm sạch giao diện Bước 5 (`src/routes/epub-packer/+page.svelte`, `src/lib/epub-packer/epub-state.svelte.ts`) — bỏ dòng `"Đã đủ để đóng gói file EPUB"`, xóa thông báo trạng thái `"Đã đóng gói thành công! Vui lòng nhấn nút 'Tải file .EPUB' để tải về."` sau khi đóng gói xong, bỏ hàng `"Nguồn tài liệu"` (do đã có badge số chương ở tiêu đề), giữ panel tóm tắt gồm tên sách/tác giả và `Dung lượng file EPUB`; đồng thời hoàn thiện tên file mặc định không dấu (`toAsciiSlug`), enable/disable theo từng giai đoạn, tách 2 nhánh `EPUB → TXT` bảo toàn `Notes.xhtml`, và ngưỡng `30.000` entries / `150MB` `.TXT`. Toàn bộ pipeline đạt chuẩn (554/554 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

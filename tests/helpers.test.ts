@@ -46,6 +46,7 @@ await import('../src/lib/utils/pdf');
 const utilsModule = await import('../src/lib/utils');
 const {
 	slugify,
+	toAsciiSlug,
 	ensureZipExt,
 	ensureEpubExt,
 	triggerDownload,
@@ -82,6 +83,21 @@ describe('utils tests', () => {
 			expect(slugify(123)).toBe('untitled');
 			expect(slugify('')).toBe('untitled');
 			expect(slugify('   ')).toBe('untitled');
+		});
+	});
+
+	describe('toAsciiSlug', () => {
+		it('should strip Vietnamese diacritics including đ/Đ and normalize to ASCII hyphenated slug', () => {
+			expect(toAsciiSlug('Đấu Phá Thương Khung')).toBe('dau-pha-thuong-khung');
+			expect(toAsciiSlug('Đất Phương Nam (Bản Đẹp)')).toBe('dat-phuong-nam-ban-dep');
+			expect(toAsciiSlug('aaaa')).toBe('aaaa');
+			expect(toAsciiSlug('Chương 1.2')).toBe('chuong-1-2');
+		});
+
+		it('should return fallback for empty or non-alphanumeric inputs', () => {
+			expect(toAsciiSlug('', 'ten-sach')).toBe('ten-sach');
+			expect(toAsciiSlug('---', 'ten-sach')).toBe('ten-sach');
+			expect(toAsciiSlug(null, 'ebook')).toBe('ebook');
 		});
 	});
 

@@ -245,6 +245,18 @@ describe('EPUB Packer Lifecycle & Robustness (P1 & P2 fixes)', () => {
 			);
 		});
 
+		it('should set default EPUB download filename by stripping Vietnamese diacritics from TXT filename', async () => {
+			const state = new EpubState();
+			const txtFile = new File(['@@ Chương 1\nNội dung.'], 'Đấu Phá Thương Khung.txt', {
+				type: 'text/plain'
+			});
+
+			await state.source.handleFile(txtFile);
+
+			expect(state.metadata.epubOutName).toBe('dau-pha-thuong-khung');
+			expect(state.metadata.epubOutNamePreview).toBe('dau-pha-thuong-khung.epub');
+		});
+
 		it('should reject single huge markdown file based on _data.uncompressedSize before calling async', async () => {
 			const source = new EpubSourceState({
 				getTitle: () => 'Test'
@@ -601,7 +613,7 @@ describe('EPUB Packer Lifecycle & Robustness (P1 & P2 fixes)', () => {
 
 			// Packing result of Sách Cũ must NOT be recorded as epubBlob
 			expect(state.epubBlob).toBeNull();
-			expect(state.status).not.toContain('Hoàn tất');
+			expect(state.status).not.toContain('Đã đóng gói thành công');
 		});
 
 		it('should snapshot metadata and chapters at invocation time and not mutate during packing', async () => {
@@ -630,7 +642,8 @@ describe('EPUB Packer Lifecycle & Robustness (P1 & P2 fixes)', () => {
 			await processPromise;
 
 			expect(state.epubBlob).toBeInstanceOf(Blob);
-			expect(state.status).toContain('Hoàn tất — 1 chương đã được đóng gói thành công');
+			expect(state.status).toBe('');
+			expect(state.hasStaleOutput).toBe(true);
 		});
 
 		it('should use cover crop snapshot parameters rather than mutating instance state', async () => {
@@ -795,7 +808,8 @@ describe('EPUB Packer Lifecycle & Robustness (P1 & P2 fixes)', () => {
 			await p2;
 
 			expect(state.packGeneration).toBe(firstGen);
-			expect(state.status).toContain('Hoàn tất');
+			expect(state.status).toBe('');
+			expect(state.isDownloadReady).toBe(true);
 		});
 
 		it('should discard slower cover file result if a newer cover file is selected', async () => {

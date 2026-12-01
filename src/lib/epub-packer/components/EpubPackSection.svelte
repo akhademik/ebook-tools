@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Input from '$lib/components/Input.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import type { EpubState } from '../epub-state.svelte';
 
@@ -9,32 +8,27 @@
 	}
 
 	let { epubState, onDownload }: Props = $props();
+
+	const hasChapters = $derived(epubState.source.epubChapters.length > 0);
+	const hasValidIllustrations = $derived(
+		epubState.source.fileType !== 'txt' || epubState.illustrationValidation.isValid
+	);
+	const canPack = $derived(
+		hasChapters && hasValidIllustrations && !epubState.processing && !epubState.isDownloadReady
+	);
+	const canDownload = $derived(epubState.isDownloadReady && !epubState.processing);
 </script>
 
 <div class="animate-fade-in">
-	<div class="mb-5">
-		<Input
-			bind:value={epubState.metadata.epubOutName}
-			label="Tên file EPUB"
-			placeholder="ten-sach"
-		/>
-		<p class="text-sm text-text-mute mt-2">
-			File tải về: <span class="text-text-color font-mono"
-				>{epubState.metadata.epubOutNamePreview}</span
-			>
-		</p>
-	</div>
-
-	<div class="space-y-3 mt-6">
-		<Button
-			onclick={() => epubState.processEpub()}
-			disabled={epubState.source.epubChapters.length === 0 || epubState.processing}
-			variant="primary"
-			size="lg"
-		>
+	<div class="space-y-3">
+		<Button onclick={() => epubState.processEpub()} disabled={!canPack} variant="primary" size="lg">
 			{epubState.processing ? 'Đang đóng gói...' : 'Đóng gói file EPUB'}
 		</Button>
-		<Button onclick={() => onDownload()} disabled={!epubState.isDownloadReady} variant="secondary">
+		<Button
+			onclick={() => onDownload()}
+			disabled={!canDownload}
+			variant={canDownload ? 'primary' : 'secondary'}
+		>
 			Tải file .EPUB
 		</Button>
 	</div>

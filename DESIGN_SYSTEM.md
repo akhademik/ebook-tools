@@ -78,7 +78,7 @@ Trong Tailwind v4, các biến trên được tích hợp qua `@theme`:
   - `secondary`: Nền trong suốt hoặc `panel-2`, viền `border border-field-border text-text-color hover:bg-panel`
   - `amber`: `bg-amber-color hover:bg-amber-600 text-brand-bg shadow-sm`
   - `danger`: `bg-red-500 hover:bg-red-600 text-white shadow-sm`
-- **Trạng thái `disabled`**: Độ mờ 70%, `cursor-not-allowed`.
+- **Trạng thái `disabled`**: Nền trung tính `bg-panel`, chữ mờ `text-text-mute`, viền `border border-border-color`, `opacity-65`, `shadow-none`, `cursor-not-allowed` (tách biệt hoàn toàn khỏi màu nổi khi nút có thể bấm).
 
 ### 4.2 Ô nhập liệu (`Input.svelte`)
 
