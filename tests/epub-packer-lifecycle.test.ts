@@ -7,6 +7,7 @@ import { assembleEpubZip, buildEpubBlob } from '../src/lib/epub-packer/builders/
 import JSZip from 'jszip';
 import type { EpubMetadata, EpubChapterItem, IllustrationImageItem } from '$lib/types';
 import {
+	MAX_TXT_FILE_SIZE,
 	MAX_ZIP_MARKDOWN_FILES,
 	MAX_ZIP_SINGLE_MD_SIZE,
 	MAX_ZIP_TOTAL_ENTRIES,
@@ -206,6 +207,42 @@ describe('EPUB Packer Lifecycle & Robustness (P1 & P2 fixes)', () => {
 				`File .ZIP chứa quá nhiều tệp hoặc thư mục (${MAX_ZIP_TOTAL_ENTRIES + 1} mục`
 			);
 			expect(source.epubRawFiles).toEqual([]);
+		});
+
+		it('should allow TXT files up to 150MB and reject TXT files over 150MB', async () => {
+			expect(MAX_TXT_FILE_SIZE).toBe(150 * 1024 * 1024);
+
+			const source = new EpubSourceState({
+				getTitle: () => 'Test',
+				onFileLoaded: vi.fn(),
+				onTxtParsed: vi.fn()
+			});
+
+			// 100MB TXT (> old 50MB limit, <= 150MB) should be accepted
+			const encoded = new TextEncoder().encode('@@ Chương 1\nNội dung hợp lệ.');
+			const largeAllowedTxt = {
+				name: 'tien-hiep-100mb.txt',
+				size: 100 * 1024 * 1024,
+				type: 'text/plain',
+				arrayBuffer: async () => encoded.buffer
+			} as unknown as File;
+
+			await source.handleFile(largeAllowedTxt);
+			expect(source.parseIsError).toBe(false);
+			expect(source.epubChapters.length).toBeGreaterThanOrEqual(1);
+
+			// 151MB TXT (> 150MB) should be rejected cleanly
+			const oversizedTxt = {
+				name: 'too-large-151mb.txt',
+				size: 151 * 1024 * 1024,
+				type: 'text/plain'
+			} as unknown as File;
+
+			await source.handleFile(oversizedTxt);
+			expect(source.parseIsError).toBe(true);
+			expect(source.parseStatus).toBe(
+				'Dung lượng file .TXT vượt quá giới hạn cho phép (tối đa 150MB).'
+			);
 		});
 
 		it('should reject single huge markdown file based on _data.uncompressedSize before calling async', async () => {

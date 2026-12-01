@@ -304,3 +304,154 @@ export function findElements(
 	}
 	return results;
 }
+
+const NAMED_ENTITIES: Record<string, string> = {
+	'&nbsp;': ' ',
+	'&ensp;': ' ',
+	'&emsp;': ' ',
+	'&thinsp;': ' ',
+	'&amp;': '&',
+	'&lt;': '<',
+	'&gt;': '>',
+	'&quot;': '"',
+	'&apos;': "'",
+	'&laquo;': '«',
+	'&raquo;': '»',
+	'&lsquo;': '‘',
+	'&rsquo;': '’',
+	'&ldquo;': '“',
+	'&rdquo;': '”',
+	'&sbquo;': '‚',
+	'&bdquo;': '„',
+	'&lsaquo;': '‹',
+	'&rsaquo;': '›',
+	'&ndash;': '–',
+	'&mdash;': '—',
+	'&hellip;': '…',
+	'&bull;': '•',
+	'&middot;': '·',
+	'&dagger;': '†',
+	'&Dagger;': '‡',
+	'&sect;': '§',
+	'&para;': '¶',
+	'&deg;': '°',
+	'&plusmn;': '±',
+	'&times;': '×',
+	'&divide;': '÷',
+	'&minus;': '−',
+	'&permil;': '‰',
+	'&prime;': '′',
+	'&Prime;': '″',
+	'&frac12;': '½',
+	'&frac14;': '¼',
+	'&frac34;': '¾',
+	'&larr;': '←',
+	'&uarr;': '↑',
+	'&rarr;': '→',
+	'&darr;': '↓',
+	'&harr;': '↔',
+	'&infin;': '∞',
+	'&asymp;': '≈',
+	'&ne;': '≠',
+	'&le;': '≤',
+	'&ge;': '≥',
+	'&cent;': '¢',
+	'&pound;': '£',
+	'&yen;': '¥',
+	'&euro;': '€',
+	'&copy;': '©',
+	'&reg;': '®',
+	'&trade;': '™',
+	'&iexcl;': '¡',
+	'&iquest;': '¿',
+	'&sup1;': '¹',
+	'&sup2;': '²',
+	'&sup3;': '³',
+	'&ordf;': 'ª',
+	'&ordm;': 'º',
+	'&aacute;': 'á',
+	'&agrave;': 'à',
+	'&atilde;': 'ã',
+	'&acirc;': 'â',
+	'&auml;': 'ä',
+	'&aring;': 'å',
+	'&aelig;': 'æ',
+	'&eacute;': 'é',
+	'&egrave;': 'è',
+	'&ecirc;': 'ê',
+	'&euml;': 'ë',
+	'&iacute;': 'í',
+	'&igrave;': 'ì',
+	'&icirc;': 'î',
+	'&iuml;': 'ï',
+	'&oacute;': 'ó',
+	'&ograve;': 'ò',
+	'&otilde;': 'õ',
+	'&ocirc;': 'ô',
+	'&ouml;': 'ö',
+	'&oslash;': 'ø',
+	'&oelig;': 'œ',
+	'&uacute;': 'ú',
+	'&ugrave;': 'ù',
+	'&ucirc;': 'û',
+	'&uuml;': 'ü',
+	'&yacute;': 'ý',
+	'&yuml;': 'ÿ',
+	'&ccedil;': 'ç',
+	'&ntilde;': 'ñ',
+	'&scaron;': 'š',
+	'&eth;': 'ð',
+	'&thorn;': 'þ',
+	'&szlig;': 'ß'
+};
+
+function safeFromCodePoint(cp: number): string {
+	if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+		return '';
+	}
+	try {
+		return String.fromCodePoint(cp);
+	} catch {
+		return '';
+	}
+}
+
+/**
+ * Decode HTML/XML named and numerical entities.
+ */
+export function decodeHtmlEntities(text: string): string {
+	if (!text) return '';
+
+	// 1. Decode decimal numeric entities &#123;
+	let decoded = text.replace(/&#(\d+);/g, (_, dec) => safeFromCodePoint(parseInt(dec, 10)));
+
+	// 2. Decode hex numeric entities &#x1F600;
+	decoded = decoded.replace(/&#x([0-9a-f]+);/gi, (_, hex) => safeFromCodePoint(parseInt(hex, 16)));
+
+	// 3. Decode named entities (exact-case match first for symbols like &Dagger;/&Prime;, then initial uppercase casing)
+	decoded = decoded.replace(/&[a-zA-Z0-9]+;/g, (match) => {
+		if (match in NAMED_ENTITIES) return NAMED_ENTITIES[match];
+		const lower = match.toLowerCase();
+		const mapped = NAMED_ENTITIES[lower];
+		if (!mapped) return match;
+		if (match === '&szlig;') return mapped;
+		return match[1] === match[1].toUpperCase() && match[1] !== match[1].toLowerCase()
+			? mapped.toUpperCase()
+			: mapped;
+	});
+
+	return decoded;
+}
+
+export function getPlainDomText(node: DomNode): string {
+	if (node.type === 'text') {
+		return decodeHtmlEntities(node.text);
+	}
+	if (node.tag === 'br') return '\n';
+	if (node.tag === 'script' || node.tag === 'style' || node.tag === 'noscript') return '';
+	let out = '';
+	for (const child of node.children) {
+		out += getPlainDomText(child);
+	}
+	return out;
+}

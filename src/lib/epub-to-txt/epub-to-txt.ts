@@ -2,6 +2,7 @@
 import JSZip from 'jszip';
 import { findOpfPath, extractBookMetadata } from '$lib/epub-editor/epub-book-ops';
 import { resolveRelativePath } from '$lib/epub-editor/epub-editor';
+import type { ExternalFootnoteCandidate, ExternalFootnotePlan } from '$lib/types/epub-to-txt.type';
 import {
 	Logger,
 	loadSafeEpubZip,
@@ -11,6 +12,8 @@ import {
 } from '$lib/utils';
 import {
 	parseHtmlToDom,
+	decodeHtmlEntities,
+	getPlainDomText,
 	hasClass,
 	hasAnyClass,
 	getAttr,
@@ -18,6 +21,16 @@ import {
 	type DomElementNode,
 	type DomNode
 } from './html-dom';
+import {
+	analyzeExternalFootnotes,
+	collectLinkedReadableDocPaths,
+	isEmptyOrNotesHeaderOnlyDom,
+	isNotesFilename,
+	isPureTocNavDocument,
+	type LoadedEpubDocument
+} from './external-footnotes';
+
+export { decodeHtmlEntities };
 
 export interface EpubToTxtResult {
 	text: string;
@@ -28,144 +41,6 @@ export interface EpubToTxtResult {
 	charCount: number;
 	fileName: string;
 	txtBlob: Blob;
-}
-
-const NAMED_ENTITIES: Record<string, string> = {
-	'&nbsp;': ' ',
-	'&ensp;': ' ',
-	'&emsp;': ' ',
-	'&thinsp;': ' ',
-	'&amp;': '&',
-	'&lt;': '<',
-	'&gt;': '>',
-	'&quot;': '"',
-	'&apos;': "'",
-	'&laquo;': '«',
-	'&raquo;': '»',
-	'&lsquo;': '‘',
-	'&rsquo;': '’',
-	'&ldquo;': '“',
-	'&rdquo;': '”',
-	'&sbquo;': '‚',
-	'&bdquo;': '„',
-	'&lsaquo;': '‹',
-	'&rsaquo;': '›',
-	'&ndash;': '–',
-	'&mdash;': '—',
-	'&hellip;': '…',
-	'&bull;': '•',
-	'&middot;': '·',
-	'&dagger;': '†',
-	'&Dagger;': '‡',
-	'&sect;': '§',
-	'&para;': '¶',
-	'&deg;': '°',
-	'&plusmn;': '±',
-	'&times;': '×',
-	'&divide;': '÷',
-	'&minus;': '−',
-	'&permil;': '‰',
-	'&prime;': '′',
-	'&Prime;': '″',
-	'&frac12;': '½',
-	'&frac14;': '¼',
-	'&frac34;': '¾',
-	'&larr;': '←',
-	'&uarr;': '↑',
-	'&rarr;': '→',
-	'&darr;': '↓',
-	'&harr;': '↔',
-	'&infin;': '∞',
-	'&asymp;': '≈',
-	'&ne;': '≠',
-	'&le;': '≤',
-	'&ge;': '≥',
-	'&cent;': '¢',
-	'&pound;': '£',
-	'&yen;': '¥',
-	'&euro;': '€',
-	'&copy;': '©',
-	'&reg;': '®',
-	'&trade;': '™',
-	'&iexcl;': '¡',
-	'&iquest;': '¿',
-	'&sup1;': '¹',
-	'&sup2;': '²',
-	'&sup3;': '³',
-	'&ordf;': 'ª',
-	'&ordm;': 'º',
-	'&aacute;': 'á',
-	'&agrave;': 'à',
-	'&atilde;': 'ã',
-	'&acirc;': 'â',
-	'&auml;': 'ä',
-	'&aring;': 'å',
-	'&aelig;': 'æ',
-	'&eacute;': 'é',
-	'&egrave;': 'è',
-	'&ecirc;': 'ê',
-	'&euml;': 'ë',
-	'&iacute;': 'í',
-	'&igrave;': 'ì',
-	'&icirc;': 'î',
-	'&iuml;': 'ï',
-	'&oacute;': 'ó',
-	'&ograve;': 'ò',
-	'&otilde;': 'õ',
-	'&ocirc;': 'ô',
-	'&ouml;': 'ö',
-	'&oslash;': 'ø',
-	'&oelig;': 'œ',
-	'&uacute;': 'ú',
-	'&ugrave;': 'ù',
-	'&ucirc;': 'û',
-	'&uuml;': 'ü',
-	'&yacute;': 'ý',
-	'&yuml;': 'ÿ',
-	'&ccedil;': 'ç',
-	'&ntilde;': 'ñ',
-	'&scaron;': 'š',
-	'&eth;': 'ð',
-	'&thorn;': 'þ',
-	'&szlig;': 'ß'
-};
-
-function safeFromCodePoint(cp: number): string {
-	if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
-		return '';
-	}
-	try {
-		return String.fromCodePoint(cp);
-	} catch {
-		return '';
-	}
-}
-
-/**
- * Decode HTML/XML named and numerical entities.
- */
-export function decodeHtmlEntities(text: string): string {
-	if (!text) return '';
-
-	// 1. Decode decimal numeric entities &#123;
-	let decoded = text.replace(/&#(\d+);/g, (_, dec) => safeFromCodePoint(parseInt(dec, 10)));
-
-	// 2. Decode hex numeric entities &#x1F600;
-	decoded = decoded.replace(/&#x([0-9a-f]+);/gi, (_, hex) => safeFromCodePoint(parseInt(hex, 16)));
-
-	// 3. Decode named entities (exact-case match first for symbols like &Dagger;/&Prime;, then initial uppercase casing)
-	decoded = decoded.replace(/&[a-zA-Z0-9]+;/g, (match) => {
-		if (match in NAMED_ENTITIES) return NAMED_ENTITIES[match];
-		const lower = match.toLowerCase();
-		const mapped = NAMED_ENTITIES[lower];
-		if (!mapped) return match;
-		if (match === '&szlig;') return mapped;
-		return match[1] === match[1].toUpperCase() && match[1] !== match[1].toLowerCase()
-			? mapped.toUpperCase()
-			: mapped;
-	});
-
-	return decoded;
 }
 
 /**
@@ -233,6 +108,7 @@ interface InlineRenderContext {
 	docPath: string;
 	footnotes: FootnoteRegistry;
 	tocIndex?: TocHeadingIndex;
+	externalPlan?: ExternalFootnotePlan;
 }
 
 interface ExtractedFootnoteAside {
@@ -303,9 +179,19 @@ class FootnoteRegistry {
 		return assigned;
 	}
 
-	resolveNoteref(sourcePath: string, href: string, rawNum: number | null): string | null {
-		if (!href && rawNum === null) return null;
-		const { key, fragmentId } = resolveNoterefTargetKey(sourcePath, href, rawNum);
+	resolveNoteref(
+		sourcePath: string,
+		href: string,
+		rawNum: number | null,
+		overrideKey?: string
+	): string | null {
+		if (!href && rawNum === null && !overrideKey) return null;
+		const resolved = resolveNoterefTargetKey(sourcePath, href, rawNum);
+		const key = overrideKey || resolved.key;
+		const fragmentId =
+			overrideKey && overrideKey.includes('#')
+				? overrideKey.slice(overrideKey.indexOf('#') + 1)
+				: resolved.fragmentId;
 		const existing = this.refKeyToNum.get(key);
 		if (existing !== undefined) {
 			return String(existing);
@@ -391,19 +277,6 @@ const DEFAULT_INLINE_STYLE: InlineStyleState = {
 	underline: false,
 	preserveNewlines: false
 };
-
-function getPlainDomText(node: DomNode): string {
-	if (node.type === 'text') {
-		return decodeHtmlEntities(node.text);
-	}
-	if (node.tag === 'br') return '\n';
-	if (node.tag === 'script' || node.tag === 'style' || node.tag === 'noscript') return '';
-	let out = '';
-	for (const child of node.children) {
-		out += getPlainDomText(child);
-	}
-	return out;
-}
 
 function getElementInlineFlags(el: DomElementNode): {
 	isBold: boolean;
@@ -548,6 +421,16 @@ function parseNoterefElement(el: DomElementNode): ParsedNoteref | null {
 }
 
 function resolveNoterefDisplayNumber(el: DomElementNode, ctx?: InlineRenderContext): string | null {
+	const extMatch = ctx?.externalPlan?.noterefByNode.get(el);
+	if (extMatch && ctx) {
+		return ctx.footnotes.resolveNoteref(
+			ctx.docPath,
+			extMatch.href,
+			extMatch.rawNum,
+			extMatch.targetKey
+		);
+	}
+
 	const parsed = parseNoterefElement(el);
 	if (!parsed) return null;
 
@@ -1621,14 +1504,18 @@ function isFootnoteAside(el: DomElementNode): { isFootnote: boolean; rawNum: num
 	return { isFootnote: true, rawNum: null };
 }
 
-function cloneDomCleanFootnote(node: DomNode, rawNum: number | null): DomNode | null {
+function cloneDomCleanFootnote(
+	node: DomNode,
+	rawNum: number | null,
+	extraBacklinks?: Set<DomElementNode>
+): DomNode | null {
 	let strippedLeadingMarker = false;
 
 	const cloneNode = (n: DomNode, atStartOfBlock: boolean): DomNode | null => {
 		if (n.type === 'text') {
 			return { ...n };
 		}
-		if (isFootnoteBacklinkElement(n)) {
+		if (extraBacklinks?.has(n) || isFootnoteBacklinkElement(n)) {
 			return null;
 		}
 		// Strip a single leading label span/sup such as <span>[1]</span> or <sup>1</sup>
@@ -1679,43 +1566,75 @@ function stripFootnoteTextAffixes(text: string, rawNum: number | null): string {
 }
 
 /**
- * Extracts footnotes from `<aside>` tags in DOM and removes ONLY those extracted
- * footnote `<aside>` elements from the DOM tree (leaving non-footnote `<aside>` intact).
+ * Extracts footnotes from `<aside>` tags and matched external footnote elements in DOM,
+ * removing ONLY those extracted elements from the DOM tree (leaving non-footnote content intact).
  */
 function extractAndStripFootnotesFromDom(
 	root: DomElementNode,
 	sourcePath: string,
-	registry: FootnoteRegistry
+	registry: FootnoteRegistry,
+	externalPlan?: ExternalFootnotePlan
 ): { extractedCount: number } {
 	let extractedCount = 0;
+	const externalByEl = new Map<DomElementNode, ExternalFootnoteCandidate>();
+	for (const candidate of externalPlan?.footnotesByDoc.get(sourcePath) ?? []) {
+		externalByEl.set(candidate.element, candidate);
+	}
+
+	const registerExtracted = (
+		element: DomElementNode,
+		elementId: string,
+		rawNum: number | null,
+		keyOverride?: string,
+		extraBacklinks?: Set<DomElementNode>
+	): boolean => {
+		const cleaned = cloneDomCleanFootnote(element, rawNum, extraBacklinks) as DomElementNode;
+		const rendered = renderNodesToTxt(cleaned.children).replace(/\n+/g, ' ').trim();
+		const text = stripFootnoteTextAffixes(rendered, rawNum);
+
+		if (text || rawNum !== null || elementId) {
+			if (text) {
+				registry.addExtractedAside({
+					sourcePath,
+					key: keyOverride || (elementId ? `${sourcePath}#${elementId}` : ''),
+					asideId: elementId,
+					rawNum,
+					text
+				});
+			}
+			extractedCount++;
+			return true;
+		}
+		return false;
+	};
 
 	const walk = (parent: DomElementNode) => {
 		const remaining: DomNode[] = [];
 		for (const child of parent.children) {
-			if (child.type === 'element' && child.tag === 'aside') {
-				const fnInfo = isFootnoteAside(child);
-				if (fnInfo.isFootnote) {
-					const asideId = (getAttr(child, 'id') || '').trim();
-					const cleanedAside = cloneDomCleanFootnote(child, fnInfo.rawNum) as DomElementNode;
-					const rendered = renderNodesToTxt(cleanedAside.children).replace(/\n+/g, ' ').trim();
-					const text = stripFootnoteTextAffixes(rendered, fnInfo.rawNum);
-
-					if (text || fnInfo.rawNum !== null || asideId) {
-						if (text) {
-							registry.addExtractedAside({
-								sourcePath,
-								key: asideId ? `${sourcePath}#${asideId}` : '',
-								asideId,
-								rawNum: fnInfo.rawNum,
-								text
-							});
-						}
-						extractedCount++;
+			if (child.type === 'element') {
+				const extCandidate = externalByEl.get(child);
+				if (extCandidate) {
+					if (
+						registerExtracted(
+							child,
+							extCandidate.elementId,
+							extCandidate.rawNum,
+							extCandidate.key,
+							extCandidate.backlinkElements
+						)
+					) {
 						continue;
 					}
 				}
-			}
-			if (child.type === 'element') {
+				if (child.tag === 'aside') {
+					const fnInfo = isFootnoteAside(child);
+					if (fnInfo.isFootnote) {
+						const asideId = (getAttr(child, 'id') || '').trim();
+						if (registerExtracted(child, asideId, fnInfo.rawNum)) {
+							continue;
+						}
+					}
+				}
 				walk(child);
 			}
 			remaining.push(child);
@@ -1912,6 +1831,9 @@ function isToolGeneratedOpf(opfXml: string): boolean {
 		) ||
 		/<dc:contributor\b[^>]*\bid=["']packer["'][^>]*>\s*akhademik\s*(?:&amp;|&)\s*vc\s*<\/dc:contributor>/i.test(
 			opfXml
+		) ||
+		/<meta\b(?=[^>]*\bname=["']generator["'])(?=[^>]*\bcontent=["']akhademik\s*(?:&amp;|&)\s*vc["'])[^>]*\/?>/i.test(
+			opfXml
 		)
 	);
 }
@@ -2036,6 +1958,7 @@ export async function extractEpubToTxt(
 
 	// Ordered document paths in reading order (resolving relative to full opfPath!)
 	const chapterPaths: string[] = [];
+	const seenChapterPaths = new Set<string>();
 	for (const idref of spineIdrefs) {
 		const item = manifest.get(idref);
 		if (!item || !item.href) continue;
@@ -2054,7 +1977,8 @@ export async function extractEpubToTxt(
 		}
 
 		const fullPath = resolveRelativePath(opfPath, item.href);
-		if (zip.file(fullPath) && !chapterPaths.includes(fullPath)) {
+		if (zip.file(fullPath) && !seenChapterPaths.has(fullPath)) {
+			seenChapterPaths.add(fullPath);
 			chapterPaths.push(fullPath);
 		}
 	}
@@ -2082,56 +2006,128 @@ export async function extractEpubToTxt(
 	let jacketBlock = '';
 	const extractedChapters: string[] = [];
 	const footnoteRegistry = new FootnoteRegistry();
-	const total = chapterPaths.length;
 
-	for (let i = 0; i < total; i++) {
-		const path = chapterPaths[i];
+	const tryLoadDocument = async (path: string): Promise<LoadedEpubDocument | null> => {
 		const htmlText = await readSafeZipEntryText(zip, path, { budget: zipBudget });
-		if (htmlText !== null) {
-			const docRoot = parseHtmlToDom(htmlText);
+		if (htmlText === null) return null;
 
-			// Skip cover image page
-			if (hasCoverWrapperDom(docRoot)) {
-				continue;
+		const docRoot = parseHtmlToDom(htmlText);
+
+		// Skip cover image page
+		if (hasCoverWrapperDom(docRoot)) {
+			return null;
+		}
+
+		// Skip pure nav table of contents page (external EPUBs may embed mini-TOC inside real chapters)
+		if (isToolGenerated ? isTocNavDocument(docRoot) : isPureTocNavDocument(docRoot)) {
+			return null;
+		}
+
+		// Handle jacket page: extract declared jacket info on tool-generated EPUBs, otherwise skip
+		if (isJacketDocument(docRoot, path, isToolGenerated)) {
+			if (isToolGenerated && !jacketBlock) {
+				jacketBlock = extractJacketMetadataBlock(docRoot, metadata.publisher);
 			}
+			return null;
+		}
 
-			// Skip nav table of contents page
-			if (isTocNavDocument(docRoot)) {
-				continue;
+		return { path, docRoot };
+	};
+
+	const processDocument = (
+		path: string,
+		docRoot: DomElementNode,
+		externalPlan?: ExternalFootnotePlan
+	): void => {
+		// Extract footnotes (tool-standard <aside> + external plan items) and strip ONLY extracted items
+		const { extractedCount } = extractAndStripFootnotesFromDom(
+			docRoot,
+			path,
+			footnoteRegistry,
+			externalPlan
+		);
+
+		// Skip dedicated notes document ONLY if footnotes were extracted and no real prose remains
+		const docTitle = getDocumentTitle(docRoot);
+		const isToolNotesOnly =
+			isToolGenerated &&
+			extractedCount > 0 &&
+			(path.toLowerCase().endsWith('notes.xhtml') || /chú thích/i.test(docTitle));
+
+		if (isToolNotesOnly || isEmptyOrNotesHeaderOnlyDom(docRoot, extractedCount)) {
+			return;
+		}
+
+		const cleanText = renderNodesToTxt(docRoot.children, {
+			docPath: path,
+			footnotes: footnoteRegistry,
+			tocIndex,
+			externalPlan
+		});
+		if (cleanText.trim().length > 0) {
+			extractedChapters.push(cleanText.trim());
+		}
+	};
+
+	if (isToolGenerated) {
+		const total = chapterPaths.length;
+		for (let i = 0; i < total; i++) {
+			const loaded = await tryLoadDocument(chapterPaths[i]);
+			if (loaded) {
+				processDocument(loaded.path, loaded.docRoot);
 			}
+			const percent = Math.min(90, Math.round(40 + ((i + 1) / total) * 50));
+			options?.onProgress?.(`Đang xử lý chương ${i + 1}/${total}...`, percent);
+		}
+	} else {
+		// Branch 2 (External EPUB): apply tool-standard detectors + 2-pass link/structure scan
+		const loadedDocs: LoadedEpubDocument[] = [];
+		const attemptedPaths = new Set<string>();
+		const totalSpine = chapterPaths.length;
 
-			// Handle jacket page: extract declared jacket info on tool-generated EPUBs, otherwise skip
-			if (isJacketDocument(docRoot, path, isToolGenerated)) {
-				if (isToolGenerated && !jacketBlock) {
-					jacketBlock = extractJacketMetadataBlock(docRoot, metadata.publisher);
-				}
-				continue;
+		for (let i = 0; i < totalSpine; i++) {
+			const path = chapterPaths[i];
+			attemptedPaths.add(path);
+			const loaded = await tryLoadDocument(path);
+			if (loaded) {
+				loadedDocs.push(loaded);
 			}
+			const percent = Math.min(65, Math.round(40 + ((i + 1) / Math.max(1, totalSpine)) * 25));
+			options?.onProgress?.(`Đang quét cấu trúc chương ${i + 1}/${totalSpine}...`, percent);
+		}
 
-			// Extract numbered footnotes and strip only those extracted <aside> elements
-			const { extractedCount } = extractAndStripFootnotesFromDom(docRoot, path, footnoteRegistry);
-
-			// Dedicated notes.xhtml file is rendered at the end via Chú thích:
-			const docTitle = getDocumentTitle(docRoot);
-			const isNotesFile =
-				path.toLowerCase().endsWith('notes.xhtml') ||
-				(/chú thích/i.test(docTitle) && extractedCount > 0);
-
-			if (isNotesFile) {
-				continue;
-			}
-
-			const cleanText = renderNodesToTxt(docRoot.children, {
-				docPath: path,
-				footnotes: footnoteRegistry,
-				tocIndex
-			});
-			if (cleanText.trim().length > 0) {
-				extractedChapters.push(cleanText.trim());
+		// Load un-spined linked HTML/XHTML documents (or manifest notes files missing from spine)
+		const candidateExtraPaths = new Set<string>(
+			collectLinkedReadableDocPaths(loadedDocs, attemptedPaths)
+		);
+		for (const item of manifest.values()) {
+			if (!item.href || !isReadableDocumentItem(item.href, item.mediaType)) continue;
+			const fullPath = resolveRelativePath(opfPath, item.href);
+			if (!attemptedPaths.has(fullPath) && isNotesFilename(fullPath)) {
+				candidateExtraPaths.add(fullPath);
 			}
 		}
-		const percent = Math.min(90, Math.round(40 + ((i + 1) / total) * 50));
-		options?.onProgress?.(`Đang xử lý chương ${i + 1}/${total}...`, percent);
+
+		for (const extraPath of candidateExtraPaths) {
+			if (attemptedPaths.has(extraPath) || !zip.file(extraPath)) continue;
+			attemptedPaths.add(extraPath);
+			const loaded = await tryLoadDocument(extraPath);
+			if (loaded) {
+				loadedDocs.push(loaded);
+			}
+		}
+
+		const externalPlan = analyzeExternalFootnotes(loadedDocs);
+		const totalLoaded = loadedDocs.length;
+		for (let i = 0; i < totalLoaded; i++) {
+			const doc = loadedDocs[i];
+			processDocument(doc.path, doc.docRoot, externalPlan);
+			// Release processed DOM subtree and per-doc footnote list so GC can reclaim RAM on 10k+ chapter EPUBs
+			doc.docRoot.children = [];
+			externalPlan.footnotesByDoc.delete(doc.path);
+			const percent = Math.min(90, Math.round(65 + ((i + 1) / Math.max(1, totalLoaded)) * 25));
+			options?.onProgress?.(`Đang trích xuất nội dung ${i + 1}/${totalLoaded}...`, percent);
+		}
 	}
 
 	const allFootnotes = footnoteRegistry.finalizeFootnotes();

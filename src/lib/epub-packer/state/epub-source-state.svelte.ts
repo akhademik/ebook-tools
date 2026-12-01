@@ -256,7 +256,8 @@ export class EpubSourceState {
 		}
 
 		if (isTxt && file.size > MAX_TXT_FILE_SIZE) {
-			this.parseStatus = 'Dung lượng file .TXT vượt quá giới hạn cho phép (tối đa 50MB).';
+			const maxTxtMb = Math.round(MAX_TXT_FILE_SIZE / (1024 * 1024));
+			this.parseStatus = `Dung lượng file .TXT vượt quá giới hạn cho phép (tối đa ${maxTxtMb}MB).`;
 			this.parseIsError = true;
 			this.parseWarnings = [];
 			return;

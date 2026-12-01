@@ -4,6 +4,54 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-01 (Nâng Giới Hạn File `.TXT` Lên 150MB)
+
+- Thêm/sửa:
+  - **Giới hạn dung lượng TXT (`src/lib/constants.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`)**:
+    - Tăng `MAX_TXT_FILE_SIZE` từ `50MB` (`50 * 1024 * 1024`) lên **`150MB`** (`150 * 1024 * 1024`) và đồng bộ thông báo lỗi động theo `MAX_TXT_FILE_SIZE` (`tối đa 150MB`).
+  - **Kiểm thử (`tests/epub-packer-lifecycle.test.ts`)**:
+    - Bổ sung unit test xác nhận file `.txt` `100MB` được chấp nhận và file `151MB` bị chặn với thông báo `tối đa 150MB`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (551/551 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/constants.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`, `tests/epub-packer-lifecycle.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-01 (Nâng Ngưỡng EPUB Lên 30.000 Entries & Tối Ưu Bộ Nhớ `EPUB → TXT` Cho Truyện Tiên Hiệp >10.000 Chương)
+
+- Thêm/sửa:
+  - **Nâng ngưỡng an toàn EPUB (`src/lib/constants.ts`)**:
+    - Tăng `MAX_EPUB_TOTAL_ENTRIES` từ `5.000` lên `30.000` (vẫn an toàn dưới giới hạn `65.534` entries của chuẩn ZIP 32-bit, hỗ trợ truyện dài 10.000–25.000+ file chương).
+  - **Tối ưu hiệu năng & RAM (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-to-txt/external-footnotes.ts`, `src/lib/types/epub-to-txt.type.ts`)**:
+    - Thay kiểm tra trùng lặp `chapterPaths.includes(fullPath)` (`O(N²)`) bằng `Set<string>` (`O(N)`).
+    - Chuyển `noterefByNode` sang `WeakMap` và giải phóng `docRoot.children` + `footnotesByDoc` ngay sau khi xử lý xong từng chương ở nhánh 2-pass.
+  - **Kiểm thử (`tests/zip-safety.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Cập nhật ngưỡng `30.000` trong `tests/zip-safety.test.ts` và bổ sung test cho EPUB `8.500` entries / vượt ngưỡng `30.001`.
+    - Bổ sung test `#20` trong `tests/epub-to-txt.test.ts` chuyển đổi EPUB `6.000` chương ngoài vượt mốc cũ `5.000`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (550/550 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/constants.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-to-txt/external-footnotes.ts`, `src/lib/types/epub-to-txt.type.ts`, `tests/zip-safety.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-01 (Tách Nhánh EPUB → TXT Theo OPF `akhademik` & Quét Chú Thích 2-Pass Cho EPUB Ngoài)
+
+- Thêm/sửa:
+  - **Kiến trúc 2 nhánh trong `src/lib/epub-to-txt/epub-to-txt.ts`**:
+    - Mở rộng `isToolGeneratedOpf` nhận diện thêm `<meta name="generator" content="akhademik &amp; vc"/>` bên cạnh `#packer` và `dc:contributor`.
+    - **Nhánh 1 (`isToolGenerated === true`)**: Giữ nguyên luồng reverse-engine chuẩn `txt → epub`.
+    - **Nhánh 2 (`isToolGenerated === false`)**: Vẫn áp dụng đầy đủ các detector cấu trúc/CSS của tool (`<aside>`, `div.poem`, `div.letter`, `a.noteref`...) **kết hợp** bộ quét 2-pass cho EPUB ngoài.
+  - **Module quét chú thích EPUB ngoài (`src/lib/epub-to-txt/external-footnotes.ts`, `src/lib/types/epub-to-txt.type.ts`)**:
+    - Dựng đồ thị liên kết 2 chiều (`CH002.xhtml#b1 ↔ Notes.xhtml#n1`), hỗ trợ cả thẻ `<p>`, `<div>`, `<li>`, `<dd>`, `<aside>` và bảng pattern mở rộng (`#n1`, `#ftn1`, `#_edn1`, `id="b1"`, `<sup><a>...</a></sup>`, `<a><sup>[...]</sup></a>`...), đồng thời tách sạch backlink tương ứng.
+    - Tự động nạp các file HTML/XHTML được link tới từ nội dung chương (hoặc file notes trong `<manifest>`) kể cả khi thiếu trong `<spine>`.
+    - Loại bỏ cơ chế skip cứng theo `endsWith('notes.xhtml')`: chỉ bỏ qua file notes sau khi trích xuất chú thích và xác nhận không còn văn bản nội dung nào bị sót; giữ lại toàn bộ văn bản/bình luận không phải chú thích đánh số.
+    - Dùng `isPureTocNavDocument` cho EPUB ngoài để tránh bỏ nhầm chương có nhúng mini-TOC `<nav epub:type="toc">`.
+  - **Tái cấu trúc & Kiểm thử (`src/lib/epub-to-txt/html-dom.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Chuyển `decodeHtmlEntities` và `getPlainDomText` sang `html-dom.ts` (giữ DAG import không vòng lặp, re-export `decodeHtmlEntities` từ `epub-to-txt.ts`).
+    - Bổ sung 4 test mới (`#16–#19`) trong `tests/epub-to-txt.test.ts` (52/52 pass).
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (548/548 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-to-txt/external-footnotes.ts`, `src/lib/epub-to-txt/html-dom.ts`, `src/lib/types/epub-to-txt.type.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-01 (Tinh Chỉnh E-Ink Cho `DeBorstel Brush` & Bổ Sung `[ ] #` Cho `Air Balloon`)
 
 - Thêm/sửa:
