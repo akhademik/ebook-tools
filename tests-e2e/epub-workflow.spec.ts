@@ -167,8 +167,8 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		expect(boxM2).not.toBeNull();
 		expect(Math.abs(boxM2!.height - boxM1!.height)).toBeLessThan(1);
 
-		// Also verify tallest template (Mẫu 5) shares the exact same preview height
-		await page.locator('button[aria-label="Chuyển tới mẫu 5"]').click();
+		// Also verify tallest template (Mẫu 5, 4th carousel dot) shares the exact same preview height
+		await page.locator('button[aria-label="Chuyển tới mẫu 4"]').click();
 		await page.waitForTimeout(100);
 		const boxM5 = await previewWrap.boundingBox();
 		expect(boxM5).not.toBeNull();
@@ -211,7 +211,7 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await page.waitForTimeout(200);
 
 		// Verify template counter and font badge in carousel
-		await expect(page.getByText('(2/17)')).toBeVisible();
+		await expect(page.getByText('(2/14)')).toBeVisible();
 		await expect(page.locator('#jacket-font-title-btn')).toContainText('Bookerly');
 		await expect(page.locator('#jacket-font-title')).toHaveValue('bookerly-regular');
 
@@ -839,7 +839,7 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			.first()
 			.click();
 
-		const counter = page.getByText('(1/17)');
+		const counter = page.getByText('(1/14)');
 		await expect(counter).toBeVisible();
 		await expect(page.getByRole('group', { name: 'Kích thước xem trước' })).toBeHidden();
 		await expect(page.locator('button[aria-label="Mẫu trước"]').first()).toBeHidden();
@@ -851,7 +851,7 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		);
 		expect(hasOverflow).toBe(false);
 
-		// Swipe left on jacket preview stage -> switches to (2/17)
+		// Swipe left on jacket preview stage -> switches to (2/14)
 		const stage = page.getByRole('region', { name: 'Xem trước trang giới thiệu sách' });
 		await stage.scrollIntoViewIfNeeded();
 		const box = await stage.boundingBox();
@@ -862,14 +862,14 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await page.mouse.move(box!.x + box!.width * 0.25, cy, { steps: 5 });
 		await page.mouse.up();
 
-		await expect(page.getByText('(2/17)')).toBeVisible();
+		await expect(page.getByText('(2/14)')).toBeVisible();
 
-		// Swipe right -> switches back to (1/17)
+		// Swipe right -> switches back to (1/14)
 		await page.mouse.move(box!.x + box!.width * 0.25, cy);
 		await page.mouse.down();
 		await page.mouse.move(box!.x + box!.width * 0.75, cy, { steps: 5 });
 		await page.mouse.up();
 
-		await expect(page.getByText('(1/17)')).toBeVisible();
+		await expect(page.getByText('(1/14)')).toBeVisible();
 	});
 });

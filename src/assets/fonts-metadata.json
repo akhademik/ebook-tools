@@ -17,21 +17,9 @@
 		"weight": "normal",
 		"style": "normal"
 	},
-	"annyeong-haseyo-regular.ttf": {
-		"family": "LNTH-a Annyeong Haseyo",
-		"displayName": "Annyeong Haseyo",
-		"weight": "normal",
-		"style": "normal"
-	},
 	"bebas-regular.ttf": {
 		"family": "UTM Bebas",
 		"displayName": "Bebas",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"belligoes-regular.otf": {
-		"family": "DFVN Belligoes",
-		"displayName": "Belligoes",
 		"weight": "normal",
 		"style": "normal"
 	},
@@ -71,27 +59,27 @@
 		"weight": "normal",
 		"style": "normal"
 	},
-	"emphatic-regular.otf": {
-		"family": "VL Emphatic",
-		"displayName": "Emphatic",
-		"weight": "normal",
-		"style": "normal"
-	},
 	"fantasya-regular.otf": {
 		"family": "DFVN Fantasya",
 		"displayName": "Fantasya",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"fz-shitiansong-cloud-regular.ttf": {
-		"family": "Fz FZShiTianSongS Cloud",
-		"displayName": "FZ ShiTianSong Cloud",
+	"fantomen-press-regular.ttf": {
+		"family": "Fz Fantomen Press",
+		"displayName": "Fantomen Press",
 		"weight": "normal",
 		"style": "normal"
 	},
-	"geoslab-703-md-bt-medium.otf": {
-		"family": "MJ GeoSlab703 Md BT",
-		"displayName": "GeoSlab 703 Md BT Medium",
+	"fantomen-regular.ttf": {
+		"family": "Fz Fantomen",
+		"displayName": "Fantomen",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"fz-shitiansong-cloud-regular.ttf": {
+		"family": "Fz FZShiTianSongS Cloud",
+		"displayName": "FZ ShiTianSong Cloud",
 		"weight": "normal",
 		"style": "normal"
 	},
@@ -110,12 +98,6 @@
 	"gibsons-one-semi-bold.otf": {
 		"family": "HP DNS Gibsons One Semi Bold",
 		"displayName": "Gibsons One Semi Bold",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"goatskin-brush-regular.otf": {
-		"family": "DFVN Goatskin Brush",
-		"displayName": "Goatskin Brush",
 		"weight": "normal",
 		"style": "normal"
 	},
@@ -143,12 +125,6 @@
 		"weight": "normal",
 		"style": "normal"
 	},
-	"gulax-regular.ttf": {
-		"family": "DFVN Gulax",
-		"displayName": "Gulax",
-		"weight": "normal",
-		"style": "normal"
-	},
 	"han-zi-regular.otf": {
 		"family": "TP Han Zi",
 		"displayName": "Han Zi",
@@ -167,6 +143,18 @@
 		"weight": "normal",
 		"style": "italic"
 	},
+	"jaapokki-regular.otf": {
+		"family": "Fz Jaapokki",
+		"displayName": "Jaapokki",
+		"weight": "normal",
+		"style": "normal"
+	},
+	"jaapokki-subtract.otf": {
+		"family": "Fz Jaapokki Subtract",
+		"displayName": "Jaapokki Subtract",
+		"weight": "normal",
+		"style": "normal"
+	},
 	"jabana-regular.otf": {
 		"family": "SVN-Jabana",
 		"displayName": "Jabana",
@@ -176,12 +164,6 @@
 	"korean-calligraphy-regular.ttf": {
 		"family": "LNTH-Korean Calligraphy",
 		"displayName": "Korean Calligraphy",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"line-phone-font-regular.ttf": {
-		"family": "LNTH-Line phone font",
-		"displayName": "Line Phone Font",
 		"weight": "normal",
 		"style": "normal"
 	},
@@ -215,12 +197,6 @@
 		"weight": "normal",
 		"style": "normal"
 	},
-	"matterdi-regular.ttf": {
-		"family": "Matterdi-Regular",
-		"displayName": "Matterdi",
-		"weight": "normal",
-		"style": "normal"
-	},
 	"morning-calm-regular.ttf": {
 		"family": "NVN Morning Calm",
 		"displayName": "Morning Calm",
@@ -239,9 +215,9 @@
 		"weight": "normal",
 		"style": "normal"
 	},
-	"oi-regular.ttf": {
-		"family": "Oi",
-		"displayName": "Oi",
+	"orcish-regular.ttf": {
+		"family": "FZ Orcish VietHoa",
+		"displayName": "Orcish",
 		"weight": "normal",
 		"style": "normal"
 	},
@@ -254,12 +230,6 @@
 	"polliwog-regular.otf": {
 		"family": "Polliwog",
 		"displayName": "Polliwog",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"sankofa-display-regular.ttf": {
-		"family": "Sankofa Display",
-		"displayName": "Sankofa Display",
 		"weight": "normal",
 		"style": "normal"
 	},
@@ -281,12 +251,6 @@
 		"weight": "normal",
 		"style": "normal"
 	},
-	"takashimura-bold.otf": {
-		"family": "DFVN Takashimura Bold",
-		"displayName": "Takashimura Bold",
-		"weight": "normal",
-		"style": "normal"
-	},
 	"tapestry-regular.ttf": {
 		"family": "Tapestry",
 		"displayName": "Tapestry",
@@ -302,12 +266,6 @@
 	"unbounded-regular.ttf": {
 		"family": "Unbounded",
 		"displayName": "Unbounded",
-		"weight": "normal",
-		"style": "normal"
-	},
-	"updock-regular.ttf": {
-		"family": "Updock",
-		"displayName": "Updock",
 		"weight": "normal",
 		"style": "normal"
 	}

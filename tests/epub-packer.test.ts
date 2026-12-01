@@ -845,7 +845,10 @@ describe('epub-packer tests', () => {
 			expect(JACKET_SAMPLE_PLACEHOLDERS.distributor).toBe('NXB Văn hóa Thông tin');
 
 			// 2. Verify all jacket templates render placeholder values in initial preview state
-			expect(JACKET_TEMPLATES.length).toBe(17);
+			expect(JACKET_TEMPLATES.length).toBe(14);
+			expect(JACKET_TEMPLATES.map((t) => t.id)).toEqual([
+				1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16
+			]);
 			for (const template of JACKET_TEMPLATES) {
 				const html = template.render(
 					JACKET_SAMPLE_PLACEHOLDERS.title,
@@ -861,20 +864,19 @@ describe('epub-packer tests', () => {
 				expect(template.css).toContain('margin: auto');
 			}
 
-			// Verify Mẫu 6-14 custom structural layouts
-			const template6Html = JACKET_TEMPLATES[5].render(
-				'Mật Mã Da Vinci',
-				'',
-				'Dan Brown',
-				'',
-				'',
-				''
-			);
+			const byId = (id: number) => {
+				const tpl = JACKET_TEMPLATES.find((t) => t.id === id);
+				if (!tpl) throw new Error(`Missing jacket template ${id}`);
+				return tpl;
+			};
+
+			// Verify Mẫu 6-14, 16 custom structural layouts
+			const template6Html = byId(6).render('Mật Mã Da Vinci', '', 'Dan Brown', '', '', '');
 			expect(template6Html).toContain('<div class="jacket-6">');
 			expect(template6Html).toContain('<div class="inner-box">');
 			expect(template6Html).toContain('<div class="ornament">');
 
-			const template7Html = JACKET_TEMPLATES[6].render(
+			const template7Html = byId(7).render(
 				'Mật Mã Da Vinci',
 				'The Da Vinci Code',
 				'Dan Brown',
@@ -886,17 +888,10 @@ describe('epub-packer tests', () => {
 			expect(template7Html).toContain('<div class="light-band">');
 			expect(template7Html).toContain('<div class="meta-bar">');
 
-			const template8Html = JACKET_TEMPLATES[7].render(
-				'Mật Mã Da Vinci',
-				'',
-				'Dan Brown',
-				'',
-				'',
-				''
-			);
+			const template8Html = byId(8).render('Mật Mã Da Vinci', '', 'Dan Brown', '', '', '');
 			expect(template8Html).toContain('<p class="kicker">Dan Brown</p>');
 
-			const template9Html = JACKET_TEMPLATES[8].render(
+			const template9Html = byId(9).render(
 				'Mật Mã Da Vinci',
 				'The Da Vinci Code',
 				'Dan Brown',
@@ -906,7 +901,7 @@ describe('epub-packer tests', () => {
 			);
 			expect(template9Html).toContain('<div class="tilted-box">');
 
-			const template10Html = JACKET_TEMPLATES[9].render(
+			const template10Html = byId(10).render(
 				'Mật Mã Da Vinci',
 				'The Da Vinci Code',
 				'Dan Brown',
@@ -919,7 +914,7 @@ describe('epub-packer tests', () => {
 			expect(template10Html).toContain('<p class="original">[ The Da Vinci Code ]</p>');
 			expect(template10Html).toContain('<div class="dossier-grid">');
 
-			const template11Html = JACKET_TEMPLATES[10].render(
+			const template11Html = byId(11).render(
 				'Mật Mã Da Vinci',
 				'The Da Vinci Code',
 				'Dan Brown',
@@ -931,7 +926,8 @@ describe('epub-packer tests', () => {
 			expect(template11Html).toContain('<span class="author">Dan Brown</span>');
 			expect(template11Html).toContain('<div class="credit-block">');
 
-			const template12Html = JACKET_TEMPLATES[11].render(
+			const template12 = byId(12);
+			const template12Html = template12.render(
 				'Mật Mã Da Vinci',
 				'The Da Vinci Code',
 				'Dan Brown',
@@ -947,9 +943,10 @@ describe('epub-packer tests', () => {
 			expect(template12Html).toContain('<g transform="translate(80, 0) scale(-1, 1)">');
 			expect(template12Html).toContain('<g transform="translate(0, 80) scale(1, -1)">');
 			expect(template12Html).toContain('<g transform="translate(80, 80) scale(-1, -1)">');
-			expect(JACKET_TEMPLATES[11].css).not.toMatch(/(?:^|[;\s{])transform\s*:/m);
+			expect(template12.css).not.toMatch(/(?:^|[;\s{])transform\s*:/m);
 
-			const template13Html = JACKET_TEMPLATES[12].render(
+			const template13 = byId(13);
+			const template13Html = template13.render(
 				'Mật Mã Da Vinci',
 				'The Da Vinci Code',
 				'Dan Brown',
@@ -963,9 +960,10 @@ describe('epub-packer tests', () => {
 			expect(template13Html).toContain('<g transform="rotate(180 60 60)">');
 			expect(template13Html).toContain('<div class="line-tr"></div>');
 			expect(template13Html).toContain('<div class="line-bl"></div>');
-			expect(JACKET_TEMPLATES[12].css).not.toMatch(/(?:^|[;\s{])transform\s*:/m);
+			expect(template13.css).not.toMatch(/(?:^|[;\s{])transform\s*:/m);
 
-			const template14Html = JACKET_TEMPLATES[13].render(
+			const template14 = byId(14);
+			const template14Html = template14.render(
 				'Mật Mã Da Vinci',
 				'The Da Vinci Code',
 				'Dan Brown',
@@ -979,23 +977,10 @@ describe('epub-packer tests', () => {
 			expect(template14Html).toContain('<g transform="rotate(180 50 40)">');
 			expect(template14Html).toContain('<div class="parallel-tr"></div>');
 			expect(template14Html).toContain('<div class="parallel-bl"></div>');
-			expect(JACKET_TEMPLATES[13].css).not.toMatch(/(?:^|[;\s{])transform\s*:/m);
+			expect(template14.css).not.toMatch(/(?:^|[;\s{])transform\s*:/m);
 
-			const template15Html = JACKET_TEMPLATES[14].render(
-				'Mật Mã Da Vinci',
-				'The Da Vinci Code',
-				'Dan Brown',
-				'Đỗ Thu Hà',
-				'1980 Books',
-				''
-			);
-			expect(template15Html).toContain('<div class="jacket-15">');
-			expect(template15Html).toContain('<div class="rose-c r-tl"><svg');
-			expect(template15Html).toContain('<div class="rose-c r-br"><svg');
-			expect(template15Html).toContain('<g transform="translate(64, 64) scale(-1, -1)">');
-			expect(JACKET_TEMPLATES[14].css).not.toMatch(/(?:^|[;\s{])transform\s*:/m);
-
-			const template16Html = JACKET_TEMPLATES[15].render(
+			const template16 = byId(16);
+			const template16Html = template16.render(
 				'Mật Mã Da Vinci',
 				'The Da Vinci Code',
 				'Dan Brown',
@@ -1007,21 +992,7 @@ describe('epub-packer tests', () => {
 			expect(template16Html).toContain('<div class="c-orn c-tl"><svg');
 			expect(template16Html).toContain('<div class="c-orn c-br"><svg');
 			expect(template16Html).toContain('<g transform="translate(64, 64) scale(-1, -1)">');
-			expect(JACKET_TEMPLATES[15].css).not.toMatch(/(?:^|[;\s{])transform\s*:/m);
-
-			const template17Html = JACKET_TEMPLATES[16].render(
-				'Mật Mã Da Vinci',
-				'The Da Vinci Code',
-				'Dan Brown',
-				'Đỗ Thu Hà',
-				'1980 Books',
-				''
-			);
-			expect(template17Html).toContain('<div class="jacket-17">');
-			expect(template17Html).toContain('<div class="c-orn c-tl"><svg');
-			expect(template17Html).toContain('<div class="c-orn c-br"><svg');
-			expect(template17Html).toContain('<g transform="translate(64, 64) scale(-1, -1)">');
-			expect(JACKET_TEMPLATES[16].css).not.toMatch(/(?:^|[;\s{])transform\s*:/m);
+			expect(template16.css).not.toMatch(/(?:^|[;\s{])transform\s*:/m);
 
 			// 3. Verify that when user enters custom inputs, template renders user inputs and omits empty fields
 			const customHtml = JACKET_TEMPLATES[0].render(
@@ -1650,7 +1621,7 @@ Câu 5: /https://a.com/ đứng ngay sau dấu mở nghiêng`;
 		});
 
 		it('should expose all bundled fonts sorted alphabetically with canonical ten-font-variation filenames and no brackets in display names', () => {
-			expect(AVAILABLE_FONTS.length).toBe(52);
+			expect(AVAILABLE_FONTS.length).toBe(45);
 			for (const font of AVAILABLE_FONTS) {
 				expect(font.name).not.toMatch(/\[|\]/);
 				expect(font.name.length).toBeGreaterThan(0);
@@ -1664,8 +1635,16 @@ Câu 5: /https://a.com/ đứng ngay sau dấu mở nghiêng`;
 			expect(findFont('phudu-light')?.name).toBe('Phudu Light');
 			expect(findFont('Phudu')?.id).toBe('phudu-light');
 			expect(findFont('IBM Plex Sans Italic')?.id).toBe('ibm-plex-sans-italic');
-			expect(findFont('Gulax')?.fileName).toBe('gulax-regular.ttf');
+			expect(findFont('Orcish')?.fileName).toBe('orcish-regular.ttf');
+			expect(findFont('Fantomen')?.fileName).toBe('fantomen-regular.ttf');
+			expect(findFont('Fantomen Press')?.fileName).toBe('fantomen-press-regular.ttf');
+			expect(findFont('Jaapokki')?.fileName).toBe('jaapokki-regular.otf');
+			expect(findFont('Jaapokki Enchance')).toBeNull();
+			expect(findFont('Jaapokki Subtract')?.fileName).toBe('jaapokki-subtract.otf');
+			expect(findFont('goatskin-brush-regular')).toBeNull();
 			expect(findFont('Unbounded')?.fileName).toBe('unbounded-regular.ttf');
+			expect(findFont('Matterdi Bold')?.fileName).toBe('matterdi-bold.ttf');
+			expect(findFont('matterdi-regular')).toBeNull();
 		});
 	});
 

@@ -4,6 +4,35 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-01 (Xóa Font `Jaapokki Enchance` & `Goatskin Brush` Khỏi Kho Font)
+
+- Thêm/sửa:
+  - **Kho Phông Chữ (`src/assets/fonts/`, `src/assets/fonts-metadata.json`)**:
+    - Xóa `jaapokki-enchance.otf` (`Jaapokki Enchance`) và `goatskin-brush-regular.otf` (`Goatskin Brush`).
+    - Chạy `pnpm prebuild` (`scripts/generate-fonts-meta.js`) tái sinh `src/assets/fonts-metadata.json` còn **45 font**.
+  - **Kiểm Thử (`tests/epub-packer.test.ts`)**:
+    - Cập nhật `AVAILABLE_FONTS.length` (`47` → `45`) và xác nhận `findFont('Jaapokki Enchance')` / `findFont('goatskin-brush-regular')` trả về `null`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (544/544 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/assets/fonts/jaapokki-enchance.otf` (đã xóa), `src/assets/fonts/goatskin-brush-regular.otf` (đã xóa), `src/assets/fonts-metadata.json`, `tests/epub-packer.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-01 (Gỡ Jacket 4/15/17, Dọn 11 Font & Chuẩn Hóa 6 Font Mới)
+
+- Thêm/sửa:
+  - **Mẫu Trang Lót (`src/lib/epub-packer/templates/jacket-templates.ts`, `src/lib/epub-packer/templates/css-template/intro-css.css`)**:
+    - Gỡ bỏ mẫu số 4, 15, 17 (cùng SVG `ROSE_CORNER_SVG`, `PETAL_SCROLL_CORNER_SVG` và CSS `intro-4`, `intro-15`, `intro-17`), giữ nguyên ID các mẫu còn lại (14 mẫu: `1, 2, 3, 5..14, 16`) để tương thích ngược.
+  - **Kho Font & Script Chuẩn Hóa (`src/assets/fonts/*`, `src/assets/fonts-metadata.json`, `scripts/generate-fonts-meta.js`)**:
+    - Xóa 11 font: `annyeong-haseyo-regular.ttf`, `belligoes-regular.otf`, `emphatic-regular.otf`, `geoslab-703-md-bt-medium.otf`, `gulax-regular.ttf`, `line-phone-font-regular.ttf`, `matterdi-regular.ttf` (giữ `matterdi-bold.ttf`), `oi-regular.ttf`, `sankofa-display-regular.ttf`, `takashimura-bold.otf`, `updock-regular.ttf`.
+    - Cập nhật `scripts/generate-fonts-meta.js` bỏ qua tag Việt hóa (`VietHoa`/`VH`/`Reduced`) ở `preferredSubfamily` và tránh lặp hậu tố biến thể khi `familyName` đã chứa tên biến thể (`Enchance`, `Subtract`).
+    - Chạy `--rename` chuẩn hóa 6 font mới thành `orcish-regular.ttf` (`Orcish`), `fantomen-regular.ttf` (`Fantomen`), `fantomen-press-regular.ttf` (`Fantomen Press`), `jaapokki-regular.otf` (`Jaapokki`), `jaapokki-enchance.otf` (`Jaapokki Enchance`), `jaapokki-subtract.otf` (`Jaapokki Subtract`) và tái sinh `fonts-metadata.json` (47 font).
+  - **Kiểm Thử (`tests/epub-packer.test.ts`, `tests/epub-packer-lifecycle.test.ts`, `tests/epub-css-specificity.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Cập nhật bộ kiểm thử jacket còn 14 mẫu, kho font còn 47 font và bổ sung kiểm tra tra cứu 6 font mới.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (544/544 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/templates/jacket-templates.ts`, `src/lib/epub-packer/templates/css-template/intro-css.css`, `scripts/generate-fonts-meta.js`, `src/assets/fonts/*`, `src/assets/fonts-metadata.json`, `tests/epub-packer.test.ts`, `tests/epub-packer-lifecycle.test.ts`, `tests/epub-css-specificity.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-01 (Sửa Lỗi Trùng Khai Báo Bookerly `OPF-074` & Chữ `Ă` Hoa Trong Goatskin Brush)
 
 - Thêm/sửa:

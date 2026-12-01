@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-01 09:34
-- Đã hoàn thành: Sửa lỗi khai báo trùng `bookerly-regular.ttf` (`OPF-074`) khi chọn trực tiếp `Bookerly` trong danh sách font bằng cách chuẩn hóa lọc trùng theo `findFont(name)?.id` ở cả `EpubState.processEpub` và `resolveActiveFonts` (kèm 2 unit tests), đồng thời dựng lại chữ `Ă` hoa (`U+0102`, `Abreve`) trong `goatskin-brush-regular.otf` từ `Ặ` để đồng bộ kích thước và độ rộng với `A`/`Ằ`/`Ắ`. Toàn bộ pipeline đạt chuẩn (544/544 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-01 10:20
+- Đã hoàn thành: Gỡ bỏ 3 mẫu trang lót (jacket) số 4, 15, 17 (còn 14 mẫu), dọn các font không còn dùng (bao gồm xóa thêm `jaapokki-enchance.otf` và `goatskin-brush-regular.otf`), đồng bộ chuẩn hóa tên & metadata cho tổng cộng 45 font trong `src/assets/fonts-metadata.json`. Toàn bộ pipeline đạt chuẩn (544/544 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 
