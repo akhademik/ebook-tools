@@ -8,6 +8,20 @@
 	}
 
 	let { epubState }: Props = $props();
+
+	const hasAnyCrop = $derived(
+		epubState.images.coverCropTop > 0 ||
+			epubState.images.coverCropBottom > 0 ||
+			epubState.images.coverCropLeft > 0 ||
+			epubState.images.coverCropRight > 0
+	);
+
+	function cropDecBtnClass(value: number): string {
+		const base = 'font-mono text-xs font-medium h-8 px-2 rounded-lg border transition-colors';
+		return value > 0
+			? `${base} bg-panel-2 text-text-color border-field-border hover:border-accent-color cursor-pointer`
+			: `${base} bg-panel text-text-mute/50 border-border-color opacity-60 cursor-not-allowed`;
+	}
 </script>
 
 <div class="animate-fade-in">
@@ -90,7 +104,10 @@
 						<span class="text-xs font-semibold text-text-color font-sans">Căn chỉnh lề cắt bìa</span
 						>
 						<button
-							class="text-xs text-text-mute hover:text-text-color font-sans cursor-pointer transition-colors"
+							class="text-xs font-sans transition-colors {hasAnyCrop
+								? 'text-accent-color hover:underline cursor-pointer font-medium'
+								: 'text-text-mute/50 cursor-not-allowed'}"
+							disabled={!hasAnyCrop}
 							onclick={() => epubState.images.resetCoverCrop()}
 							type="button"
 						>
@@ -104,7 +121,8 @@
 							<span class="text-xs text-text-mute block font-sans">Lề trên / dưới (px)</span>
 							<div class="flex items-center gap-1.5">
 								<button
-									class="bg-panel-2 text-text-color border border-field-border hover:border-accent-color font-mono text-xs font-medium h-8 px-2 rounded-lg cursor-pointer transition-colors"
+									class={cropDecBtnClass(epubState.images.coverCropTop)}
+									disabled={epubState.images.coverCropTop <= 0}
 									onclick={() => epubState.images.adjustCoverCrop('top', -20)}
 									type="button">T −20</button
 								>
@@ -115,7 +133,8 @@
 								>
 								<div class="flex-1"></div>
 								<button
-									class="bg-panel-2 text-text-color border border-field-border hover:border-accent-color font-mono text-xs font-medium h-8 px-2 rounded-lg cursor-pointer transition-colors"
+									class={cropDecBtnClass(epubState.images.coverCropBottom)}
+									disabled={epubState.images.coverCropBottom <= 0}
 									onclick={() => epubState.images.adjustCoverCrop('bottom', -20)}
 									type="button">B −20</button
 								>
@@ -152,7 +171,8 @@
 							<span class="text-xs text-text-mute block font-sans">Lề trái / phải (px)</span>
 							<div class="flex items-center gap-1.5">
 								<button
-									class="bg-panel-2 text-text-color border border-field-border hover:border-accent-color font-mono text-xs font-medium h-8 px-2 rounded-lg cursor-pointer transition-colors"
+									class={cropDecBtnClass(epubState.images.coverCropLeft)}
+									disabled={epubState.images.coverCropLeft <= 0}
 									onclick={() => epubState.images.adjustCoverCrop('left', -20)}
 									type="button">L −20</button
 								>
@@ -163,7 +183,8 @@
 								>
 								<div class="flex-1"></div>
 								<button
-									class="bg-panel-2 text-text-color border border-field-border hover:border-accent-color font-mono text-xs font-medium h-8 px-2 rounded-lg cursor-pointer transition-colors"
+									class={cropDecBtnClass(epubState.images.coverCropRight)}
+									disabled={epubState.images.coverCropRight <= 0}
 									onclick={() => epubState.images.adjustCoverCrop('right', -20)}
 									type="button">R −20</button
 								>

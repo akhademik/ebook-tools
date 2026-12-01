@@ -8,6 +8,7 @@ import {
 } from '$lib/epub-editor/editor/html-validator';
 import {
 	Logger,
+	toAsciiSlug,
 	loadSafeEpubZip,
 	validateZipArchiveSafety,
 	createZipExtractionBudget,
@@ -183,13 +184,7 @@ function allocateUniqueArchiveName(rawPath: string, usedLowerNames: Set<string>)
 
 function buildMediaZipFileName(bookTitle: string, fallbackName: string): string {
 	const rawBase = bookTitle || fallbackName || 'ebook';
-	const slug =
-		rawBase
-			.toLowerCase()
-			.normalize('NFD')
-			.replace(/[\u0300-\u036f]/g, '')
-			.replace(/[^a-z0-9]+/g, '-')
-			.replace(/^-+|-+$/g, '') || 'ebook';
+	const slug = toAsciiSlug(rawBase, 'ebook');
 	return `${slug}-media.zip`;
 }
 

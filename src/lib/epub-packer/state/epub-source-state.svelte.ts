@@ -16,7 +16,12 @@ import {
 	extractTxtIllustrationTags,
 	parseTxtToChaptersAsync
 } from '../parser/epub-source-parser';
-import { slugify, Logger, getZipEntryUncompressedSize, decodeStrictTxtBuffer } from '$lib/utils';
+import {
+	toAsciiSlug,
+	Logger,
+	getZipEntryUncompressedSize,
+	decodeStrictTxtBuffer
+} from '$lib/utils';
 import {
 	MAX_TXT_FILE_SIZE,
 	MAX_ZIP_FILE_SIZE,
@@ -285,7 +290,7 @@ export class EpubSourceState {
 		if (isTxt) {
 			this.fileType = 'txt';
 			this.parseStatus = 'Đang đọc file văn bản .TXT...';
-			const base = slugify(file.name.replace(/\.txt$/i, ''));
+			const base = toAsciiSlug(file.name.replace(/\.txt$/i, ''), 'ten-sach');
 			this.deps.onFileLoaded?.(base, file.name);
 			try {
 				Logger.debug('[EpubSourceState]', 'Reading TXT file bytes...');
@@ -316,7 +321,7 @@ export class EpubSourceState {
 		} else {
 			this.fileType = 'zip';
 			this.parseStatus = 'Đang đọc các chương Markdown trong file .ZIP...';
-			const base = slugify(file.name.replace(/\.zip$/i, ''));
+			const base = toAsciiSlug(file.name.replace(/\.zip$/i, ''), 'ten-sach');
 			this.deps.onFileLoaded?.(base, file.name);
 			await this.loadZipContent(file, currentGen);
 		}

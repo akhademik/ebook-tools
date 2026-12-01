@@ -70,6 +70,33 @@ export function slugify(name: unknown): string {
 }
 
 /**
+ * Strips Vietnamese diacritics (including `đ`/`Đ`) and normalizes a string
+ * into a lowercase ASCII hyphenated filename base without modifying existing extensions.
+ */
+export function toAsciiSlug(name: unknown, fallback = 'untitled'): string {
+	if (typeof name !== 'string') return fallback;
+	const slug = name
+		.trim()
+		.replace(/đ/g, 'd')
+		.replace(/Đ/g, 'D')
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '');
+	return slug || fallback;
+}
+
+/**
+ * Format bytes into human-readable string (B, KB, MB).
+ */
+export function formatByteSize(bytes: number): string {
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+	return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+/**
  * Ensures the given filename ends with a '.zip' extension.
  * @param name - The target filename string.
  * @returns Normalized filename ending in '.zip'.

@@ -104,6 +104,11 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await page.waitForLoadState('networkidle');
 		await expect(page.getByRole('heading', { name: 'Đóng gói EPUB' })).toBeVisible();
 
+		// Before uploading file: Step 1 Next button must be hidden and Step 2..5 nav tabs must be disabled
+		const nextToMetaBtn = page.getByRole('button', { name: /Tiếp: Thông tin sách/i });
+		await expect(nextToMetaBtn).toBeHidden();
+		await expect(page.getByRole('button', { name: /Đóng gói/i }).first()).toBeDisabled();
+
 		// 1. Upload .txt file
 		const fileInput = page.locator('input[type="file"]').first();
 		await expect(fileInput).toBeAttached();
@@ -113,6 +118,8 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await expect(page.getByText(/Đã xử lý file \.TXT thành công/i).first()).toBeVisible({
 			timeout: 25000
 		});
+		await expect(nextToMetaBtn).toBeVisible();
+		await expect(nextToMetaBtn).toBeEnabled();
 
 		// Switch to Step 2: Thông tin (Metadata & Jacket)
 		await page
@@ -265,11 +272,35 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		await expect(h2SubTrigger).toContainText('Akashi');
 		await expect(page.locator('#h2-sub-font-select')).toHaveValue('akashi-regular');
 
-		// 5. Navigate to Step 5 and verify Pack button is enabled
+		// 5. Navigate to Step 5: missing [hinh-1] keeps Pack button disabled until illustration is added
 		await page.getByRole('button', { name: /Tiếp: Đóng gói/i }).click();
 		const packBtn = page.getByRole('button', { name: /Đóng gói file EPUB/i }).first();
+		const downloadBtnBeforePack = page.getByRole('button', { name: /Tải file \.EPUB/i }).first();
 		await expect(packBtn).toBeVisible();
+		await expect(packBtn).toBeDisabled();
+		await expect(downloadBtnBeforePack).toBeDisabled();
+
+		// Upload missing [hinh-1] illustration in Step 3 -> Pack button becomes enabled
+		await page
+			.getByRole('button', { name: /Bìa và hoa văn/i })
+			.first()
+			.click();
+		const illustInput = page.locator('input[type="file"][accept*=".zip"]').last();
+		await illustInput.setInputFiles({
+			name: 'hinh-1.jpg',
+			mimeType: 'image/jpeg',
+			buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])
+		});
+		await expect(page.getByText(/Đã khớp đủ 1 ảnh minh họa/i).first()).toBeVisible({
+			timeout: 10000
+		});
+
+		await page
+			.getByRole('button', { name: /Đóng gói/i })
+			.first()
+			.click();
 		await expect(packBtn).toBeEnabled();
+		await expect(downloadBtnBeforePack).toBeDisabled();
 	});
 
 	test('should display ornaments section and support ornament image upload in EPUB Packer', async ({
@@ -710,9 +741,12 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			.first()
 			.click();
 
-		await page.getByRole('button', { name: /Đóng gói file EPUB/i }).click();
+		const packBtn = page.getByRole('button', { name: /Đóng gói file EPUB/i });
 		const downloadBtn = page.getByRole('button', { name: /Tải file \.EPUB/i });
+		await expect(downloadBtn).toBeDisabled();
+		await packBtn.click();
 		await expect(downloadBtn).toBeEnabled({ timeout: 25000 });
+		await expect(packBtn).toBeDisabled();
 
 		const [download] = await Promise.all([page.waitForEvent('download'), downloadBtn.click()]);
 		const downloadPath = await download.path();

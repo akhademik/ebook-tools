@@ -2,7 +2,7 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import { EpubState } from '$lib/epub-packer/epub-state.svelte';
-	import { triggerDownload, Logger } from '$lib/utils';
+	import { triggerDownload, Logger, formatByteSize } from '$lib/utils';
 	import { AVAILABLE_FONTS } from '$lib/epub-packer/templates/fonts';
 
 	import EpubSourceSection from '$lib/epub-packer/components/EpubSourceSection.svelte';
@@ -317,10 +317,12 @@
 				</p>
 			</div>
 
-			<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-				<!-- Cột trái: Tóm tắt sách và các nút điều chỉnh -->
-				<div class="lg:col-span-7 space-y-4">
-					<div class="p-4 sm:p-5 rounded-xl bg-panel-2 border border-border-color">
+			<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+				<!-- Cột trái: Tóm tắt thông tin sách -->
+				<div class="lg:col-span-7">
+					<div
+						class="p-4 sm:p-5 rounded-xl bg-panel-2 border border-border-color flex flex-col lg:h-full"
+					>
 						<div class="flex items-center justify-between pb-3 mb-4 border-b border-border-color">
 							<h3
 								class="text-sm sm:text-base font-bold text-text-color font-sans flex items-center gap-2"
@@ -354,12 +356,12 @@
 						</div>
 
 						<!-- Cover and Key-Value List -->
-						<div class="flex flex-col sm:flex-row gap-5 items-start">
+						<div class="flex-1 flex flex-col sm:flex-row gap-5 items-center">
 							<!-- Cover Thumbnail / Placeholder -->
 							<div class="shrink-0 mx-auto sm:mx-0">
 								{#if epubState.images.coverOriginalUrl}
 									<div
-										class="relative w-28 h-40 rounded-xl overflow-hidden border border-border-color shadow-sm bg-panel"
+										class="relative w-24 h-36 rounded-xl overflow-hidden border border-border-color shadow-sm bg-panel"
 									>
 										<img
 											src={epubState.images.coverOriginalUrl}
@@ -369,7 +371,7 @@
 									</div>
 								{:else}
 									<div
-										class="w-28 h-40 rounded-xl border-2 border-dashed border-border-color bg-panel flex flex-col items-center justify-center p-2 text-center"
+										class="w-24 h-36 rounded-xl border-2 border-dashed border-border-color bg-panel flex flex-col items-center justify-center p-2 text-center"
 									>
 										<svg
 											xmlns="http://www.w3.org/2000/svg"
@@ -397,30 +399,11 @@
 								{/if}
 							</div>
 
-							<!-- Detailed rows with edit buttons -->
+							<!-- Detailed summary rows -->
 							<div class="flex-1 w-full space-y-2.5 text-xs sm:text-sm">
-								<!-- Row 1: Source -->
-								<div class="flex items-center justify-between pb-2 border-b border-border-color/60">
-									<div class="min-w-0 pr-2">
-										<span class="text-text-mute block text-xs">Nguồn tài liệu</span>
-										<span class="text-text-color font-medium truncate block">
-											{hasChapters
-												? `${epubState.source.epubChapters.filter((c) => c.isChapter !== false).length} chương`
-												: 'Chưa tải file'}
-										</span>
-									</div>
-									<button
-										type="button"
-										onclick={() => (currentStep = 1)}
-										class="text-xs text-accent-color hover:underline font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
-									>
-										Sửa <span aria-hidden="true">→</span>
-									</button>
-								</div>
-
-								<!-- Row 2: Metadata -->
-								<div class="flex items-start justify-between pb-2 border-b border-border-color/60">
-									<div class="min-w-0 pr-2">
+								<!-- Row 1: Metadata -->
+								<div class="pb-2 border-b border-border-color/60">
+									<div class="min-w-0">
 										<span class="text-text-mute block text-xs">Tên sách & Tác giả</span>
 										<span class="text-text-color font-medium truncate block">
 											{epubState.metadata.title || 'Chưa đặt tiêu đề'}
@@ -429,61 +412,25 @@
 											{epubState.metadata.author || 'Chưa đặt tác giả'}
 										</span>
 									</div>
-									<button
-										type="button"
-										onclick={() => (currentStep = 2)}
-										class="text-xs text-accent-color hover:underline font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 pt-0.5"
-									>
-										Sửa <span aria-hidden="true">→</span>
-									</button>
 								</div>
 
-								<!-- Row 3: Cover & Ornaments -->
-								<div class="flex items-center justify-between pb-2 border-b border-border-color/60">
-									<div class="min-w-0 pr-2">
-										<span class="text-text-mute block text-xs">Bìa và hoa văn</span>
-										<span class="text-text-color font-medium truncate block">
-											{epubState.images.coverOriginalUrl ? 'Có bìa sách' : 'Chưa bìa'} •
-											{epubState.images.chapterOrnamentFile ||
-											epubState.images.subchapterOrnamentFile
-												? 'Có hoa văn'
-												: 'Không hoa văn'}
-											{#if epubState.images.illustrationFiles.length > 0}
-												• {epubState.images.illustrationFiles.length} minh họa
-											{/if}
-										</span>
-									</div>
-									<button
-										type="button"
-										onclick={() => (currentStep = 3)}
-										class="text-xs text-accent-color hover:underline font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
-									>
-										Sửa <span aria-hidden="true">→</span>
-									</button>
-								</div>
-
-								<!-- Row 4: Fonts -->
-								<div class="flex items-center justify-between">
-									<div class="min-w-0 pr-2">
-										<span class="text-text-mute block text-xs">Font chữ tiêu đề</span>
+								<!-- Row 2: Packed EPUB File Size -->
+								<div>
+									<div class="min-w-0">
+										<span class="text-text-mute block text-xs">Dung lượng file EPUB</span>
 										<span
-											class="text-text-color font-medium truncate block"
-											style={epubState.fonts.h1Font === 'default'
-												? "font-family: 'Bookerly', serif;"
-												: undefined}
+											data-testid="packed-epub-size"
+											class={`truncate block ${
+												epubState.isDownloadReady && epubState.epubBlob
+													? 'text-ok font-semibold'
+													: 'text-text-mute font-medium'
+											}`}
 										>
-											{epubState.fonts.h1Font !== 'default'
-												? epubState.fonts.h1Font
-												: 'Mặc định (Bookerly)'}
+											{epubState.isDownloadReady && epubState.epubBlob
+												? formatByteSize(epubState.epubBlob.size)
+												: 'Chưa đóng gói'}
 										</span>
 									</div>
-									<button
-										type="button"
-										onclick={() => (currentStep = 4)}
-										class="text-xs text-accent-color hover:underline font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
-									>
-										Sửa <span aria-hidden="true">→</span>
-									</button>
 								</div>
 							</div>
 						</div>
@@ -491,32 +438,49 @@
 				</div>
 
 				<!-- Cột phải: Đóng gói và xuất bản file EPUB -->
-				<div class="lg:col-span-5 space-y-4">
-					<div class="p-4 sm:p-5 rounded-xl bg-panel-2 border border-border-color space-y-4">
-						{#if hasChapters}
-							<div
-								class="flex items-center gap-2 px-3 py-2 rounded-xl bg-ok/10 border border-ok/25 text-ok text-xs font-semibold"
+				<div class="lg:col-span-5">
+					<div
+						class="p-4 sm:p-5 rounded-xl bg-panel-2 border border-border-color flex flex-col lg:h-full"
+					>
+						<div class="flex items-center pb-3 mb-4 border-b border-border-color">
+							<h3
+								class="text-sm sm:text-base font-bold text-text-color font-sans flex items-center gap-2"
 							>
 								<svg
-									class="w-4 h-4 shrink-0"
-									viewBox="0 0 24 24"
+									class="w-4 h-4 text-accent-color shrink-0"
 									fill="none"
+									viewBox="0 0 24 24"
 									stroke="currentColor"
-									stroke-width="2.5"
+									stroke-width="2"
+									aria-hidden="true"
 								>
-									<path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"
+									/>
 								</svg>
-								<span>Đã đủ để đóng gói file EPUB</span>
-							</div>
-						{:else}
-							<div
-								class="flex items-center gap-2 px-3 py-2 rounded-xl bg-warn/10 border border-warn/25 text-warn text-xs font-semibold"
-							>
-								<span>Chưa có nội dung sách. Vui lòng nạp file ở Bước 1.</span>
-							</div>
-						{/if}
+								Xuất bản file EPUB
+							</h3>
+						</div>
 
-						<EpubPackSection {epubState} onDownload={downloadEpub} />
+						<div class="flex-1 flex flex-col justify-center space-y-4">
+							{#if !hasChapters}
+								<div
+									class="flex items-center gap-2 px-3 py-2 rounded-xl bg-warn/10 border border-warn/25 text-warn text-xs font-semibold"
+								>
+									<span>Chưa có nội dung sách. Vui lòng nạp file ở Bước 1.</span>
+								</div>
+							{:else if epubState.source.fileType === 'txt' && !epubState.illustrationValidation.isValid}
+								<div
+									class="flex items-center gap-2 px-3 py-2 rounded-xl bg-warn/10 border border-warn/25 text-warn text-xs font-semibold"
+								>
+									<span>Cần bổ sung đủ ảnh minh họa ở Bước 3 trước khi đóng gói.</span>
+								</div>
+							{/if}
+
+							<EpubPackSection {epubState} onDownload={downloadEpub} />
+						</div>
 					</div>
 				</div>
 			</div>
