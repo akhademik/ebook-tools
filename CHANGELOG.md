@@ -4,6 +4,18 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-01 (Bật Nén `DEFLATE` Cho Font Khi Đóng Gói EPUB)
+
+- Thêm/sửa:
+  - **Đóng Gói ZIP EPUB (`src/lib/epub-packer/builders/zip-writer.ts`)**:
+    - Đổi `fontsFolder.file(fileName, data, { compression: 'STORE' })` sang `{ compression: 'DEFLATE' }` để nén toàn bộ file font `.ttf` / `.otf` trong `OEBPS/fonts/` theo chuẩn EPUB (chỉ giữ `mimetype` ở `STORE`).
+  - **Kiểm Thử (`tests/epub-packer.test.ts`)**:
+    - Bổ sung assertion xác nhận font được ghi vào ZIP với `{ compression: 'DEFLATE' }`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (542/542 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/builders/zip-writer.ts`, `tests/epub-packer.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-01 (Bổ Sung Dấu Tiếng Việt Cho 5 Font Lỗi Nét Trong Kho Font)
 
 - Thêm/sửa:

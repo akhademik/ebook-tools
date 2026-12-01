@@ -1139,11 +1139,14 @@ describe('epub-packer tests', () => {
 			);
 			expect(blob).toBeDefined();
 
-			// Verify Bookerly is declared in the content.opf manifest
+			// Verify Bookerly is declared in the content.opf manifest and compressed with DEFLATE
 			expect(mockZipInstance.file).toHaveBeenCalledWith(
 				'content.opf',
 				expect.stringContaining('href="fonts/bookerly-regular.ttf"')
 			);
+			expect(mockZipInstance.file).toHaveBeenCalledWith('bookerly-regular.ttf', expect.anything(), {
+				compression: 'DEFLATE'
+			});
 			consoleLogSpy.mockRestore();
 		});
 

@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-01 08:34
-- Đã hoàn thành: Loại bỏ 2 font thiếu ký tự tiếng Việt (`sacred-bridge-old-regular.otf`, `sacred-bridge-old-italic.otf`) khỏi `src/assets/fonts/` (còn 52 font) và bổ sung đầy đủ dấu tiếng Việt bị thiếu cho 5 font (`akashi-regular.ttf` chữ `ỳ`, `hirosaki-regular.ttf` chữ `ỵ`, `goatskin-brush-regular.otf` chữ `Ậ`, `absolute-regular.ttf` & `lost-land-regular.ttf` chấm đầu chữ `ị`). Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-01 09:01
+- Đã hoàn thành: Chuyển phương thức ghi font vào EPUB ZIP (`src/lib/epub-packer/builders/zip-writer.ts`) từ `STORE` (không nén) sang `DEFLATE` để giảm dung lượng file EPUB thành phẩm mà không cần sửa đổi file font gốc, kèm assertion kiểm tra trong `tests/epub-packer.test.ts`. Toàn bộ pipeline đạt chuẩn (542/542 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

@@ -231,7 +231,7 @@ export async function assembleEpubZip(
 				const fileName = getFontFileName(fontName);
 				if (fileName && blob) {
 					const data = await resolveZipBinaryData(blob);
-					fontsFolder.file(fileName, data, { compression: 'STORE' });
+					fontsFolder.file(fileName, data, { compression: 'DEFLATE' });
 				}
 			}
 		}
