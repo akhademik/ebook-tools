@@ -317,10 +317,12 @@
 				</p>
 			</div>
 
-			<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+			<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 				<!-- Cột trái: Tóm tắt thông tin sách -->
-				<div class="lg:col-span-7 space-y-4">
-					<div class="p-4 sm:p-5 rounded-xl bg-panel-2 border border-border-color">
+				<div class="lg:col-span-7">
+					<div
+						class="p-4 sm:p-5 rounded-xl bg-panel-2 border border-border-color flex flex-col lg:h-full"
+					>
 						<div class="flex items-center justify-between pb-3 mb-4 border-b border-border-color">
 							<h3
 								class="text-sm sm:text-base font-bold text-text-color font-sans flex items-center gap-2"
@@ -354,12 +356,12 @@
 						</div>
 
 						<!-- Cover and Key-Value List -->
-						<div class="flex flex-col sm:flex-row gap-5 items-start">
+						<div class="flex-1 flex flex-col sm:flex-row gap-5 items-center">
 							<!-- Cover Thumbnail / Placeholder -->
 							<div class="shrink-0 mx-auto sm:mx-0">
 								{#if epubState.images.coverOriginalUrl}
 									<div
-										class="relative w-28 h-40 rounded-xl overflow-hidden border border-border-color shadow-sm bg-panel"
+										class="relative w-24 h-36 rounded-xl overflow-hidden border border-border-color shadow-sm bg-panel"
 									>
 										<img
 											src={epubState.images.coverOriginalUrl}
@@ -369,7 +371,7 @@
 									</div>
 								{:else}
 									<div
-										class="w-28 h-40 rounded-xl border-2 border-dashed border-border-color bg-panel flex flex-col items-center justify-center p-2 text-center"
+										class="w-24 h-36 rounded-xl border-2 border-dashed border-border-color bg-panel flex flex-col items-center justify-center p-2 text-center"
 									>
 										<svg
 											xmlns="http://www.w3.org/2000/svg"
@@ -436,23 +438,49 @@
 				</div>
 
 				<!-- Cột phải: Đóng gói và xuất bản file EPUB -->
-				<div class="lg:col-span-5 space-y-4">
-					<div class="p-4 sm:p-5 rounded-xl bg-panel-2 border border-border-color space-y-4">
-						{#if !hasChapters}
-							<div
-								class="flex items-center gap-2 px-3 py-2 rounded-xl bg-warn/10 border border-warn/25 text-warn text-xs font-semibold"
+				<div class="lg:col-span-5">
+					<div
+						class="p-4 sm:p-5 rounded-xl bg-panel-2 border border-border-color flex flex-col lg:h-full"
+					>
+						<div class="flex items-center pb-3 mb-4 border-b border-border-color">
+							<h3
+								class="text-sm sm:text-base font-bold text-text-color font-sans flex items-center gap-2"
 							>
-								<span>Chưa có nội dung sách. Vui lòng nạp file ở Bước 1.</span>
-							</div>
-						{:else if epubState.source.fileType === 'txt' && !epubState.illustrationValidation.isValid}
-							<div
-								class="flex items-center gap-2 px-3 py-2 rounded-xl bg-warn/10 border border-warn/25 text-warn text-xs font-semibold"
-							>
-								<span>Cần bổ sung đủ ảnh minh họa ở Bước 3 trước khi đóng gói.</span>
-							</div>
-						{/if}
+								<svg
+									class="w-4 h-4 text-accent-color shrink-0"
+									fill="none"
+									viewBox="0 0 24 24"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+								>
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"
+									/>
+								</svg>
+								Xuất bản file EPUB
+							</h3>
+						</div>
 
-						<EpubPackSection {epubState} onDownload={downloadEpub} />
+						<div class="flex-1 flex flex-col justify-center space-y-4">
+							{#if !hasChapters}
+								<div
+									class="flex items-center gap-2 px-3 py-2 rounded-xl bg-warn/10 border border-warn/25 text-warn text-xs font-semibold"
+								>
+									<span>Chưa có nội dung sách. Vui lòng nạp file ở Bước 1.</span>
+								</div>
+							{:else if epubState.source.fileType === 'txt' && !epubState.illustrationValidation.isValid}
+								<div
+									class="flex items-center gap-2 px-3 py-2 rounded-xl bg-warn/10 border border-warn/25 text-warn text-xs font-semibold"
+								>
+									<span>Cần bổ sung đủ ảnh minh họa ở Bước 3 trước khi đóng gói.</span>
+								</div>
+							{/if}
+
+							<EpubPackSection {epubState} onDownload={downloadEpub} />
+						</div>
 					</div>
 				</div>
 			</div>

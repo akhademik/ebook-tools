@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-01 19:33
-- Đã hoàn thành: Làm sạch giao diện Bước 5 (`src/routes/epub-packer/+page.svelte`, `src/lib/epub-packer/epub-state.svelte.ts`) — bỏ dòng `"Đã đủ để đóng gói file EPUB"`, xóa thông báo trạng thái `"Đã đóng gói thành công! Vui lòng nhấn nút 'Tải file .EPUB' để tải về."` sau khi đóng gói xong, bỏ hàng `"Nguồn tài liệu"` (do đã có badge số chương ở tiêu đề), giữ panel tóm tắt gồm tên sách/tác giả và `Dung lượng file EPUB`; đồng thời hoàn thiện tên file mặc định không dấu (`toAsciiSlug`), enable/disable theo từng giai đoạn, tách 2 nhánh `EPUB → TXT` bảo toàn `Notes.xhtml`, và ngưỡng `30.000` entries / `150MB` `.TXT`. Toàn bộ pipeline đạt chuẩn (554/554 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-01 19:46
+- Đã hoàn thành: Cân đối lại bố cục 2 panel ở Bước 5 (`Đóng gói sách`) trong `src/routes/epub-packer/+page.svelte` và `EpubPackSection.svelte` (dùng `items-stretch` + `lg:h-full` để hai thẻ bằng chiều cao nhau, bổ sung tiêu đề `Xuất bản file EPUB` cho cột phải, thu gọn khung bìa `w-24 h-36` và căn giữa nội dung hai cột, đồng bộ kích thước `size="lg"` cho cả 2 nút đóng gói/tải về); hoàn thiện làm sạch UI Bước 5, tên file mặc định không dấu (`toAsciiSlug`), enable/disable theo từng giai đoạn, tách 2 nhánh `EPUB → TXT` bảo toàn `Notes.xhtml`, và ngưỡng `30.000` entries / `150MB` `.TXT`. Toàn bộ pipeline đạt chuẩn (554/554 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

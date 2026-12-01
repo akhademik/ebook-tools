@@ -4,6 +4,18 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-01 (Cân Đối Chiều Cao & Bố Cục 2 Panel Ở Bước 5 `Đóng gói sách`)
+
+- Thêm/sửa:
+  - **Cân bằng bố cục 2 cột Bước 5 (`src/routes/epub-packer/+page.svelte`, `src/lib/epub-packer/components/EpubPackSection.svelte`)**:
+    - Đổi grid 2 cột sang `items-stretch` với `flex flex-col lg:h-full` cho cả panel trái và panel phải để hai thẻ bằng chiều cao nhau trên desktop.
+    - Bổ sung thanh tiêu đề `Xuất bản file EPUB` đồng bộ kiểu dáng và đường phân cách với `Tóm tắt thông tin sách`, căn giữa vùng nút bấm theo chiều dọc (`flex-1 flex flex-col justify-center`).
+    - Thu gọn khung ảnh bìa thành `w-24 h-36` và căn giữa theo chiều dọc (`items-center`) cạnh phần tên sách/tác giả và dung lượng file; đồng bộ `size="lg"` cho cả 2 nút `Đóng gói file EPUB` và `Tải file .EPUB`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (554/554 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: đã cập nhật.
+- File chính bị ảnh hưởng: `src/routes/epub-packer/+page.svelte`, `src/lib/epub-packer/components/EpubPackSection.svelte`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-01 (Bỏ Các Dòng Thừa Ở Bước Đóng Gói EPUB)
 
 - Thêm/sửa:

@@ -20,7 +20,7 @@
 </script>
 
 <div class="animate-fade-in">
-	<div class="space-y-3">
+	<div class="space-y-3.5">
 		<Button onclick={() => epubState.processEpub()} disabled={!canPack} variant="primary" size="lg">
 			{epubState.processing ? 'Đang đóng gói...' : 'Đóng gói file EPUB'}
 		</Button>
@@ -28,6 +28,7 @@
 			onclick={() => onDownload()}
 			disabled={!canDownload}
 			variant={canDownload ? 'primary' : 'secondary'}
+			size="lg"
 		>
 			Tải file .EPUB
 		</Button>
