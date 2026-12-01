@@ -1619,7 +1619,7 @@ Câu 5: /https://a.com/ đứng ngay sau dấu mở nghiêng`;
 		});
 
 		it('should expose all bundled fonts sorted alphabetically with canonical ten-font-variation filenames and no brackets in display names', () => {
-			expect(AVAILABLE_FONTS.length).toBe(54);
+			expect(AVAILABLE_FONTS.length).toBe(52);
 			for (const font of AVAILABLE_FONTS) {
 				expect(font.name).not.toMatch(/\[|\]/);
 				expect(font.name.length).toBeGreaterThan(0);
