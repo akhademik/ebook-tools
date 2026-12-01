@@ -2,6 +2,7 @@
 import { JACKET_TEMPLATES } from '../templates/jacket-templates';
 import { assignSequentialChapterIds } from '../parser/epub-chapter-utils';
 import { injectHeadingIds } from '../xml-builders/nav-builder';
+import { findFont } from '../templates/fonts';
 import type {
 	EpubMetadata,
 	EpubChapterItem,
@@ -34,48 +35,31 @@ export function prepareMetadata(metadata: Partial<EpubMetadata>): EpubMetadata {
  */
 export function resolveActiveFonts(fonts: EpubFontsConfig | null): string[] {
 	const activeFonts: string[] = [];
+	const seenCanonicalIds = new Set<string>();
+	const addFont = (fontName?: string) => {
+		if (!fontName || fontName === 'default' || !fonts?.blobs?.[fontName]) return;
+		const canonicalId = findFont(fontName)?.id ?? fontName;
+		if (seenCanonicalIds.has(canonicalId)) return;
+		seenCanonicalIds.add(canonicalId);
+		activeFonts.push(fontName);
+	};
+
 	if (fonts && fonts.blobs) {
-		if (fonts.jacketFont && fonts.jacketFont !== 'default' && fonts.blobs[fonts.jacketFont])
-			activeFonts.push(fonts.jacketFont);
-		if (
-			fonts.jacketTitleFont &&
-			fonts.jacketTitleFont !== 'default' &&
-			fonts.blobs[fonts.jacketTitleFont]
-		)
-			activeFonts.push(fonts.jacketTitleFont);
-		if (
-			fonts.jacketAuthorFont &&
-			fonts.jacketAuthorFont !== 'default' &&
-			fonts.blobs[fonts.jacketAuthorFont]
-		)
-			activeFonts.push(fonts.jacketAuthorFont);
-		if (
-			fonts.jacketMetaFont &&
-			fonts.jacketMetaFont !== 'default' &&
-			fonts.blobs[fonts.jacketMetaFont]
-		)
-			activeFonts.push(fonts.jacketMetaFont);
-		if (fonts.h1Font && fonts.h1Font !== 'default' && fonts.blobs[fonts.h1Font])
-			activeFonts.push(fonts.h1Font);
-		if (fonts.h2Font && fonts.h2Font !== 'default' && fonts.blobs[fonts.h2Font])
-			activeFonts.push(fonts.h2Font);
-		if (fonts.h2SubFont && fonts.h2SubFont !== 'default' && fonts.blobs[fonts.h2SubFont])
-			activeFonts.push(fonts.h2SubFont);
-		if (fonts.dropcapFont && fonts.dropcapFont !== 'default' && fonts.blobs[fonts.dropcapFont])
-			activeFonts.push(fonts.dropcapFont);
-		if (fonts.quoteFont && fonts.quoteFont !== 'default' && fonts.blobs[fonts.quoteFont])
-			activeFonts.push(fonts.quoteFont);
-		if (
-			fonts.quoteAuthorFont &&
-			fonts.quoteAuthorFont !== 'default' &&
-			fonts.blobs[fonts.quoteAuthorFont]
-		)
-			activeFonts.push(fonts.quoteAuthorFont);
+		addFont(fonts.jacketFont);
+		addFont(fonts.jacketTitleFont);
+		addFont(fonts.jacketAuthorFont);
+		addFont(fonts.jacketMetaFont);
+		addFont(fonts.h1Font);
+		addFont(fonts.h2Font);
+		addFont(fonts.h2SubFont);
+		addFont(fonts.dropcapFont);
+		addFont(fonts.quoteFont);
+		addFont(fonts.quoteAuthorFont);
 		if (fonts.blobs['Bookerly']) {
-			activeFonts.push('Bookerly');
+			addFont('Bookerly');
 		}
 	}
-	return [...new Set(activeFonts)];
+	return activeFonts;
 }
 
 /**

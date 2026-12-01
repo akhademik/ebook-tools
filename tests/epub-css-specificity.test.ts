@@ -59,6 +59,7 @@ import { buildNavXhtml } from '../src/lib/epub-packer/xml-builders/nav-builder';
 import { buildChapterXhtml } from '../src/lib/epub-packer/xml-builders/chapter-builder';
 import { parseTxtToChapters } from '../src/lib/epub-packer/parser/txt-parser';
 import { prepareChapters, resolveActiveFonts } from '../src/lib/epub-packer/builders/asset-builder';
+import { JACKET_TEMPLATES } from '../src/lib/epub-packer/templates/jacket-templates';
 import type { EpubChapterItem, EpubFontsConfig, OrnamentsConfig } from '../src/lib/types';
 
 /**
@@ -348,7 +349,7 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 		expect(errors).toEqual([]);
 	});
 
-	it('should guarantee buildJacketCss generates zero descending specificity errors across all 17 templates with 3 font pairs', () => {
+	it('should guarantee buildJacketCss generates zero descending specificity errors across all active jacket templates with 3 font pairs', () => {
 		const fonts: EpubFontsConfig = {
 			jacketFont: 'Bookerly',
 			jacketTitleFont: 'absolute-regular',
@@ -356,7 +357,7 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			jacketMetaFont: 'Bookerly'
 		};
 
-		for (let templateId = 1; templateId <= 17; templateId++) {
+		for (const { id: templateId } of JACKET_TEMPLATES) {
 			const jacket = {
 				enabled: true,
 				templateId,

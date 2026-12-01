@@ -14,6 +14,7 @@ const IS_DRY_RUN = process.argv.includes('--dry-run');
 
 const VARIATION_SUFFIX_RE =
 	/\s+(Semi\s*Bold|Extra\s*Bold|Regular|Bold|Italic|Oblique|Light|Medium|Thin|Black)$/i;
+const LOCALIZATION_SUBFAMILY_RE = /^(?:viet[\s_-]*hoa|vh|reduced)$/i;
 
 function isMostlyLatin(str) {
 	return /^[\u0020-\u024F\u1E00-\u1EFF\s_-]+$/.test(str);
@@ -105,13 +106,24 @@ function deriveFontNames(font, fallbackBaseName) {
 
 	const trailingMatch = chosenClean.match(VARIATION_SUFFIX_RE);
 	let baseDisplay = chosenClean;
+	const cleanPrefSubfamily =
+		prefSubfamily && !LOCALIZATION_SUBFAMILY_RE.test(prefSubfamily) ? prefSubfamily : '';
+	const cleanRawSubfamily =
+		rawSubfamily && !LOCALIZATION_SUBFAMILY_RE.test(rawSubfamily) ? rawSubfamily : 'Regular';
 	let variation = normalizeVariationLabel(
-		rawSubfamily.toLowerCase() === 'regular' && prefSubfamily ? prefSubfamily : rawSubfamily
+		cleanRawSubfamily.toLowerCase() === 'regular' && cleanPrefSubfamily
+			? cleanPrefSubfamily
+			: cleanRawSubfamily
 	);
 
 	if (trailingMatch) {
 		baseDisplay = chosenClean.slice(0, trailingMatch.index).trim();
 		variation = normalizeVariationLabel(trailingMatch[1]);
+	} else if (
+		variation !== 'Regular' &&
+		baseDisplay.toLowerCase().endsWith(` ${variation.toLowerCase()}`)
+	) {
+		baseDisplay = baseDisplay.slice(0, baseDisplay.length - variation.length - 1).trim();
 	}
 
 	baseDisplay = baseDisplay.split(' ').map(titleCaseWord).join(' ').trim();
