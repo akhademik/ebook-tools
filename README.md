@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-01 10:20
-- Đã hoàn thành: Gỡ bỏ 3 mẫu trang lót (jacket) số 4, 15, 17 (còn 14 mẫu), dọn các font không còn dùng (bao gồm xóa thêm `jaapokki-enchance.otf` và `goatskin-brush-regular.otf`), đồng bộ chuẩn hóa tên & metadata cho tổng cộng 45 font trong `src/assets/fonts-metadata.json`. Toàn bộ pipeline đạt chuẩn (544/544 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-01 13:58
+- Đã hoàn thành: Tái tạo dấu câu & fallback cho `air-balloon-regular.otf` (`Air Balloon`), xóa `fantomen-press-regular.ttf`, sửa dấu sắc/huyền và các chữ ghép dấu mũ trong `fantomen-regular.ttf` (`Fantomen`), tái tạo bộ chữ số `0–9` và 20 dấu câu nét cọ đồng bộ cho `deborstel-brush-regular.ttf` (`DeBorstel Brush`), và đồng bộ metadata cho tổng cộng 44 font trong `src/assets/fonts-metadata.json`. Toàn bộ pipeline đạt chuẩn (544/544 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

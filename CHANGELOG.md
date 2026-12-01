@@ -4,6 +4,25 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-01 (Sửa Dấu `Fantomen`, Tái Tạo Glyph Cho `Air Balloon` & `DeBorstel Brush`, Xóa `Fantomen Press`)
+
+- Thêm/sửa:
+  - **`air-balloon-regular.otf` (`Air Balloon`)**:
+    - Tái tạo từ nét gốc (`.`, `,`, `-`, `'`, `’`, `I`) các glyph dấu câu trước đây bị rỗng: `:`, `;`, `…`, `–`, `—`, `‘`, `“`, `”`, `/`, `\`.
+    - Gỡ ánh xạ `cmap` của các glyph hiển thị rỗng không thể ghép (bao gồm `[ ] { }`, `#`, `*`, `<`, `>`, `^`, `_`, `|`, `~` và ký tự biểu tượng rỗng khác; giữ nguyên whitespace) để trình duyệt/máy đọc sách fallback sạch sang font kế tiếp thay vì hiển thị khoảng trắng `adv=600`.
+  - **`fantomen-regular.ttf` & `fantomen-press-regular.ttf` (`Fantomen`)**:
+    - Xóa `src/assets/fonts/fantomen-press-regular.ttf`.
+    - Thiết kế lại `acute` & `grave` gọn, nghiêng rõ (~43°, tương thích nét condensed của font) và bỏ các ma trận xoay/dịch lệch trong composite (`á, ắ, ấ, é, ế, í, ó, ố, ớ, ú, ứ, ý`, `Á, Ắ, Ấ, É, Ế, Í, Ó, Ố, Ớ, Ú, Ứ, Ý`, cùng `à, ằ, ầ, ..., À, Ằ, Ầ, ...` và `ẩ, ẫ, ể, ễ, ổ, ỗ`) — hết tình trạng dấu sắc dựng đứng `|`, gạch ngang `-`, hoặc đâm sang ký tự kế bên.
+  - **`deborstel-brush-regular.ttf` (`DeBorstel Brush`)**:
+    - Tái tạo 20 dấu câu (`. , : ; ! ? - – — … ' " ‘ ’ “ ” ( ) / \`) và bộ 10 chữ số `0–9` theo độ nghiêng (~21°) & độ đậm nét cọ khô đồng bộ với bộ chữ cái sẵn có. Giữ `[ ] { }` chưa ánh xạ để fallback tự nhiên.
+  - **Metadata & Kiểm Thử (`src/assets/fonts-metadata.json`, `tests/epub-packer.test.ts`)**:
+    - Chạy `pnpm prebuild` (`scripts/generate-fonts-meta.js`) cập nhật `fonts-metadata.json` còn **44 font**.
+    - Cập nhật `tests/epub-packer.test.ts` (`AVAILABLE_FONTS.length === 44`, `findFont('Fantomen Press')` trả về `null`).
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (544/544 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass).
+- File chính bị ảnh hưởng: `src/assets/fonts/air-balloon-regular.otf`, `src/assets/fonts/fantomen-regular.ttf`, `src/assets/fonts/fantomen-press-regular.ttf` (đã xóa), `src/assets/fonts/deborstel-brush-regular.ttf`, `src/assets/fonts-metadata.json`, `tests/epub-packer.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-01 (Xóa Font `Jaapokki Enchance` & `Goatskin Brush` Khỏi Kho Font)
 
 - Thêm/sửa:
