@@ -543,16 +543,26 @@ export function convertInlineHtmlToTxt(html: string): string {
 
 /**
  * Normalizes extracted inline lines, preserving intentional `\n` from `<br>`.
+ * When `collapseSpaces` is false (preformatted `<pre>`), keeps leading indentation
+ * and internal horizontal whitespace intact while trimming only outer empty lines.
  */
 function normalizeInlineLines(text: string, collapseSpaces = true): string {
 	if (!text) return '';
 	const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-	const cleaned = lines.map((line) =>
-		collapseSpaces
-			? line.replace(/[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]+/g, ' ').trim()
-			: line.replace(/\s+$/g, '')
-	);
-	return cleaned.join('\n').trim();
+	if (collapseSpaces) {
+		const cleaned = lines.map((line) =>
+			line.replace(/[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]+/g, ' ').trim()
+		);
+		return cleaned.join('\n').trim();
+	}
+	const cleaned = lines.map((line) => line.replace(/\s+$/g, ''));
+	while (cleaned.length > 0 && cleaned[0] === '') {
+		cleaned.shift();
+	}
+	while (cleaned.length > 0 && cleaned[cleaned.length - 1] === '') {
+		cleaned.pop();
+	}
+	return cleaned.join('\n');
 }
 
 function renderInlineFromElement(
@@ -959,6 +969,7 @@ function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 interface OutputSegment {
 	kind: 'prose' | 'line' | 'block';
 	text: string;
+	preserveFormatting?: boolean;
 }
 
 function joinSegments(segments: OutputSegment[]): string {
@@ -979,6 +990,27 @@ function joinSegments(segments: OutputSegment[]): string {
 	}
 
 	return out;
+}
+
+/**
+ * Normalizes regular text segments with `cleanTextFormatting` while keeping
+ * preformatted (`<pre>`) or already-normalized container segments intact.
+ */
+function normalizeAndJoinSegments(segments: OutputSegment[]): string {
+	const normalizedSegments: OutputSegment[] = [];
+	for (const seg of segments) {
+		if (seg.preserveFormatting) {
+			if (seg.text) {
+				normalizedSegments.push(seg);
+			}
+		} else {
+			const cleaned = cleanTextFormatting(seg.text);
+			if (cleaned) {
+				normalizedSegments.push({ kind: seg.kind, text: cleaned });
+			}
+		}
+	}
+	return joinSegments(normalizedSegments);
 }
 
 function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string {
@@ -1061,6 +1093,12 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 				}
 				continue;
 			}
+			if (child.tag === 'pre') {
+				flushInline();
+				const preText = renderInlineFromElement(child, true, ctx);
+				if (preText) items.push({ kind: 'block', text: preText, preserveFormatting: true });
+				continue;
+			}
 			if (child.tag === 'li') {
 				flushInline();
 				const liText = renderNodesToTxt(child.children, ctx);
@@ -1078,7 +1116,7 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 	};
 
 	collectLetterNodes(el.children);
-	const body = joinSegments(items);
+	const body = normalizeAndJoinSegments(items);
 	return body ? `[letter]\n${body}\n[/letter]` : '';
 }
 
@@ -1173,7 +1211,11 @@ function renderNodesToSegments(
 			flushInlineBuffer();
 			const inner = renderNodesToTxt(node.children, ctx);
 			if (inner) {
-				outSegments.push({ kind: 'block', text: `[new:center]\n${inner}\n[/new]` });
+				outSegments.push({
+					kind: 'block',
+					text: `[new:center]\n${inner}\n[/new]`,
+					preserveFormatting: true
+				});
 			}
 			continue;
 		}
@@ -1183,7 +1225,11 @@ function renderNodesToSegments(
 			flushInlineBuffer();
 			const inner = renderNodesToTxt(node.children, ctx, false);
 			if (inner) {
-				outSegments.push({ kind: 'block', text: `[letter-box]\n${inner}\n[/letter-box]` });
+				outSegments.push({
+					kind: 'block',
+					text: `[letter-box]\n${inner}\n[/letter-box]`,
+					preserveFormatting: true
+				});
 			}
 			continue;
 		}
@@ -1200,7 +1246,7 @@ function renderNodesToSegments(
 		if (tag === 'div' && hasClass(node, 'letter')) {
 			flushInlineBuffer();
 			const letter = convertLetterDom(node, ctx);
-			if (letter) outSegments.push({ kind: 'block', text: letter });
+			if (letter) outSegments.push({ kind: 'block', text: letter, preserveFormatting: true });
 			continue;
 		}
 
@@ -1328,7 +1374,7 @@ function renderNodesToSegments(
 		if (tag === 'pre') {
 			flushInlineBuffer();
 			const preText = renderInlineFromElement(node, true, ctx);
-			if (preText) outSegments.push({ kind: 'block', text: preText });
+			if (preText) outSegments.push({ kind: 'block', text: preText, preserveFormatting: true });
 			continue;
 		}
 
@@ -1373,7 +1419,7 @@ function renderNodesToTxt(
 ): string {
 	const segments: OutputSegment[] = [];
 	renderNodesToSegments(nodes, segments, ctx, allowLineBreaker);
-	return cleanTextFormatting(joinSegments(segments));
+	return normalizeAndJoinSegments(segments);
 }
 
 function hasCoverWrapperDom(root: DomElementNode): boolean {
@@ -2066,7 +2112,7 @@ export async function extractEpubToTxt(
 			externalPlan
 		});
 		if (cleanText.trim().length > 0) {
-			extractedChapters.push(cleanText.trim());
+			extractedChapters.push(cleanText);
 		}
 	};
 
@@ -2140,13 +2186,13 @@ export async function extractEpubToTxt(
 		for (const k of sortedKeys) {
 			noteLines.push(`{${k}} ${allFootnotes.get(k)}`);
 		}
-		extractedChapters.push(noteLines.join('\n'));
+		extractedChapters.push(cleanTextFormatting(noteLines.join('\n')));
 	}
 
 	// Join jacket metadata block (if extracted) and all chapters with 1 blank line (double newline)
-	const allTextBlocks = jacketBlock ? [jacketBlock, ...extractedChapters] : extractedChapters;
-	const combinedText = allTextBlocks.join('\n\n');
-	const finalText = cleanTextFormatting(combinedText).normalize('NFC');
+	const cleanedJacket = jacketBlock ? cleanTextFormatting(jacketBlock) : '';
+	const allTextBlocks = cleanedJacket ? [cleanedJacket, ...extractedChapters] : extractedChapters;
+	const finalText = allTextBlocks.join('\n\n').normalize('NFC');
 
 	const charCount = finalText.length;
 	const wordCount = finalText ? finalText.split(/\s+/).filter(Boolean).length : 0;

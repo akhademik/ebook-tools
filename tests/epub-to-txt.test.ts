@@ -291,6 +291,45 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 				'[letter-box]\nĐầu hộp\n\n[letter]\nThư trong hộp\n\n[poem]\nThơ trong thư\n[/poem]\n[/letter]\n[/letter-box]'
 			);
 		});
+
+		it('should preserve indentation, multiple spaces, tabs, and blank lines inside <pre> while still normalizing prose', () => {
+			const html = `
+				<p>Đoạn văn    có   nhiều   dấu cách.</p>
+				<pre>
+  Họ tên        Tuổi    Điểm
+  Nguyễn An     20      9.5
+
+  Trần Bình\t21\t8.0
+				</pre>
+				<div class="letter-box">
+					<p>Ví dụ   code:</p>
+					<pre>
+    function hello() {
+        return true;
+    }
+					</pre>
+				</div>
+			`;
+			const text = htmlToCleanText(html);
+			expect(text).toBe(
+				[
+					'Đoạn văn có nhiều dấu cách.',
+					'',
+					'  Họ tên        Tuổi    Điểm',
+					'  Nguyễn An     20      9.5',
+					'',
+					'  Trần Bình\t21\t8.0',
+					'',
+					'[letter-box]',
+					'Ví dụ code:',
+					'',
+					'    function hello() {',
+					'        return true;',
+					'    }',
+					'[/letter-box]'
+				].join('\n')
+			);
+		});
 	});
 
 	describe('extractEpubToTxt', () => {
@@ -1786,6 +1825,45 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			);
 			expect(repacked[0].html).toContain(
 				'<h2 class="side-chap center no-toc">Tiêu đề H3 trong thư</h2>'
+			);
+		});
+
+		it('should preserve <pre> formatting end-to-end in extractEpubToTxt including chapter-leading indentation', async () => {
+			const zip = new JSZip();
+			zip.file(
+				'META-INF/container.xml',
+				`<?xml version="1.0"?>
+				<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+					<rootfiles>
+						<rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+					</rootfiles>
+				</container>`
+			);
+			zip.file(
+				'OEBPS/content.opf',
+				`<?xml version="1.0" encoding="utf-8"?>
+				<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="BookId" version="3.0">
+					<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+						<dc:title>Preformatted Book</dc:title>
+						<dc:language>vi</dc:language>
+					</metadata>
+					<manifest>
+						<item id="c1" href="text/c1.xhtml" media-type="application/xhtml+xml"/>
+					</manifest>
+					<spine><itemref idref="c1"/></spine>
+				</package>`
+			);
+			zip.file(
+				'OEBPS/text/c1.xhtml',
+				`<html xmlns="http://www.w3.org/1999/xhtml"><body><pre>  Sách
+  ├── Chương 1
+  │   ├── Mục 1.1
+  │   └── Mục 1.2</pre><p>Văn   bản   thường.</p></body></html>`
+			);
+
+			const extracted = await extractEpubToTxt(zip);
+			expect(extracted.text).toBe(
+				'  Sách\n  ├── Chương 1\n  │   ├── Mục 1.1\n  │   └── Mục 1.2\n\nVăn bản thường.'
 			);
 		});
 	});

@@ -4,6 +4,20 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-02 (Bảo Toàn Khoảng Trắng & Thụt Lề Trong Thẻ `<pre>` Khi Chuyển EPUB → TXT)
+
+- Thêm/sửa:
+  - **Tách chuẩn hóa đoạn thường khỏi đoạn preformatted (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Cập nhật `normalizeInlineLines(..., collapseSpaces = false)` chỉ xóa khoảng trắng cuối dòng và cắt dòng trống đầu/cuối, không cắt mất khoảng trắng thụt lề ở dòng đầu tiên của thẻ `<pre>`.
+    - Bổ sung cờ `preserveFormatting` cho `OutputSegment` và helper `normalizeAndJoinSegments()` để chỉ chạy `cleanTextFormatting` trên các đoạn văn bản thường, giữ nguyên khoảng trắng, tab, thụt lề và dòng trống bên trong `<pre>` (bao gồm cả `<pre>` lồng trong `[letter]`, `[letter-box]`, `[new:center]`).
+    - Cập nhật `extractEpubToTxt` không gọi `.trim()` làm mất thụt lề đầu chương và không chạy lại `cleanTextFormatting(combinedText)` lên toàn bộ sách đã trích xuất (chỉ chuẩn hóa riêng `jacketBlock` và `noteLines`).
+  - **Kiểm thử (`tests/epub-to-txt.test.ts`)**:
+    - Bổ sung unit test cho `htmlToCleanText` và `extractEpubToTxt` kiểm tra bảo toàn bảng căn bằng khoảng trắng, tab, thụt lề code, sơ đồ cây ASCII đầu chương và `<pre>` lồng trong `[letter-box]`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (557/557 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5296 nodes, 11902 edges, 279 communities.
+- File chính bị ảnh hưởng: `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-02 (Im Lặng Console Với Lỗi Cú Pháp TXT & Bổ Sung Error Message Trên Firefox)
 
 - Thêm/sửa:
