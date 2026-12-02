@@ -17,6 +17,16 @@ import { renderLineBreakerHtml } from '../templates/line-breakers';
 export type { ParseTxtOptions, RawChapterItem };
 export { validateTxtSyntax };
 
+/**
+ * Error thrown when user-supplied TXT content fails syntax validation.
+ */
+export class TxtValidationError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = 'TxtValidationError';
+	}
+}
+
 const STRICT_ILLUSTRATION_TAG_REGEX = /^\[(hinh-\d+)\]$/;
 
 /**
@@ -426,6 +436,7 @@ function getTxtParserWorker(): Worker | null {
 					chapters?: RawChapterItem[];
 					warnings?: string[];
 					error?: string;
+					isValidationError?: boolean;
 				}>
 			) => {
 				const job = pendingTxtJobs.get(e.data.id);
@@ -439,6 +450,10 @@ function getTxtParserWorker(): Worker | null {
 					}
 					job.resolve(e.data.chapters);
 				} else if (e.data.type === 'error') {
+					if (e.data.isValidationError) {
+						job.reject(new TxtValidationError(e.data.error || 'Lỗi cú pháp file TXT.'));
+						return;
+					}
 					Logger.warn('[txt-parser]', 'Worker parsing error:', e.data.error);
 					try {
 						job.resolve(parseTxtToChapters(job.rawText, job.options, job.fallbackTitle));
@@ -583,7 +598,7 @@ export function parseTxtToChapters(
 		const validation = validateTxtSyntax(rawText);
 		if (!validation.isValid) {
 			const errorMessages = validation.errors.map((e) => e.message).join('\n');
-			throw new Error(errorMessages);
+			throw new TxtValidationError(errorMessages);
 		}
 		if (options.warnings && validation.warnings && validation.warnings.length > 0) {
 			for (const w of validation.warnings) {

@@ -14,7 +14,8 @@ import {
 	getCleanedLinesReport,
 	assignSequentialChapterIds,
 	extractTxtIllustrationTags,
-	parseTxtToChaptersAsync
+	parseTxtToChaptersAsync,
+	TxtValidationError
 } from '../parser/epub-source-parser';
 import {
 	toAsciiSlug,
@@ -226,7 +227,11 @@ export class EpubSourceState {
 				return;
 			}
 			const errorMsg = err instanceof Error ? err.message : String(err);
-			Logger.error('[EpubSourceState]', 'Lỗi khi xử lý file TXT:', err);
+			if (err instanceof TxtValidationError) {
+				Logger.debug('[EpubSourceState]', 'TXT syntax validation failed:', errorMsg);
+			} else {
+				Logger.error('[EpubSourceState]', 'Lỗi khi xử lý file TXT:', err);
+			}
 			this.epubChapters = [];
 			this.parseWarnings = [];
 			this.parseStatus = errorMsg;

@@ -236,16 +236,14 @@ function renderNcxNavPoints(
 /**
  * Render EPUB 3 Navigation Document (nav.xhtml) from TocTree or Chapter list.
  */
-export function buildNavXhtml(meta: EpubMetadata, input: EpubChapterItem[] | TocTree): string {
+export function buildNavXhtml(_meta: EpubMetadata, input: EpubChapterItem[] | TocTree): string {
 	const tree: TocTree = Array.isArray(input) ? buildTocTree(input) : input;
 	const listHtml = renderNavList(tree.nodes);
 
 	return (
 		'<?xml version="1.0" encoding="UTF-8"?>\n' +
 		'<!DOCTYPE html>\n' +
-		'<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="' +
-		meta.language +
-		'">\n' +
+		'<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="vi">\n' +
 		'<head>\n  <meta charset="utf-8"/>\n  <title>Mục lục</title>\n  <link rel="stylesheet" type="text/css" href="styles/style.css"/>\n</head>\n' +
 		'<body>\n  <nav epub:type="toc" role="doc-toc" id="toc">\n    <h1>Mục lục</h1>\n    <ol>\n      ' +
 		listHtml +

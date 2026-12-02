@@ -18,7 +18,7 @@ export function prepareMetadata(metadata: Partial<EpubMetadata>): EpubMetadata {
 	return {
 		title: metadata.title || 'Không tên',
 		author: metadata.author || 'Không rõ tác giả',
-		language: metadata.language || 'vi',
+		language: 'vi',
 		identifier:
 			metadata.identifier ||
 			'urn:uuid:' +

@@ -2,6 +2,7 @@
 import { findMarkersForZip, groupChaptersZip } from './epub-zip-grouper';
 import { findMarkersForSingle, groupChaptersSingle } from './epub-single-grouper';
 import {
+	TxtValidationError,
 	extractTxtIllustrationTags,
 	parseTxtToChapters,
 	parseTxtToChaptersAsync,
@@ -38,6 +39,7 @@ export type {
 } from '$lib/types';
 
 export {
+	TxtValidationError,
 	extractTxtIllustrationTags,
 	parseTxtToChapters,
 	parseTxtToChaptersAsync,

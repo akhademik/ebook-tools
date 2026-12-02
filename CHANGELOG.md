@@ -4,6 +4,50 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-02 (Hardcode Ngôn Ngữ `'vi'` Trong Toàn Bộ EPUB Packer)
+
+- Thêm/sửa:
+  - **Cố định ngôn ngữ tiếng Việt (`'vi'`) trong EPUB Packer (`src/lib/epub-packer/state/epub-metadata-state.svelte.ts`, `epub-state.svelte.ts`, `builders/asset-builder.ts`, `xml-builders/opf-builder.ts`, `xml-builders/nav-builder.ts`, `xml-builders/chapter-builder.ts`)**:
+    - Đặt `readonly lang = 'vi'` trên `EpubMetadataState` và cố định `language: 'vi'` trong `EpubState.processEpub()` và `prepareMetadata()`.
+    - Hardcode `xml:lang="vi"` và `<dc:language>vi</dc:language>` trong `buildContentOpf()`, cũng như `lang="vi"` trong `buildNavXhtml()` và `buildChapterXhtml()`.
+  - **Kiểm thử (`tests/epub-packer.test.ts`)**:
+    - Cập nhật test `buildContentOpf` và `buildNavXhtml` để xác minh `xml:lang="vi"`, `<dc:language>vi</dc:language>` và `lang="vi"` luôn cố định là `'vi'` kể cả khi truyền giá trị `meta.language` khác, đồng thời vẫn kiểm tra escape thuộc tính XML cho manifest/images/contributor.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (557/557 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5297 nodes, 11907 edges, 279 communities.
+- File chính bị ảnh hưởng: `src/lib/epub-packer/state/epub-metadata-state.svelte.ts`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/builders/asset-builder.ts`, `src/lib/epub-packer/xml-builders/opf-builder.ts`, `src/lib/epub-packer/xml-builders/nav-builder.ts`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `tests/epub-packer.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-02 (Bảo Toàn Khoảng Trắng & Thụt Lề Trong Thẻ `<pre>` Khi Chuyển EPUB → TXT)
+
+- Thêm/sửa:
+  - **Tách chuẩn hóa đoạn thường khỏi đoạn preformatted (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Cập nhật `normalizeInlineLines(..., collapseSpaces = false)` chỉ xóa khoảng trắng cuối dòng và cắt dòng trống đầu/cuối, không cắt mất khoảng trắng thụt lề ở dòng đầu tiên của thẻ `<pre>`.
+    - Bổ sung cờ `preserveFormatting` cho `OutputSegment` và helper `normalizeAndJoinSegments()` để chỉ chạy `cleanTextFormatting` trên các đoạn văn bản thường, giữ nguyên khoảng trắng, tab, thụt lề và dòng trống bên trong `<pre>` (bao gồm cả `<pre>` lồng trong `[letter]`, `[letter-box]`, `[new:center]`).
+    - Cập nhật `extractEpubToTxt` không gọi `.trim()` làm mất thụt lề đầu chương và không chạy lại `cleanTextFormatting(combinedText)` lên toàn bộ sách đã trích xuất (chỉ chuẩn hóa riêng `jacketBlock` và `noteLines`).
+  - **Kiểm thử (`tests/epub-to-txt.test.ts`)**:
+    - Bổ sung unit test cho `htmlToCleanText` và `extractEpubToTxt` kiểm tra bảo toàn bảng căn bằng khoảng trắng, tab, thụt lề code, sơ đồ cây ASCII đầu chương và `<pre>` lồng trong `[letter-box]`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (557/557 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5296 nodes, 11902 edges, 279 communities.
+- File chính bị ảnh hưởng: `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-02 (Im Lặng Console Với Lỗi Cú Pháp TXT & Bổ Sung Error Message Trên Firefox)
+
+- Thêm/sửa:
+  - **Tách `TxtValidationError` (`src/lib/epub-packer/parser/txt-parser.ts`, `txt-parser.worker.ts`, `epub-source-parser.ts`)**:
+    - Dùng `TxtValidationError` thay `Error` chung khi `validateTxtSyntax` phát hiện lỗi cú pháp trong file `.TXT`.
+    - Gắn cờ `isValidationError` từ worker về `worker.onmessage` để reject trực tiếp `TxtValidationError`, tránh log `WARN` thừa và tránh chạy lại `parseTxtToChapters` trên main thread.
+  - **Im lặng console production khi file TXT sai cú pháp (`src/lib/epub-packer/state/epub-source-state.svelte.ts`)**:
+    - Trong `applyTxtGrouping`, nếu `err instanceof TxtValidationError` chỉ ghi `Logger.debug` (im lặng ở production, chỉ hiện thông báo lỗi lên UI), vẫn giữ `Logger.error` cho các lỗi runtime thật sự.
+  - **Hiển thị đầy đủ `err.name: err.message` trên Firefox/Safari (`src/lib/utils/logger.ts`)**:
+    - Bổ sung `formatErrorDetails()` tự ghép `${err.name}: ${err.message}` vào trước `err.stack` nếu `err.stack` chưa chứa `err.message`.
+  - **Kiểm thử (`tests/logger.test.ts`, `tests/epub-packer-lifecycle.test.ts`)**:
+    - Bổ sung test cho stack trace kiểu Firefox không có message và test đảm bảo `EpubSourceState.handleFile` không in `console.error`/`console.warn` khi `Logger.isDebug() === false`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (555/555 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5294 nodes, 11891 edges, 296 communities.
+- File chính bị ảnh hưởng: `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/txt-parser.worker.ts`, `src/lib/epub-packer/parser/epub-source-parser.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`, `src/lib/utils/logger.ts`, `tests/logger.test.ts`, `tests/epub-packer-lifecycle.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-01 (Cân Đối Chiều Cao & Bố Cục 2 Panel Ở Bước 5 `Đóng gói sách`)
 
 - Thêm/sửa:

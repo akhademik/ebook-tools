@@ -1,7 +1,7 @@
 // src/lib/epub-packer/parser/txt-parser.worker.ts
 /// <reference lib="webworker" />
 import type { ParseTxtOptions, RawChapterItem } from '$lib/types';
-import { parseTxtToChapters } from './txt-parser';
+import { TxtValidationError, parseTxtToChapters } from './txt-parser';
 
 export interface ParseTxtWorkerRequest {
 	id: string;
@@ -13,7 +13,7 @@ export interface ParseTxtWorkerRequest {
 export type ParseTxtWorkerResponse =
 	| { id: string; type: 'progress'; percent: number; statusText: string }
 	| { id: string; type: 'success'; chapters: RawChapterItem[]; warnings?: string[] }
-	| { id: string; type: 'error'; error: string };
+	| { id: string; type: 'error'; error: string; isValidationError?: boolean };
 
 if (typeof self !== 'undefined') {
 	self.onmessage = async (e: MessageEvent<ParseTxtWorkerRequest>) => {
@@ -34,7 +34,8 @@ if (typeof self !== 'undefined') {
 			const response: ParseTxtWorkerResponse = {
 				id,
 				type: 'error',
-				error: errorMsg
+				error: errorMsg,
+				isValidationError: err instanceof TxtValidationError
 			};
 			self.postMessage(response);
 		}

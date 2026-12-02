@@ -313,7 +313,7 @@ export class EpubState {
 			const metadataSnapshot = {
 				title: this.metadata.title.trim() || 'Không tên',
 				author: this.metadata.author.trim() || 'Khuyết danh',
-				language: this.metadata.lang.trim() || 'vi',
+				language: 'vi',
 				publisher: this.metadata.publisher.trim()
 			};
 			const isTxtMode = this.source.fileType === 'txt';

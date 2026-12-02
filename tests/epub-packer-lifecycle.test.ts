@@ -15,6 +15,11 @@ import {
 	MAX_ILLUSTRATION_COUNT
 } from '$lib/constants';
 import { getZipEntryUncompressedSize } from '../src/lib/utils/zip';
+import { Logger } from '../src/lib/utils/logger';
+import {
+	TxtValidationError,
+	parseTxtToChapters
+} from '../src/lib/epub-packer/parser/epub-source-parser';
 
 describe('EPUB Packer Lifecycle & Robustness (P1 & P2 fixes)', () => {
 	describe('1. P1: EpubSourceState Generation Token & Race Condition', () => {
@@ -1205,6 +1210,37 @@ describe('EPUB Packer Lifecycle & Robustness (P1 & P2 fixes)', () => {
 			expect(opf).toBeDefined();
 			const bookerlyItems = opf!.match(/href="fonts\/bookerly-regular\.ttf"/g) ?? [];
 			expect(bookerlyItems).toHaveLength(1);
+		});
+
+		it('should keep console silent in non-debug mode when TXT has syntax errors while displaying error in UI state', async () => {
+			const invalidTxt = '@@ Chương 1\nĐoạn văn có chú thích {1} nhưng thiếu mục cuối sách.';
+			expect(() => parseTxtToChapters(invalidTxt, {}, 'Test')).toThrow(TxtValidationError);
+
+			const prevDebug = Logger.isDebug();
+			Logger.setDebug(false);
+			const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+			try {
+				const source = new EpubSourceState({
+					getTitle: () => 'Test Book'
+				});
+				const file = new File([invalidTxt], 'invalid-footnote.txt', { type: 'text/plain' });
+				await source.handleFile(file);
+
+				expect(source.parseIsError).toBe(true);
+				expect(source.parseStatus).toContain("Tìm thấy '{1}'");
+				expect(source.epubChapters).toHaveLength(0);
+				expect(consoleErrorSpy).not.toHaveBeenCalled();
+				expect(consoleWarnSpy).not.toHaveBeenCalled();
+				expect(consoleLogSpy).not.toHaveBeenCalled();
+			} finally {
+				consoleErrorSpy.mockRestore();
+				consoleWarnSpy.mockRestore();
+				consoleLogSpy.mockRestore();
+				Logger.setDebug(prevDebug);
+			}
 		});
 	});
 });

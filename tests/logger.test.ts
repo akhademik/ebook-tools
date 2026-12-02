@@ -65,6 +65,15 @@ describe('logger tests', () => {
 		expect(consoleErrorSpy).toHaveBeenCalledWith(
 			expect.stringContaining('❌ [ERROR] [test-module] error happened\nError: sample failure')
 		);
+
+		consoleErrorSpy.mockClear();
+		const firefoxError = new Error('firefox missing message in stack');
+		firefoxError.stack =
+			'mr@https://example.com/app.js:1417:10\npr@https://example.com/app.js:1416:5810';
+		Logger.error('test-module', 'firefox error', firefoxError);
+		expect(consoleErrorSpy).toHaveBeenCalledWith(
+			'❌ [ERROR] [test-module] firefox error\nError: firefox missing message in stack\nmr@https://example.com/app.js:1417:10\npr@https://example.com/app.js:1416:5810'
+		);
 	});
 
 	it('should always console.warn and console.error regardless of debug setting', () => {

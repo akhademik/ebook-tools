@@ -600,7 +600,7 @@ describe('epub-packer tests', () => {
 			);
 		});
 
-		it('should escape XML attributes properly in manifest items and package tag', () => {
+		it('should escape XML attributes properly in manifest items and hardcode language to vi', () => {
 			const chapters = [{ xmlId: 'chap&"1"', title: 'Chương 1', fileName: 'chap_&_01' }];
 			const images = [{ fileName: 'cover & art "1".jpg', mimeType: 'image/jpeg' }];
 			const xml = buildContentOpf(
@@ -611,7 +611,8 @@ describe('epub-packer tests', () => {
 				null,
 				images
 			);
-			expect(xml).toContain('xml:lang="vi&quot;&amp;"');
+			expect(xml).toContain('xml:lang="vi"');
+			expect(xml).toContain('<dc:language>vi</dc:language>');
 			expect(xml).toContain('<item id="chap&amp;&quot;1&quot;" href="text/chap_&amp;_01.xhtml"');
 			expect(xml).toContain('<itemref idref="chap&amp;&quot;1&quot;"/>');
 			expect(xml).toContain('href="images/cover &amp; art &quot;1&quot;.jpg"');
@@ -619,9 +620,10 @@ describe('epub-packer tests', () => {
 	});
 
 	describe('buildNavXhtml', () => {
-		it('should generate valid EPUB 3 Navigation document', () => {
+		it('should generate valid EPUB 3 Navigation document with hardcoded lang="vi"', () => {
 			const chapters = [{ xmlId: 'chap1', title: 'Chương 1', fileName: 'chap_01' }];
-			const html = buildNavXhtml({ language: 'vi' }, chapters);
+			const html = buildNavXhtml({ language: 'en' }, chapters);
+			expect(html).toContain('lang="vi"');
 			expect(html).toContain('<h1>Mục lục</h1>');
 			expect(html).toContain('<a href="text/chap_01.xhtml">Chương 1</a>');
 		});

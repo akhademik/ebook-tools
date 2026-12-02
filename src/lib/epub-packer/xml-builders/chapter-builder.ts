@@ -1,5 +1,5 @@
 // src/lib/epub-packer/xml-builders/chapter-builder.ts
-import { escapeXml, escapeXmlAttribute, Logger, sanitizeXmlText } from '$lib/utils';
+import { escapeXml, Logger, sanitizeXmlText } from '$lib/utils';
 import { applyLineBreakerSelection } from '../templates/line-breakers';
 import type { EpubMetadata, EpubChapterItem, OrnamentsConfig } from '$lib/types';
 
@@ -263,7 +263,7 @@ export function classifyChapterHeadings(html: string): string {
 }
 
 export function buildChapterXhtml(
-	meta: EpubMetadata,
+	_meta: EpubMetadata,
 	chapter: EpubChapterItem,
 	preserveParagraphs = false,
 	customCss = '',
@@ -475,9 +475,7 @@ export function buildChapterXhtml(
 
 	return (
 		'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n' +
-		'<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="' +
-		escapeXmlAttribute(meta.language || 'vi') +
-		'">\n' +
+		'<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="vi">\n' +
 		'<head>\n  <meta charset="utf-8"/>\n' +
 		titleTag +
 		linkStyle +
