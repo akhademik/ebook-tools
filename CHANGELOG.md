@@ -4,6 +4,19 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-02 (Hardcode Ngôn Ngữ `'vi'` Trong Toàn Bộ EPUB Packer)
+
+- Thêm/sửa:
+  - **Cố định ngôn ngữ tiếng Việt (`'vi'`) trong EPUB Packer (`src/lib/epub-packer/state/epub-metadata-state.svelte.ts`, `epub-state.svelte.ts`, `builders/asset-builder.ts`, `xml-builders/opf-builder.ts`, `xml-builders/nav-builder.ts`, `xml-builders/chapter-builder.ts`)**:
+    - Đặt `readonly lang = 'vi'` trên `EpubMetadataState` và cố định `language: 'vi'` trong `EpubState.processEpub()` và `prepareMetadata()`.
+    - Hardcode `xml:lang="vi"` và `<dc:language>vi</dc:language>` trong `buildContentOpf()`, cũng như `lang="vi"` trong `buildNavXhtml()` và `buildChapterXhtml()`.
+  - **Kiểm thử (`tests/epub-packer.test.ts`)**:
+    - Cập nhật test `buildContentOpf` và `buildNavXhtml` để xác minh `xml:lang="vi"`, `<dc:language>vi</dc:language>` và `lang="vi"` luôn cố định là `'vi'` kể cả khi truyền giá trị `meta.language` khác, đồng thời vẫn kiểm tra escape thuộc tính XML cho manifest/images/contributor.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (557/557 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5297 nodes, 11907 edges, 279 communities.
+- File chính bị ảnh hưởng: `src/lib/epub-packer/state/epub-metadata-state.svelte.ts`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/builders/asset-builder.ts`, `src/lib/epub-packer/xml-builders/opf-builder.ts`, `src/lib/epub-packer/xml-builders/nav-builder.ts`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `tests/epub-packer.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-02 (Bảo Toàn Khoảng Trắng & Thụt Lề Trong Thẻ `<pre>` Khi Chuyển EPUB → TXT)
 
 - Thêm/sửa:

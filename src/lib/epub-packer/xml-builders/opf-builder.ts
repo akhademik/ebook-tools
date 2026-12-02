@@ -130,9 +130,7 @@ export function buildContentOpf(
 
 	return (
 		'<?xml version="1.0" encoding="UTF-8"?>\n' +
-		'<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="BookId" xml:lang="' +
-		escapeXmlAttribute(meta.language || 'vi') +
-		'">\n' +
+		'<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="BookId" xml:lang="vi">\n' +
 		'  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n' +
 		'    <dc:identifier id="BookId">' +
 		escapeXml(meta.identifier) +
@@ -140,9 +138,7 @@ export function buildContentOpf(
 		'    <dc:title>' +
 		escapeXml(meta.title) +
 		'</dc:title>\n' +
-		'    <dc:language>' +
-		meta.language +
-		'</dc:language>\n' +
+		'    <dc:language>vi</dc:language>\n' +
 		'    <dc:creator id="creator">' +
 		escapeXml(meta.author) +
 		'</dc:creator>\n' +

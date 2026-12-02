@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-02 09:17
-- Đã hoàn thành: Bảo toàn định dạng khoảng trắng, tab, thụt lề dòng đầu và dòng trống bên trong thẻ `<pre>` khi chuyển `EPUB → TXT` (`src/lib/epub-to-txt/epub-to-txt.ts`), tách riêng segment `preserveFormatting` khỏi `cleanTextFormatting` và bỏ gộp khoảng trắng đè lên chapter ở cuối `extractEpubToTxt`; tách `TxtValidationError` cho lỗi cú pháp TXT (im lặng ở console production trong `EpubSourceState`) và cập nhật `Logger` luôn kèm `name: message` trên Firefox/Safari; hoàn thiện bố cục 2 panel Bước 5 (`Đóng gói sách`), tên file mặc định không dấu (`toAsciiSlug`), tách 2 nhánh `EPUB → TXT` bảo toàn `Notes.xhtml`, và ngưỡng `30.000` entries / `150MB` `.TXT`. Toàn bộ pipeline đạt chuẩn (557/557 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-02 09:28
+- Đã hoàn thành: Hardcode ngôn ngữ sách luôn là `'vi'` trong toàn bộ EPUB Packer (`EpubMetadataState`, `EpubState`, `asset-builder.ts`, `opf-builder.ts`, `nav-builder.ts`, `chapter-builder.ts`), đảm bảo `xml:lang`, `lang` và `<dc:language>` luôn đồng nhất `'vi'` và không phụ thuộc giá trị ngoài; bảo toàn định dạng khoảng trắng, tab, thụt lề và dòng trống bên trong thẻ `<pre>` khi chuyển `EPUB → TXT`; tách `TxtValidationError` (im lặng ở console production) và cập nhật `Logger` kèm `name: message` trên Firefox/Safari; hoàn thiện bố cục 2 panel Bước 5 (`Đóng gói sách`), tách 2 nhánh `EPUB → TXT` bảo toàn `Notes.xhtml`, và ngưỡng `30.000` entries / `150MB` `.TXT`. Toàn bộ pipeline đạt chuẩn (557/557 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

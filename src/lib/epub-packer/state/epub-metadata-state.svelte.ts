@@ -4,7 +4,7 @@ import { ensureEpubExt } from '$lib/utils';
 export class EpubMetadataState {
 	title = $state<string>('');
 	author = $state<string>('');
-	lang = $state<string>('vi');
+	readonly lang = 'vi';
 	publisher = $state<string>('');
 	epubOutName = $state<string>('');
 
