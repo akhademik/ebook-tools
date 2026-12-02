@@ -32,6 +32,16 @@ function detectDefaultDebug(): boolean {
 
 let isDebugEnabled = detectDefaultDebug();
 
+function formatErrorDetails(err: Error): string {
+	const header = err.message ? `${err.name}: ${err.message}` : err.name;
+	if (!err.stack) return header;
+	// Firefox/Safari stack traces omit the error name and message, unlike V8
+	if (err.message && !err.stack.includes(err.message)) {
+		return `${header}\n${err.stack}`;
+	}
+	return err.stack;
+}
+
 function formatAndLog(
 	level: LogLevel,
 	emoji: string,
@@ -46,7 +56,7 @@ function formatAndLog(
 	const extra =
 		details !== undefined
 			? details instanceof Error
-				? `\n${details.stack || details.message}`
+				? `\n${formatErrorDetails(details)}`
 				: typeof details === 'object' && details !== null
 					? `\n${JSON.stringify(details, null, 2)}`
 					: ` ${details}`

@@ -4,6 +4,23 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-02 (Im Lặng Console Với Lỗi Cú Pháp TXT & Bổ Sung Error Message Trên Firefox)
+
+- Thêm/sửa:
+  - **Tách `TxtValidationError` (`src/lib/epub-packer/parser/txt-parser.ts`, `txt-parser.worker.ts`, `epub-source-parser.ts`)**:
+    - Dùng `TxtValidationError` thay `Error` chung khi `validateTxtSyntax` phát hiện lỗi cú pháp trong file `.TXT`.
+    - Gắn cờ `isValidationError` từ worker về `worker.onmessage` để reject trực tiếp `TxtValidationError`, tránh log `WARN` thừa và tránh chạy lại `parseTxtToChapters` trên main thread.
+  - **Im lặng console production khi file TXT sai cú pháp (`src/lib/epub-packer/state/epub-source-state.svelte.ts`)**:
+    - Trong `applyTxtGrouping`, nếu `err instanceof TxtValidationError` chỉ ghi `Logger.debug` (im lặng ở production, chỉ hiện thông báo lỗi lên UI), vẫn giữ `Logger.error` cho các lỗi runtime thật sự.
+  - **Hiển thị đầy đủ `err.name: err.message` trên Firefox/Safari (`src/lib/utils/logger.ts`)**:
+    - Bổ sung `formatErrorDetails()` tự ghép `${err.name}: ${err.message}` vào trước `err.stack` nếu `err.stack` chưa chứa `err.message`.
+  - **Kiểm thử (`tests/logger.test.ts`, `tests/epub-packer-lifecycle.test.ts`)**:
+    - Bổ sung test cho stack trace kiểu Firefox không có message và test đảm bảo `EpubSourceState.handleFile` không in `console.error`/`console.warn` khi `Logger.isDebug() === false`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (555/555 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5294 nodes, 11891 edges, 296 communities.
+- File chính bị ảnh hưởng: `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/txt-parser.worker.ts`, `src/lib/epub-packer/parser/epub-source-parser.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`, `src/lib/utils/logger.ts`, `tests/logger.test.ts`, `tests/epub-packer-lifecycle.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-01 (Cân Đối Chiều Cao & Bố Cục 2 Panel Ở Bước 5 `Đóng gói sách`)
 
 - Thêm/sửa:
