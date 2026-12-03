@@ -316,6 +316,27 @@ function applyInlineFormatting(
 	return t;
 }
 
+const FORCE_DROPCAP_REGEX = /^\[([^\]\n]{1,2})\]\s+(.+)$/u;
+
+/**
+ * Parses a manual `[c]` or `[cc]` force-dropcap paragraph line into XHTML, or returns `null`.
+ */
+function tryRenderForceDropcapLine(
+	stripped: string,
+	customDefinitions: CustomDefinition[],
+	footnoteContext?: FootnoteRenderContext
+): string | null {
+	const dropcapMatch = stripped.match(FORCE_DROPCAP_REGEX);
+	if (!dropcapMatch) return null;
+	const formattedGroup1 = escapeXml(dropcapMatch[1]);
+	const formattedGroup2 = applyInlineFormatting(
+		dropcapMatch[2],
+		customDefinitions,
+		footnoteContext
+	);
+	return `<p class="has-dropcap"><span class="dropcap">${formattedGroup1}</span>${formattedGroup2}</p>`;
+}
+
 function resolveIllustrationFileName(
 	tagKey: string,
 	imagesMap: Record<string, { fileName?: string }> = {},
@@ -898,13 +919,9 @@ export function parseTxtToChapters(
 				);
 				activeChapter.html += `  <p class="no-dropcap">${formatted}</p>\n`;
 			} else {
-				const dropcapMatch = stripped.match(/^\[([^\]\n])\]\s+(.+)$/);
-				if (dropcapMatch) {
-					const group1 = dropcapMatch[1];
-					const group2 = dropcapMatch[2];
-					const formattedGroup1 = escapeXml(group1);
-					const formattedGroup2 = applyInlineFormatting(group2, customDefinitions, footnoteContext);
-					activeChapter.html += `  <p class="has-dropcap"><span class="dropcap">${formattedGroup1}</span>${formattedGroup2}</p>\n`;
+				const dropcapHtml = tryRenderForceDropcapLine(stripped, customDefinitions, footnoteContext);
+				if (dropcapHtml) {
+					activeChapter.html += `  ${dropcapHtml}\n`;
 				} else {
 					const formatted = applyInlineFormatting(
 						origLine.trim(),
@@ -1167,13 +1184,9 @@ export function parseTxtToChapters(
 			);
 			activeChapter.html += `<p class="no-dropcap">${formatted}</p>\n`;
 		} else {
-			const dropcapMatch = stripped.match(/^\[([^\]\n])\]\s+(.+)$/);
-			if (dropcapMatch) {
-				const group1 = dropcapMatch[1];
-				const group2 = dropcapMatch[2];
-				const formattedGroup1 = escapeXml(group1);
-				const formattedGroup2 = applyInlineFormatting(group2, customDefinitions, footnoteContext);
-				activeChapter.html += `<p class="has-dropcap"><span class="dropcap">${formattedGroup1}</span>${formattedGroup2}</p>\n`;
+			const dropcapHtml = tryRenderForceDropcapLine(stripped, customDefinitions, footnoteContext);
+			if (dropcapHtml) {
+				activeChapter.html += `${dropcapHtml}\n`;
 			} else {
 				const formatted = applyInlineFormatting(
 					origLine.trim(),
