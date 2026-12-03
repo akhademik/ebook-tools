@@ -928,6 +928,11 @@ function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 			}
 			if (child.tag === 'p') {
 				flushInline();
+				const forceDropcap = tryRenderForceDropcapFromParagraph(child, ctx, shouldEscapeProse);
+				if (forceDropcap) {
+					outLines.push(forceDropcap);
+					continue;
+				}
 				const text = renderInlineFromElement(child, false, ctx);
 				if (text) {
 					pushEscapedLines(text, outLines);
@@ -1080,16 +1085,24 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 			}
 			if (child.tag === 'p') {
 				flushInline();
+				if (hasClass(child, 'no-dropcap')) {
+					const text = renderInlineFromElement(child, false, ctx);
+					if (text) {
+						items.push({ kind: 'line', text: `!D ${text}` });
+					}
+					continue;
+				}
+				const forceDropcap = tryRenderForceDropcapFromParagraph(child, ctx, shouldEscapeProse);
+				if (forceDropcap) {
+					items.push({ kind: 'line', text: forceDropcap });
+					continue;
+				}
 				const text = renderInlineFromElement(child, false, ctx);
 				if (text) {
-					if (hasClass(child, 'no-dropcap')) {
-						items.push({ kind: 'line', text: `!D ${text}` });
-					} else {
-						items.push({
-							kind: 'line',
-							text: shouldEscapeProse ? escapeProseTxtSyntaxLines(text) : text
-						});
-					}
+					items.push({
+						kind: 'line',
+						text: shouldEscapeProse ? escapeProseTxtSyntaxLines(text) : text
+					});
 				}
 				continue;
 			}
@@ -1157,7 +1170,7 @@ function renderTableRowDom(tr: DomElementNode, ctx?: InlineRenderContext): strin
 }
 
 const TXT_SYNTAX_LINE_COLLISION_RE =
-	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|info)\]$)/i;
+	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|info)\]$)/iu;
 
 function escapeProseTxtSyntaxLines(text: string): string {
 	if (!text) return '';
@@ -1169,11 +1182,118 @@ function escapeProseTxtSyntaxLines(text: string): string {
 		.join('\n');
 }
 
+interface DropcapTrackState {
+	afterAutoDropcapTrigger: boolean;
+	disableAutoDropcap: boolean;
+}
+
+const FORCE_DROPCAP_INNER_RE = /^[^\]\n]{1,2}$/u;
+
+/**
+ * Extracts a leading `<span class="dropcap">` (1-2 chars) and remaining inline children
+ * from a paragraph element, returning `null` if no valid force-dropcap prefix is present.
+ */
+function extractLeadingDropcapFromParagraph(
+	pNode: DomElementNode,
+	ctx?: InlineRenderContext
+): { dropcapText: string; restChildren: DomNode[] } | null {
+	const state: { dropcapText: string | null; aborted: boolean } = {
+		dropcapText: null,
+		aborted: false
+	};
+
+	const stripLeadingDropcap = (nodes: DomNode[]): DomNode[] => {
+		const out: DomNode[] = [];
+		for (const child of nodes) {
+			if (state.dropcapText !== null || state.aborted) {
+				out.push(child);
+				continue;
+			}
+			if (child.type === 'text') {
+				if (decodeHtmlEntities(child.text).trim() === '') {
+					continue;
+				}
+				state.aborted = true;
+				out.push(child);
+				continue;
+			}
+			if (child.tag === 'script' || child.tag === 'style' || child.tag === 'noscript') {
+				continue;
+			}
+			if (child.tag === 'span' && hasClass(child, 'dropcap')) {
+				const rawDropcap = getPlainDomText(child).replace(/\s+/g, ' ').trim();
+				if (FORCE_DROPCAP_INNER_RE.test(rawDropcap)) {
+					state.dropcapText = rawDropcap;
+				} else {
+					state.aborted = true;
+					out.push(child);
+				}
+				continue;
+			}
+			if (
+				child.tag === 'br' ||
+				child.tag === 'img' ||
+				child.tag === 'svg' ||
+				resolveNoterefDisplayNumber(child, ctx) !== null
+			) {
+				state.aborted = true;
+				out.push(child);
+				continue;
+			}
+			const innerRest = stripLeadingDropcap(child.children);
+			if (state.dropcapText !== null) {
+				if (innerRest.length > 0) {
+					out.push({ ...child, children: innerRest });
+				}
+			} else {
+				out.push(child);
+			}
+		}
+		return out;
+	};
+
+	const restChildren = stripLeadingDropcap(pNode.children);
+	if (state.dropcapText === null) return null;
+	return { dropcapText: state.dropcapText, restChildren };
+}
+
+/**
+ * Converts a paragraph with a leading `<span class="dropcap">` (1-2 chars) into `[c] text` / `["A] text`
+ * when it is not an auto-dropcap, or returns `null` to fall back to regular paragraph rendering.
+ */
+function tryRenderForceDropcapFromParagraph(
+	pNode: DomElementNode,
+	ctx: InlineRenderContext | undefined,
+	shouldEscapeProse: boolean
+): string | null {
+	const extracted = extractLeadingDropcapFromParagraph(pNode, ctx);
+	if (!extracted) return null;
+
+	const rawRest = renderInlineDomNodes(extracted.restChildren, DEFAULT_INLINE_STYLE, ctx);
+	// Avoid fusing words when the source HTML separates the dropcap span and following text with whitespace
+	if (!rawRest || /^\s/.test(rawRest)) return null;
+
+	const normalizedRest = normalizeInlineLines(rawRest, true);
+	if (!normalizedRest) return null;
+
+	const restLines = normalizedRest.split('\n');
+	if (shouldEscapeProse && restLines.length > 1) {
+		for (let i = 1; i < restLines.length; i++) {
+			restLines[i] = escapeProseTxtSyntaxLines(restLines[i]);
+		}
+	}
+	return `[${extracted.dropcapText}] ${restLines.join('\n')}`;
+}
+
 function renderNodesToSegments(
 	nodes: DomNode[],
 	outSegments: OutputSegment[],
 	ctx?: InlineRenderContext,
-	allowLineBreaker = true
+	allowLineBreaker = true,
+	dropcapState: DropcapTrackState = {
+		afterAutoDropcapTrigger: false,
+		disableAutoDropcap: false
+	}
 ): void {
 	let inlineBuffer: DomNode[] = [];
 	const shouldEscapeProse = Boolean(ctx?.docPath);
@@ -1187,6 +1307,7 @@ function renderNodesToSegments(
 		const text = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawText) : rawText;
 		if (text) {
 			outSegments.push({ kind: 'prose', text });
+			dropcapState.afterAutoDropcapTrigger = false;
 		}
 	};
 
@@ -1209,7 +1330,8 @@ function renderNodesToSegments(
 		// 2. [new:center] explicit section
 		if (tag === 'section' && hasClass(node, 'center-page')) {
 			flushInlineBuffer();
-			const inner = renderNodesToTxt(node.children, ctx);
+			dropcapState.afterAutoDropcapTrigger = false;
+			const inner = renderNodesToTxt(node.children, ctx, true, true);
 			if (inner) {
 				outSegments.push({
 					kind: 'block',
@@ -1223,7 +1345,8 @@ function renderNodesToSegments(
 		// 3. [letter-box] container
 		if (tag === 'div' && hasClass(node, 'letter-box')) {
 			flushInlineBuffer();
-			const inner = renderNodesToTxt(node.children, ctx, false);
+			dropcapState.afterAutoDropcapTrigger = false;
+			const inner = renderNodesToTxt(node.children, ctx, false, true);
 			if (inner) {
 				outSegments.push({
 					kind: 'block',
@@ -1237,6 +1360,7 @@ function renderNodesToSegments(
 		// 4. [poem] container
 		if (tag === 'div' && hasClass(node, 'poem')) {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const poem = convertPoemDom(node, ctx);
 			if (poem) outSegments.push({ kind: 'block', text: poem });
 			continue;
@@ -1245,6 +1369,7 @@ function renderNodesToSegments(
 		// 5. [letter] container
 		if (tag === 'div' && hasClass(node, 'letter')) {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const letter = convertLetterDom(node, ctx);
 			if (letter) outSegments.push({ kind: 'block', text: letter, preserveFormatting: true });
 			continue;
@@ -1253,12 +1378,14 @@ function renderNodesToSegments(
 		// 6. Figures & illustrations
 		if (tag === 'figure') {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const fig = renderFigureDom(node, ctx);
 			if (fig) outSegments.push({ kind: 'block', text: fig });
 			continue;
 		}
 		if (tag === 'p' && hasAnyClass(node, ['image', 'illust', 'figure'])) {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const imgTag = extractIllustrationTagFromElement(node);
 			const text = renderInlineFromElement(node, false, ctx);
 			const combined = [imgTag, text].filter(Boolean).join('\n');
@@ -1267,6 +1394,7 @@ function renderNodesToSegments(
 		}
 		if (tag === 'img' && hasClass(node, 'illust-img')) {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const imgTag = extractIllustrationTagFromElement(node);
 			if (imgTag) outSegments.push({ kind: 'block', text: imgTag });
 			continue;
@@ -1278,6 +1406,7 @@ function renderNodesToSegments(
 			(tag === 'div' && hasAnyClass(node, ['blockquote', 'quote', 'epigraph']))
 		) {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const bq = convertBlockquoteDom(node, ctx);
 			if (bq) outSegments.push({ kind: 'block', text: bq });
 			continue;
@@ -1287,11 +1416,17 @@ function renderNodesToSegments(
 		if (tag === 'h1' || tag === 'h2') {
 			flushInlineBuffer();
 			const hText = convertHeadingElementToTxt(node.rawAttrs, node, tag === 'h1' ? 1 : 2, ctx);
-			if (hText) outSegments.push({ kind: 'block', text: hText });
+			if (hText) {
+				outSegments.push({ kind: 'block', text: hText });
+				dropcapState.afterAutoDropcapTrigger = !dropcapState.disableAutoDropcap;
+			} else {
+				dropcapState.afterAutoDropcapTrigger = false;
+			}
 			continue;
 		}
 		if (/^h[3-6]$/.test(tag)) {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const hPrefix = isHeadingExcludedFromToc(node.rawAttrs, node, ctx) ? '@!' : '@';
 			const title = renderInlineFromElement(node, false, ctx).replace(/\n+/g, ' ').trim();
 			if (title) outSegments.push({ kind: 'block', text: `${hPrefix} ${title}` });
@@ -1302,10 +1437,12 @@ function renderNodesToSegments(
 		if (allowLineBreaker && tag === 'div' && isLineBreakerElement(node)) {
 			flushInlineBuffer();
 			outSegments.push({ kind: 'block', text: '___' });
+			dropcapState.afterAutoDropcapTrigger = !dropcapState.disableAutoDropcap;
 			continue;
 		}
 		if (tag === 'hr') {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			outSegments.push({
 				kind: 'block',
 				text: hasAnyClass(node, ['scene-break-small', 'small']) ? '##' : '###'
@@ -1314,11 +1451,13 @@ function renderNodesToSegments(
 		}
 		if (tag === 'p' && hasClass(node, 'scene-break-big')) {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			outSegments.push({ kind: 'block', text: '###' });
 			continue;
 		}
 		if (tag === 'p' && hasClass(node, 'scene-break-small')) {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const plain = getPlainDomText(node).trim();
 			outSegments.push({ kind: 'block', text: plain === '*' ? '##' : '#' });
 			continue;
@@ -1329,6 +1468,7 @@ function renderNodesToSegments(
 			!hasAnyBlockChild(node)
 		) {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const plain = getPlainDomText(node).trim();
 			if (BIG_BREAK_PATTERN.test(plain)) {
 				outSegments.push({ kind: 'block', text: '###' });
@@ -1346,6 +1486,9 @@ function renderNodesToSegments(
 		// 10. Paragraphs
 		if (tag === 'p') {
 			flushInlineBuffer();
+			const isAfterAutoTrigger = dropcapState.afterAutoDropcapTrigger;
+			dropcapState.afterAutoDropcapTrigger = false;
+
 			if (hasClass(node, 'no-dropcap')) {
 				const text = renderInlineFromElement(node, false, ctx);
 				if (text) outSegments.push({ kind: 'block', text: `!D ${text}` });
@@ -1362,6 +1505,14 @@ function renderNodesToSegments(
 				continue;
 			}
 
+			if (!isAfterAutoTrigger || dropcapState.disableAutoDropcap) {
+				const forceDropcap = tryRenderForceDropcapFromParagraph(node, ctx, shouldEscapeProse);
+				if (forceDropcap) {
+					outSegments.push({ kind: 'prose', text: forceDropcap });
+					continue;
+				}
+			}
+
 			const rawText = renderInlineFromElement(node, false, ctx);
 			const text = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawText) : rawText;
 			if (text) {
@@ -1373,6 +1524,7 @@ function renderNodesToSegments(
 		// 11. Preformatted text
 		if (tag === 'pre') {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const preText = renderInlineFromElement(node, true, ctx);
 			if (preText) outSegments.push({ kind: 'block', text: preText, preserveFormatting: true });
 			continue;
@@ -1381,8 +1533,9 @@ function renderNodesToSegments(
 		// 12. List items & Table rows
 		if (tag === 'li') {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			if (hasAnyBlockChild(node)) {
-				renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker);
+				renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker, dropcapState);
 			} else {
 				const rawLiText = renderInlineFromElement(node, false, ctx);
 				const liText = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawLiText) : rawLiText;
@@ -1392,6 +1545,7 @@ function renderNodesToSegments(
 		}
 		if (tag === 'tr') {
 			flushInlineBuffer();
+			dropcapState.afterAutoDropcapTrigger = false;
 			const rawRowText = renderTableRowDom(node, ctx);
 			const rowText = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawRowText) : rawRowText;
 			if (rowText) outSegments.push({ kind: 'line', text: rowText });
@@ -1401,7 +1555,7 @@ function renderNodesToSegments(
 		// 13. Other block containers (div, section, article, ul, ol, table, aside, etc.)
 		if (BLOCK_LEVEL_TAGS.has(tag) || tag === 'html' || tag === 'body') {
 			flushInlineBuffer();
-			renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker);
+			renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker, dropcapState);
 			continue;
 		}
 
@@ -1415,10 +1569,14 @@ function renderNodesToSegments(
 function renderNodesToTxt(
 	nodes: DomNode[],
 	ctx?: InlineRenderContext,
-	allowLineBreaker = true
+	allowLineBreaker = true,
+	disableAutoDropcap = false
 ): string {
 	const segments: OutputSegment[] = [];
-	renderNodesToSegments(nodes, segments, ctx, allowLineBreaker);
+	renderNodesToSegments(nodes, segments, ctx, allowLineBreaker, {
+		afterAutoDropcapTrigger: false,
+		disableAutoDropcap
+	});
 	return normalizeAndJoinSegments(segments);
 }
 

@@ -223,7 +223,7 @@ export function renderMarkdownBlocks(
 				html += '<p class="scene-break-small" role="separator"></p>\n';
 			} else {
 				const cleanText = pText.replace(/\n+/g, ' ').trim();
-				const dropcapMatch = cleanText.match(/^\[([^\]\n])\]\s+(.+)$/);
+				const dropcapMatch = cleanText.match(/^\[([^\]\n]{1,2})\]\s+(.+)$/u);
 				if (dropcapMatch) {
 					const group1 = dropcapMatch[1];
 					const group2 = dropcapMatch[2];

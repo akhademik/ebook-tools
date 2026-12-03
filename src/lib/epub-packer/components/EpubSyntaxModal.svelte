@@ -367,8 +367,9 @@
 									><br />
 									<span class="text-xs text-text-mute"
 										>Dropcap (chữ phóng to đầu đoạn). Chỉ nhận diện khi đứng đầu dòng, bên trong [ ]
-										là đúng 1 ký tự và có ít nhất 1 khoảng trắng theo sau dấu ]. Khoảng trắng này sẽ
-										tự động được loại bỏ khi xuất bản.</span
+										là từ 1 đến 2 ký tự (ví dụ <code>[c]</code> hoặc <code>["A]</code>) và có ít
+										nhất 1 khoảng trắng theo sau dấu ]. Khoảng trắng này sẽ tự động được loại bỏ khi
+										xuất bản.</span
 									>
 								</td>
 							</tr>

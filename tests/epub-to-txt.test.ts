@@ -181,14 +181,42 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(text).toContain('[general-pic]');
 		});
 
-		it('should detect dropcaps and !D no-dropcap paragraphs', () => {
+		it('should keep auto-dropcaps after h1/h2 as normal text, reverse-engineer standalone/container dropcaps to [...], and detect !D', () => {
 			const html = `
+				<h1 class="main-chap center">Chương 1</h1>
 				<p class="has-dropcap"><span class="dropcap">K</span>hi xưa ta còn bé...</p>
+				<p class="has-dropcap"><span class="dropcap">N</span>gày tiếp theo...</p>
+				<p class="has-dropcap"><span class="dropcap">&quot;A</span>nh đã đến hay chưa.</p>
+				<p class="has-dropcap"><span class="dropcap">N</span><i>gày</i> mới.</p>
+				<h2 class="side-chap">Mục nhỏ</h2>
+				<p class="has-dropcap"><span class="dropcap">“M</span>ỗi giây phút...</p>
 				<p class="no-dropcap">Đoạn văn này không muốn dropcap.</p>
+				<p class="has-dropcap"><span class="dropcap">Ngày</span> quá dài nên giữ nguyên.</p>
+				<p class="has-dropcap"><span class="dropcap">A</span> man walked.</p>
+				<div class="letter">
+					<h1 class="main-chap center no-toc">Tiêu đề thư</h1>
+					<p class="has-dropcap"><span class="dropcap">&quot;A</span>nh ơi.</p>
+				</div>
+				<div class="poem">
+					<p class="has-dropcap"><span class="dropcap">T</span>hơ đầu câu.</p>
+				</div>
+				<section class="center-page"><div class="center-page-content">
+					<h2 class="side-chap center">Kính Tặng</h2>
+					<p class="has-dropcap"><span class="dropcap">K</span>ính tặng.</p>
+				</div></section>
 			`;
 			const text = htmlToCleanText(html);
-			expect(text).toContain('Khi xưa ta còn bé...');
+			expect(text).toContain('@@ Chương 1\n\nKhi xưa ta còn bé...');
+			expect(text).toContain('[N] gày tiếp theo...');
+			expect(text).toContain('["A] nh đã đến hay chưa.');
+			expect(text).toContain('[N] /gày/ mới.');
+			expect(text).toContain('@ Mục nhỏ\n\n“Mỗi giây phút...');
 			expect(text).toContain('!D Đoạn văn này không muốn dropcap.');
+			expect(text).toContain('Ngày quá dài nên giữ nguyên.');
+			expect(text).toContain('A man walked.');
+			expect(text).toContain('[letter]\n@@! Tiêu đề thư\n\n["A] nh ơi.\n[/letter]');
+			expect(text).toContain('[poem]\n[T] hơ đầu câu.\n[/poem]');
+			expect(text).toContain('[new:center]\n@ Kính Tặng\n\n[K] ính tặng.\n[/new]');
 		});
 
 		it('should convert scene breaks to ###, ##, # including general EPUB break patterns', () => {
@@ -1691,6 +1719,7 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 						<p>~ ngã ba</p>
 						<p>@! ẩn trong thơ</p>
 						<p>[M] ặt trời</p>
+						<p>[&quot;A] nh đã đến</p>
 						<p>[1] Giải nghĩa</p>
 						<p>[new]</p>
 					</div>
@@ -1717,6 +1746,7 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(extracted.text).toContain('\\~ ngã ba');
 			expect(extracted.text).toContain('\\@! ẩn trong thơ');
 			expect(extracted.text).toContain('\\[M] ặt trời');
+			expect(extracted.text).toContain('\\["A] nh đã đến');
 			expect(extracted.text).toContain('\\[1] Giải nghĩa');
 			expect(extracted.text).toContain('\\[new]');
 			expect(extracted.text).toContain('\\~ ngã');
@@ -1743,6 +1773,7 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(html).toContain('<p>~ ngã ba</p>');
 			expect(html).toContain('<p>@! ẩn trong thơ</p>');
 			expect(html).toContain('<p>[M] ặt trời</p>');
+			expect(html).toContain('<p>[&quot;A] nh đã đến</p>');
 			expect(html).toContain('<p>[1] Giải nghĩa</p>');
 			expect(html).toContain('<p>[new]</p>');
 			expect(html).toContain('<p>[poem]</p>');
@@ -1865,6 +1896,37 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(extracted.text).toBe(
 				'  Sách\n  ├── Chương 1\n  │   ├── Mục 1.1\n  │   └── Mục 1.2\n\nVăn bản thường.'
 			);
+		});
+	});
+
+	describe('Force Dropcap Round-Trip (TXT -> EPUB -> TXT)', () => {
+		it('preserves forced [...] dropcaps when not preceded by h1/h2/line-breaker and leaves auto-dropcaps as plain text', async () => {
+			const { parseTxtToChapters } = await import('../src/lib/epub-packer/parser/txt-parser');
+			const { buildEpubBlob } = await import('../src/lib/epub-packer/epub-packer');
+
+			const rawTxt = `@@ Chương 1
+Đoạn mở đầu tự động dropcap sau h1.
+["A] nh đã đến hay chưa.
+[N] gày tiếp theo có dropcap thủ công.
+[letter]
+@@! Thư ngỏ
+["A] nh ơi trong thư.
+[/letter]`;
+
+			const chapters = parseTxtToChapters(rawTxt, {}, 'Dropcap Roundtrip');
+			const blob = await buildEpubBlob(
+				{ title: 'Dropcap Roundtrip', author: 'Tester' },
+				chapters,
+				undefined,
+				false
+			);
+			const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+			const extracted = await extractEpubToTxt(zip);
+
+			expect(extracted.text).toContain('@@ Chương 1\n\nĐoạn mở đầu tự động dropcap sau h1.');
+			expect(extracted.text).toContain('["A] nh đã đến hay chưa.');
+			expect(extracted.text).toContain('[N] gày tiếp theo có dropcap thủ công.');
+			expect(extracted.text).toContain('[letter]\n@@! Thư ngỏ\n\n["A] nh ơi trong thư.\n[/letter]');
 		});
 	});
 });

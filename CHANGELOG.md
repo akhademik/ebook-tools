@@ -4,6 +4,35 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-03 (Reverse-Engineer Force Dropcap `[c]` / `["A]` Trong EPUB → TXT)
+
+- Thêm/sửa:
+  - **Reverse-engineer dropcap (`src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Bổ sung `extractLeadingDropcapFromParagraph()` và `tryRenderForceDropcapFromParagraph()` để chuyển ngược đoạn có `<span class="dropcap">` (1–2 ký tự, không có khoảng trắng ngăn cách phía sau) sang cú pháp `[c] ...` / `["A] ...`.
+    - Theo dõi trạng thái `DropcapTrackState` trong `renderNodesToSegments()` và `renderNodesToTxt()`: giữ nguyên thành văn bản thường nếu đứng ngay sau `<h1>`, `<h2>`, hoặc `line-breaker` ngoài vùng cấm auto-dropcap; tự động chuyển về `[...]` ở mọi vị trí khác (đoạn giữa chương, đoạn đầu chương không có `<h1>`/`<h2>`, và bên trong `[letter]`, `[poem]`, `[letter-box]`, `[new:center]`).
+  - **Kiểm thử (`tests/epub-to-txt.test.ts`)**:
+    - Cập nhật test dropcap kiểm tra đủ trường hợp giữ nguyên sau `<h1>`/`<h2>`, phục hồi `[N]` / `["A]` / `[N] /gày/` ở vị trí không auto-dropcap, bên trong `[letter]` / `[poem]` / `[new:center]`, fallback khi > 2 ký tự hoặc có khoảng trắng sau dropcap, và bổ sung test round-trip `TXT → EPUB → TXT`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (558/558 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5303 nodes, 11933 edges, 295 communities.
+- File chính bị ảnh hưởng: `src/lib/epub-to-txt/epub-to-txt.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-03 (Mở Rộng Giới Hạn Force Dropcap Thủ Công Lên 1–2 Ký Tự)
+
+- Thêm/sửa:
+  - **Parser TXT & Markdown (`src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/epub-markdown-utils.ts`)**:
+    - Tách helper dùng chung `tryRenderForceDropcapLine()` và regex `FORCE_DROPCAP_REGEX` (`/^\[([^\]\n]{1,2})\]\s+(.+)$/u`) trong `txt-parser.ts`, thay thế hai đoạn parse trùng lặp trong block (`[poem]`/`[letter]`/`[letter-box]`) và đoạn thường, cho phép 1–2 ký tự trong `[...]` (hỗ trợ trường hợp `["A] nh...`, `[“A] nh...`).
+    - Cập nhật regex dropcap trong `renderMarkdownBlocks()` (`epub-markdown-utils.ts`) thành `/^\[([^\]\n]{1,2})\]\s+(.+)$/u`.
+  - **Round-trip Escape & UI Hướng Dẫn (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`)**:
+    - Cập nhật `TXT_SYNTAX_LINE_COLLISION_RE` trong `epub-to-txt.ts` để escape các dòng văn bản thường bắt đầu bằng `[xx] ` (1–2 ký tự) khi chuyển `EPUB → TXT`, bảo toàn tính đối xứng round-trip.
+    - Cập nhật mô tả cú pháp `[c]` trong `EpubSyntaxModal.svelte` từ 1 ký tự sang 1 đến 2 ký tự (kèm ví dụ `["A]`).
+  - **Kiểm thử (`tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Bổ sung test case cho force dropcap 2 ký tự (`["A] ...`, `[“A] ...`), kiểm tra chuỗi 3+ ký tự (`[abc] ...`) không kích hoạt dropcap, và kiểm tra escape round-trip `EPUB → TXT → EPUB` với `[&quot;A] ...`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (557/557 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5299 nodes, 11916 edges, 279 communities.
+- File chính bị ảnh hưởng: `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/epub-markdown-utils.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-02 (Hardcode Ngôn Ngữ `'vi'` Trong Toàn Bộ EPUB Packer)
 
 - Thêm/sửa:

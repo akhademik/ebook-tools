@@ -187,6 +187,9 @@ describe('epub-parser tests', () => {
 		it('should render markdown dropcaps correctly', () => {
 			const blocks = [
 				{ type: 'p', text: '[T] ôi có một giấc mơ.' },
+				{ type: 'p', text: '["A] nh đã đến hay chưa.' },
+				{ type: 'p', text: '[“A] nh đã đến hay chưa.' },
+				{ type: 'p', text: '[abc] không phải dropcap.' },
 				{ type: 'p', text: '[Cụm từ] này là dropcap cụm từ.' },
 				{ type: 'p', text: '[chữ]' }
 			];
@@ -196,6 +199,13 @@ describe('epub-parser tests', () => {
 			expect(result.html).toContain(
 				'<p class="has-dropcap"><span class="dropcap">T</span>ôi có một giấc mơ.</p>'
 			);
+			expect(result.html).toContain(
+				'<p class="has-dropcap"><span class="dropcap">&quot;A</span>nh đã đến hay chưa.</p>'
+			);
+			expect(result.html).toContain(
+				'<p class="has-dropcap"><span class="dropcap">“A</span>nh đã đến hay chưa.</p>'
+			);
+			expect(result.html).toContain('<p>[abc] không phải dropcap.</p>');
 			expect(result.html).toContain('<p>[Cụm từ] này là dropcap cụm từ.</p>');
 			expect(result.html).toContain('<p>[chữ]</p>');
 		});
@@ -1218,6 +1228,9 @@ Ghi chú: [1] đây là một dòng có ngoặc vuông nhưng KHÔNG phải mã 
 
 		it('should parse [chữ] dropcaps correctly', () => {
 			const txt = `[T] ôi có một giấc mơ.
+["A] nh đã đến hay chưa.
+[“A] nh đã đến hay chưa.
+[abc] không phải dropcap.
 [Cụm từ] này là dropcap cụm từ.
 [chữ]
 Dòng trên chỉ có [chữ] đơn độc nên không phải dropcap.`;
@@ -1227,6 +1240,13 @@ Dòng trên chỉ có [chữ] đơn độc nên không phải dropcap.`;
 			expect(chapters[0].html).toContain(
 				'<p class="has-dropcap"><span class="dropcap">T</span>ôi có một giấc mơ.</p>'
 			);
+			expect(chapters[0].html).toContain(
+				'<p class="has-dropcap"><span class="dropcap">&quot;A</span>nh đã đến hay chưa.</p>'
+			);
+			expect(chapters[0].html).toContain(
+				'<p class="has-dropcap"><span class="dropcap">“A</span>nh đã đến hay chưa.</p>'
+			);
+			expect(chapters[0].html).toContain('<p>[abc] không phải dropcap.</p>');
 			expect(chapters[0].html).toContain('<p>[Cụm từ] này là dropcap cụm từ.</p>');
 			expect(chapters[0].html).toContain('<p>[chữ]</p>');
 			expect(chapters[0].html).toContain(
@@ -2110,6 +2130,7 @@ Nội dung bức thư
 @@! Tiêu Đề Thư
 Đoạn văn bình thường không có dropcap dù đứng sau h1.
 [N] gày tháng năm được dropcap thủ công bằng [c].
+["A] nh đã đến hay chưa.
 [/letter]`;
 				const chapters = parseTxtToChapters(txt, {}, 'Tên Sách');
 				expect(chapters).toHaveLength(1);
@@ -2118,6 +2139,9 @@ Nội dung bức thư
 				);
 				expect(chapters[0].html).toContain(
 					'<p class="has-dropcap"><span class="dropcap">N</span>gày tháng năm được dropcap thủ công bằng [c].</p>'
+				);
+				expect(chapters[0].html).toContain(
+					'<p class="has-dropcap"><span class="dropcap">&quot;A</span>nh đã đến hay chưa.</p>'
 				);
 			});
 
