@@ -1,6 +1,6 @@
 <div class="mb-8 animate-fade-in">
 	<h1 class="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-text-color mb-2">
-		Bàn làm việc
+		Ebook Forge
 	</h1>
 	<p class="text-text-mute font-sans text-sm sm:text-base max-w-2xl leading-relaxed">
 		Bộ công cụ chế bản và chuẩn hóa sách điện tử hoạt động trực tiếp trong trình duyệt.
@@ -257,6 +257,66 @@
 				</span>
 			</a>
 		</div>
+	</section>
+
+	<!-- Tài liệu & Hướng dẫn -->
+	<section>
+		<div class="flex items-center gap-2.5 mb-4">
+			<h2 class="text-sm font-semibold text-text-mute font-sans">Tài liệu &amp; Hướng dẫn</h2>
+			<div class="h-px flex-1 bg-border-color/60"></div>
+		</div>
+
+		<a
+			href="/txt-syntax-guide"
+			target="_blank"
+			rel="noopener noreferrer"
+			data-sveltekit-reload
+			class="modern-card p-5 rounded-2xl flex items-center justify-between hover:border-accent-color transition-all group"
+		>
+			<div class="flex items-start gap-4 min-w-0">
+				<div
+					class="w-11 h-11 rounded-xl bg-panel-2 border border-border-color flex items-center justify-center text-accent-color shrink-0 mt-0.5"
+				>
+					<svg
+						class="w-5 h-5"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+						<path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+					</svg>
+				</div>
+				<div class="min-w-0">
+					<div class="flex items-center gap-2 mb-1">
+						<h4
+							class="text-sm font-semibold text-text-color group-hover:text-accent-color transition-colors font-sans"
+						>
+							Bảng tra cứu cú pháp TXT → EPUB
+						</h4>
+						<span
+							class="text-xs font-mono px-1.5 py-0.5 rounded bg-panel border border-border-color text-text-mute"
+						>
+							HTML
+						</span>
+					</div>
+					<p class="text-xs text-text-mute font-sans leading-relaxed">
+						Hướng dẫn đầy đủ toàn bộ thẻ định dạng văn bản, tiêu đề, trích dẫn, thơ, khung thư, chú
+						thích, ảnh minh họa và ví dụ mẫu có thể in hoặc lưu PDF.
+					</p>
+				</div>
+			</div>
+			<span
+				class="text-text-mute group-hover:text-accent-color group-hover:translate-x-1 transition-all pl-3 shrink-0"
+				aria-hidden="true"
+			>
+				↗
+			</span>
+		</a>
 	</section>
 </div>
 

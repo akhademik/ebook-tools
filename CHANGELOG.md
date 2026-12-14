@@ -4,6 +4,58 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-14 (Trang Chủ `Ebook Forge`, Link `/txt-syntax-guide` & Tinh Gọn Bảng Quy Ước)
+
+- Thêm/sửa:
+  - **Trang chủ & Route Hướng dẫn (`src/routes/+page.svelte`, `src/routes/txt-syntax-guide/+server.ts`, `knip.json`)**:
+    - Đổi tiêu đề H1 trang chủ từ `Bàn làm việc` sang `Ebook Forge`.
+    - Thêm endpoint `/txt-syntax-guide` phục vụ trực tiếp nội dung `docs/txt-syntax-guide.html` (`Content-Type: text/html; charset=utf-8`), và bổ sung mục `Tài liệu & Hướng dẫn` trên trang chủ mở trang tra cứu đầy đủ trong tab mới.
+    - Cập nhật `knip.json` bổ sung entry `src/routes/**/+server.{js,ts}`.
+  - **Tinh gọn Bảng quy ước (`src/lib/epub-packer/components/EpubSyntaxModal.svelte`)**:
+    - Đổi tiêu đề cột sang `Ý nghĩa & Cách hiển thị` và lược bỏ toàn bộ các đoạn mã HTML/SVG kỹ thuật trong bảng quy ước, chỉ giữ giải thích thuần tiếng Việt dễ hiểu cho người dùng cuối.
+  - **Kiểm thử (`tests-e2e/epub-workflow.spec.ts`)**:
+    - Cập nhật E2E trang chủ kiểm tra tiêu đề `Ebook Forge`, card liên kết `/txt-syntax-guide` và phản hồi HTML đầy đủ từ endpoint `/txt-syntax-guide`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (561/561 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5318 nodes, 11982 edges, 289 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/routes/+page.svelte`, `src/routes/txt-syntax-guide/+server.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `knip.json`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-14 (Mở Rộng Thẻ Ảnh Minh Họa `[hinh-{tên}]` & Cập Nhật Bảng Quy Ước)
+
+- Thêm/sửa:
+  - **Helper & Parser TXT (`src/lib/utils/text.ts`, `src/lib/epub-packer/parser/txt-parser.ts`)**:
+    - Thêm `isValidIllustrationTagKey()` và `matchIllustrationTagLine()` vào `$lib/utils/text.ts` hỗ trợ thẻ `[hinh-{tên}]` với ký tự ASCII không dấu (`a-zA-Z0-9`, `-`, `_`, `.`), như `[hinh-chapter1-3]`, `[hinh-chap_1_2]`, `[hinh-chap1.2.4]`, đồng thời chặn `..`, dấu `.` ở đầu/cuối, khoảng trắng, dấu tiếng Việt và đuôi ảnh (`.jpg/.png/...`).
+    - Cập nhật `extractTxtIllustrationTags()`, `reconcileTxtIllustrations()`, `resolveIllustrationFileName()` và `tryRenderIllustrationLine()` so khớp không phân biệt hoa/thường và escape `fileName` trong XHTML.
+  - **Kiểm Tra Cú Pháp & `EPUB → TXT` (`src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Bỏ qua cảnh báo định dạng nội dòng (`_`, `*`, `/`) cho dòng thẻ `[hinh-...]` hợp lệ trong `checkInlineFormatting()`.
+    - Escape dòng văn bản thường dạng `[hinh-...]` trong `escapeProseTxtSyntaxLines()` để bảo toàn round-trip `EPUB → TXT → EPUB`.
+  - **UI & Tài Liệu Quy Ước (`src/lib/epub-packer/components/EpubIllustrationsSection.svelte`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`, `README.md`)**:
+    - Cập nhật hướng dẫn và bảng mã cú pháp sang `[hinh-tên]` kèm ví dụ `[hinh-1]`, `[hinh-chapter1-3]`, `[hinh-chap_1_2]`, `[hinh-chap1.2.4]`.
+  - **Kiểm thử (`tests/epub-parser.test.ts`, `tests/txt-footnote-packing.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Bổ sung unit test trích xuất, đối soát case-insensitive, render với `-`/`_`/`.`, kiểm tra chặn chuỗi không hợp lệ (`..`, `.1`, `1.`, `.jpg`, dấu tiếng Việt), test `EpubState` end-to-end và test escape `EPUB → TXT`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (561/561 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5314 nodes, 11972 edges, 282 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/lib/utils/text.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/components/EpubIllustrationsSection.svelte`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`, `tests/epub-parser.test.ts`, `tests/txt-footnote-packing.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-14 (Tùy Chọn Căn Lề Trái / Giữa / Phải Cho Ornament H1 & H2)
+
+- Thêm/sửa:
+  - **Types & State (`src/lib/types/epub.type.ts`, `src/lib/epub-packer/state/epub-images-state.svelte.ts`, `src/lib/epub-packer/epub-state.svelte.ts`)**:
+    - Thêm `OrnamentAlign = 'left' | 'center' | 'right'` và thuộc tính `align?: OrnamentAlign` vào `OrnamentItem`.
+    - Thêm state `chapterOrnamentAlign` và `subchapterOrnamentAlign` (mặc định `'center'`) vào `EpubImagesState`, đồng bộ vào `ornamentsConfigSnapshot` và `computePackInputSignature()` để tự invalidate EPUB cũ khi đổi căn lề.
+  - **UI (`src/lib/epub-packer/components/EpubOrnamentsSection.svelte`)**:
+    - Bổ sung 2 nhóm radio tick (`Trái` / `Giữa` / `Phải`, mặc định `Giữa`) ngay bên dưới lựa chọn ornament H1 (`Căn lề trang trí H1`) và H2 (`Căn lề trang trí H2`) bằng snippet dùng chung theo quy chuẩn Solarized.
+  - **CSS & XHTML Builder (`src/lib/epub-packer/templates/css-template/ornaments.css`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`)**:
+    - Tách helper `injectHeadingOrnament()` gắn class `left` / `center` / `right` vào `<div class="chapter-ornament ...">` và `<div class="subchapter-ornament ...">` tương tự `h1`/`h2`.
+    - Bổ sung `.chapter-ornament.left/.center/.right` và `.subchapter-ornament.left/.center/.right` trong `ornaments.css` đảm bảo thắng cascade và giữ non-descending specificity.
+  - **Kiểm thử (`tests/epub-packer.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/image-bg-remove.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Cập nhật test injector mặc định `center`, bổ sung test `left`/`right`, test CSS specificity, test state mặc định/cập nhật, và test E2E radio căn lề ornament.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (560/560 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5309 nodes, 11950 edges, 282 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/lib/types/epub.type.ts`, `src/lib/epub-packer/state/epub-images-state.svelte.ts`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/components/EpubOrnamentsSection.svelte`, `src/lib/epub-packer/templates/css-template/ornaments.css`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `tests/epub-packer.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/image-bg-remove.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-03 (Reverse-Engineer Force Dropcap `[c]` / `["A]` Trong EPUB → TXT)
 
 - Thêm/sửa:

@@ -351,3 +351,31 @@ export function extractMetadataFromTxt(rawText: string): ExtractedMetadata {
 
 	return result;
 }
+
+const ILLUSTRATION_TAG_KEY_REGEX = /^hinh-[a-zA-Z0-9._-]+$/;
+const ILLUSTRATION_EXTENSION_SUFFIX_REGEX = /\.(?:jpe?g|png|webp|gif|svg|pdf)$/i;
+
+/**
+ * Validates an illustration tag key (`hinh-{anything}`) using safe ASCII filename characters
+ * without leading/trailing dots, `..`, or accidental image extensions.
+ */
+export function isValidIllustrationTagKey(tagKey: string): boolean {
+	if (!ILLUSTRATION_TAG_KEY_REGEX.test(tagKey)) return false;
+	const suffix = tagKey.slice('hinh-'.length);
+	if (!suffix || suffix.startsWith('.') || suffix.endsWith('.') || suffix.includes('..')) {
+		return false;
+	}
+	if (ILLUSTRATION_EXTENSION_SUFFIX_REGEX.test(tagKey)) {
+		return false;
+	}
+	return true;
+}
+
+/**
+ * Extracts a valid `[hinh-{anything}]` tag key from a trimmed TXT line, or `null` if invalid.
+ */
+export function matchIllustrationTagLine(strippedLine: string): string | null {
+	const match = strippedLine.match(/^\[(hinh-[a-zA-Z0-9._-]+)\]$/);
+	if (!match) return null;
+	return isValidIllustrationTagKey(match[1]) ? match[1] : null;
+}

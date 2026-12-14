@@ -1,5 +1,6 @@
 <script lang="ts">
 	import DropZone from '$lib/components/DropZone.svelte';
+	import type { OrnamentAlign } from '$lib/types';
 	import type { EpubState } from '../epub-state.svelte';
 
 	interface Props {
@@ -7,7 +8,46 @@
 	}
 
 	let { epubState }: Props = $props();
+
+	const ALIGN_OPTIONS: Array<{ value: OrnamentAlign; label: string }> = [
+		{ value: 'left', label: 'Trái' },
+		{ value: 'center', label: 'Giữa' },
+		{ value: 'right', label: 'Phải' }
+	];
 </script>
+
+{#snippet alignSelector(
+	name: string,
+	legend: string,
+	value: OrnamentAlign,
+	onChange: (next: OrnamentAlign) => void
+)}
+	<fieldset class="mt-1">
+		<legend class="text-xs text-text-mute font-medium font-sans mb-1.5">
+			{legend}
+		</legend>
+		<div class="grid grid-cols-3 gap-2">
+			{#each ALIGN_OPTIONS as opt (opt.value)}
+				{@const checked = value === opt.value}
+				<label
+					class="flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-[10px] border text-xs font-medium font-sans cursor-pointer transition-colors {checked
+						? 'bg-accent-soft border-accent-color text-text-color'
+						: 'bg-panel-2/60 border-border-color text-text-mute hover:border-field-border hover:text-text-color'}"
+				>
+					<input
+						type="radio"
+						{name}
+						value={opt.value}
+						{checked}
+						onchange={() => onChange(opt.value)}
+						class="w-3.5 h-3.5 accent-accent-color cursor-pointer"
+					/>
+					<span>{opt.label}</span>
+				</label>
+			{/each}
+		</div>
+	</fieldset>
+{/snippet}
 
 <div class="animate-fade-in">
 	<div class="flex items-center justify-between mb-2.5">
@@ -93,6 +133,13 @@
 					>
 				</div>
 			{/if}
+
+			{@render alignSelector(
+				'chapter-ornament-align',
+				'Căn lề trang trí H1',
+				epubState.images.chapterOrnamentAlign,
+				(next) => (epubState.images.chapterOrnamentAlign = next)
+			)}
 		</div>
 
 		<!-- Subchapter Ornament (H2) -->
@@ -168,6 +215,13 @@
 					>
 				</div>
 			{/if}
+
+			{@render alignSelector(
+				'subchapter-ornament-align',
+				'Căn lề trang trí H2',
+				epubState.images.subchapterOrnamentAlign,
+				(next) => (epubState.images.subchapterOrnamentAlign = next)
+			)}
 		</div>
 	</div>
 </div>

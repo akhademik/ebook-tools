@@ -41,7 +41,7 @@
 						<thead>
 							<tr class="border-b border-border-color text-text-mute">
 								<th class="py-2.5 px-3 whitespace-nowrap">Cú pháp trong TXT</th>
-								<th class="py-2.5 px-3">Ý nghĩa & Cấu trúc HTML sinh ra</th>
+								<th class="py-2.5 px-3">Ý nghĩa &amp; Cách hiển thị</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-border-color">
@@ -53,10 +53,9 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<code>&lt;h1 class="main-chap center"&gt;Tiêu đề&lt;/h1&gt;</code><br />
 									<span class="text-xs text-text-mute"
-										>Tách file gom nội dung — gom toàn bộ nội dung phía sau cho đến tiêu đề tiếp
-										theo (có trong Mục lục / TOC).</span
+										>Tiêu đề chính — tách thành 1 chương mới, gom toàn bộ nội dung phía sau cho đến
+										tiêu đề tiếp theo (có trong Mục lục, mặc định căn giữa).</span
 									>
 								</td>
 							</tr>
@@ -68,9 +67,9 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<code>&lt;h2 class="side-chap center"&gt;Tiêu đề&lt;/h2&gt;</code><br />
 									<span class="text-xs text-text-mute"
-										>Tiêu đề phụ / Chương nhỏ — không tách file, có hiển thị trong Mục lục (TOC).</span
+										>Tiêu đề phụ / Chương nhỏ — nằm trong cùng chương, có hiển thị trong Mục lục
+										(mặc định căn giữa).</span
 									>
 								</td>
 							</tr>
@@ -82,10 +81,9 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<code>&lt;h2 class="side-chap center no-toc"&gt;Tiêu đề&lt;/h2&gt;</code><br />
 									<span class="text-xs text-text-mute"
-										>Tiêu đề phụ / Chương nhỏ — không tách file, <strong>KHÔNG</strong> đưa vào Mục lục
-										(TOC).</span
+										>Tiêu đề phụ / Chương nhỏ — nằm trong cùng chương, <strong>KHÔNG</strong> đưa vào
+										Mục lục (mặc định căn giữa).</span
 									>
 								</td>
 							</tr>
@@ -97,10 +95,8 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<span class="text-text-mute">Hậu tố căn trái:</span>
-									<code>t</code>
-									&rarr; class <code>left</code> (e.g.
-									<code>&lt;h1 class="main-chap left"&gt;</code>)
+									<span class="text-text-mute">Thêm hậu tố <code>t</code> để căn trái tiêu đề.</span
+									>
 								</td>
 							</tr>
 							<tr>
@@ -111,10 +107,8 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<span class="text-text-mute">Hậu tố căn phải:</span>
-									<code>p</code>
-									&rarr; class <code>right</code> (e.g.
-									<code>&lt;h1 class="main-chap right"&gt;</code>)
+									<span class="text-text-mute">Thêm hậu tố <code>p</code> để căn phải tiêu đề.</span
+									>
 								</td>
 							</tr>
 							<tr>
@@ -125,9 +119,7 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<span class="text-text-mute">Căn giữa mặc định:</span> class
-									<code>center</code>
-									(e.g. <code>&lt;h1 class="main-chap center"&gt;</code>)
+									<span class="text-text-mute">Căn giữa tiêu đề theo mặc định.</span>
 								</td>
 							</tr>
 							<tr>
@@ -138,12 +130,8 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<code
-										>&lt;blockquote class="center"&gt;&lt;p&gt;Lời
-										thoại&lt;/p&gt;&lt;/blockquote&gt;</code
-									><br />
 									<span class="text-xs text-text-mute"
-										>Quote / Lời thoại (hỗ trợ <code>~t</code> căn trái,
+										>Khối trích dẫn / lời thoại (mặc định căn giữa; hỗ trợ <code>~t</code> căn trái,
 										<code>~p</code> căn phải).</span
 									>
 								</td>
@@ -156,13 +144,12 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<code>&lt;footer&gt;Tác giả&lt;/footer&gt;</code> (bên trong blockquote)<br />
 									<span class="text-xs text-text-mute"
-										>Chỉ có tác dụng khi đứng liền mạch ngay sau dòng <code>~</code> trích dẫn (hỗ
-										trợ tối đa 3 dòng footer liền nhau, không có dòng trống ngăn cách; hỗ trợ
-										<code>&gt;t</code>
-										căn trái, <code>&gt;p</code> căn phải, <code>&gt;c</code> căn giữa, hoặc
-										<code>&gt;</code> tự động ăn theo căn lề của trích dẫn).</span
+										>Tên tác giả hoặc nguồn trích dẫn. Chỉ có tác dụng khi đứng liền mạch ngay sau
+										dòng <code>~</code> trích dẫn (hỗ trợ tối đa 3 dòng liền nhau, không có dòng
+										trống ngăn cách; hỗ trợ <code>&gt;t</code> căn trái, <code>&gt;p</code> căn
+										phải, <code>&gt;c</code> căn giữa, hoặc <code>&gt;</code> tự động ăn theo căn lề của
+										trích dẫn).</span
 									>
 								</td>
 							</tr>
@@ -174,10 +161,8 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<code>&lt;p class="scene-break-big" role="separator"&gt;• • •&lt;/p&gt;</code><br
-									/>
 									<span class="text-xs text-text-mute"
-										>Dấu ngắt cảnh lớn (phải đứng riêng một dòng).</span
+										>Dấu ngắt cảnh lớn (<code>• • •</code>, phải đứng riêng một dòng).</span
 									>
 								</td>
 							</tr>
@@ -189,9 +174,8 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<code>&lt;p class="scene-break-small" role="separator"&gt;*&lt;/p&gt;</code><br />
 									<span class="text-xs text-text-mute"
-										>Dấu ngắt cảnh nhỏ có dấu sao (phải đứng riêng một dòng).</span
+										>Dấu ngắt cảnh nhỏ có dấu sao (<code>*</code>, phải đứng riêng một dòng).</span
 									>
 								</td>
 							</tr>
@@ -203,10 +187,8 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<code>&lt;p class="scene-break-small" role="separator"&gt;&lt;/p&gt;</code><br />
 									<span class="text-xs text-text-mute"
-										>Dấu ngắt cảnh nhỏ không có hoa thị / khoảng cách trống (phải đứng riêng một
-										dòng).</span
+										>Dấu ngắt cảnh nhỏ dạng khoảng trống (phải đứng riêng một dòng).</span
 									>
 								</td>
 							</tr>
@@ -218,17 +200,13 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<code
-										>&lt;div class="line-breaker-1"
-										aria-hidden="true"&gt;&lt;svg...&gt;...&lt;/svg&gt;&lt;/div&gt;</code
-									><br />
 									<span class="text-xs text-text-mute"
-										>Đường kẻ hoa văn phân đoạn bằng SVG (chỉ dùng đứng riêng một dòng bên ngoài,
-										không lồng trong <code>[poem]</code>, <code>[letter]</code>,
-										<code>[letter-box]</code>; nếu ghi bên trong sẽ giữ nguyên dạng
-										<code>&lt;p&gt;___&lt;/p&gt;</code>). Đoạn văn ngay sau <code>___</code> sẽ tự
-										động áp dụng Dropcap như sau <code>@@</code>/<code>@</code> (trừ khi dùng
-										<code>!D</code>). Mặc định là Mẫu 1 và có thể chọn 1 trong 15 mẫu ở mục Font.</span
+										>Đường kẻ hoa văn phân đoạn (chỉ dùng đứng riêng một dòng bên ngoài; nếu ghi bên
+										trong <code>[poem]</code>, <code>[letter]</code>, <code>[letter-box]</code> sẽ
+										hiển thị thành chữ <code>___</code> bình thường). Đoạn văn ngay sau
+										<code>___</code> sẽ tự động phóng to chữ đầu dòng (Dropcap) như sau
+										<code>@@</code>/<code>@</code> (trừ khi dùng <code>!D</code>). Mặc định là Mẫu 1
+										và có thể chọn 1 trong 15 mẫu ở bước Font chữ.</span
 									>
 								</td>
 							</tr>
@@ -239,7 +217,9 @@
 										>*in đậm*</code
 									></td
 								>
-								<td class="py-3 px-3"><code>&lt;b&gt;in đậm&lt;/b&gt;</code></td>
+								<td class="py-3 px-3">
+									<span class="text-xs text-text-mute">Định dạng <strong>chữ in đậm</strong>.</span>
+								</td>
 							</tr>
 							<tr>
 								<td class="py-3 px-3 whitespace-nowrap"
@@ -248,7 +228,9 @@
 										>/in nghiêng/</code
 									></td
 								>
-								<td class="py-3 px-3"><code>&lt;i&gt;in nghiêng&lt;/i&gt;</code></td>
+								<td class="py-3 px-3">
+									<span class="text-xs text-text-mute">Định dạng <em>chữ in nghiêng</em>.</span>
+								</td>
 							</tr>
 							<tr>
 								<td class="py-3 px-3 whitespace-nowrap"
@@ -257,7 +239,11 @@
 										>_gạch chân_</code
 									></td
 								>
-								<td class="py-3 px-3"><code>&lt;u&gt;gạch chân&lt;/u&gt;</code></td>
+								<td class="py-3 px-3">
+									<span class="text-xs text-text-mute"
+										>Định dạng <span class="underline">chữ gạch chân</span>.</span
+									>
+								</td>
 							</tr>
 							<tr>
 								<td class="py-3 px-3 whitespace-nowrap">
@@ -286,15 +272,13 @@
 									></td
 								>
 								<td class="py-3 px-3">
-									<span class="text-text-mute">Gom thành 1 file XHTML / Căn giữa trang:</span><br />
+									<span class="text-text-mute">Gom thành 1 trang riêng / Căn giữa trang:</span><br
+									/>
 									<span class="text-xs text-text-mute"
-										><code>[new]</code>: Gom mọi nội dung bên trong vào 1 file XHTML duy nhất.<br />
-										<code>[new:center]</code>: Tách thành 1 file XHTML và căn giữa toàn trang (sử
-										dụng
-										<code
-											>&lt;section class="center-page"&gt;&lt;div
-											class="center-page-content"&gt;...&lt;/div&gt;&lt;/section&gt;</code
-										>).</span
+										><code>[new]</code>: Gom mọi nội dung bên trong vào 1 trang độc lập duy nhất.<br
+										/>
+										<code>[new:center]</code>: Tách thành 1 trang độc lập và căn giữa toàn bộ nội
+										dung theo chiều dọc.</span
 									>
 								</td>
 							</tr>
@@ -306,10 +290,9 @@
 									>
 								</td>
 								<td class="py-3 px-3">
-									<code>&lt;div class="letter"&gt;&lt;p&gt;...&lt;/p&gt;&lt;/div&gt;</code><br />
 									<span class="text-xs text-text-mute"
-										>Khối thư, mỗi dòng bên trong là 1 đoạn, có thụt lề riêng theo CSS. Hỗ trợ lồng
-										bài thơ con (<code>[poem]</code>).</span
+										>Khối thư, mỗi dòng bên trong là 1 đoạn có thụt lề riêng. Hỗ trợ lồng bài thơ
+										con (<code>[poem]</code>).</span
 									>
 								</td>
 							</tr>
@@ -321,18 +304,17 @@
 									>
 								</td>
 								<td class="py-3 px-3">
-									<code>&lt;div class="letter-box"&gt;...&lt;/div&gt;</code><br />
-									<span class="text-xs text-text-mute block mt-1">
-										<strong>Khối hộp có viền bo quanh (Border Wrapper):</strong> Đóng khung nội dung với
-										viền 3px, padding và thụt lề chuẩn.
+									<span class="text-xs text-text-mute block">
+										<strong>Khối hộp có viền bo quanh:</strong> Đóng khung nội dung với viền và khoảng
+										lề trang trọng.
 									</span>
 									<span class="text-xs text-text-mute block mt-0.5">
 										• <strong>Không nối dòng OCR:</strong> Giữ nguyên từng đoạn/dòng đúng như người
 										dùng nhập, không bị ghép tự động.<br />
 										• <strong>Cho phép lồng cú pháp:</strong> Hỗ trợ trích dẫn (<code>~ quote</code
 										>, <code>&gt; author</code>), tiêu đề (<code>@@t</code>, <code>@p</code>), khối
-										thư con (<code>[letter]</code>), bài thơ (<code>[poem]</code>) và định dạng
-										inline.<br />
+										thư con (<code>[letter]</code>), bài thơ (<code>[poem]</code>) và định dạng chữ.<br
+										/>
 										• <strong>Quy tắc chia trang:</strong> Có thể đặt trong <code>[new]</code> hoặc
 										<code>[new:center]</code>; không được mở <code>[new]</code> bên trong
 										<code>[letter-box]</code>.
@@ -347,9 +329,8 @@
 									>
 								</td>
 								<td class="py-3 px-3">
-									<code>&lt;div class="poem"&gt;&lt;p&gt;...&lt;/p&gt;&lt;/div&gt;</code><br />
 									<span class="text-xs text-text-mute"
-										>Khối thơ, mỗi dòng bên trong là 1 đoạn, luôn canh giữa.</span
+										>Khối thơ, mỗi dòng bên trong là 1 đoạn và luôn căn giữa.</span
 									>
 								</td>
 							</tr>
@@ -361,10 +342,6 @@
 									>
 								</td>
 								<td class="py-3 px-3">
-									<code
-										>&lt;p class="has-dropcap"&gt;&lt;span class="dropcap"&gt;c&lt;/span&gt;nội
-										dung...&lt;/p&gt;</code
-									><br />
 									<span class="text-xs text-text-mute"
 										>Dropcap (chữ phóng to đầu đoạn). Chỉ nhận diện khi đứng đầu dòng, bên trong [ ]
 										là từ 1 đến 2 ký tự (ví dụ <code>[c]</code> hoặc <code>["A]</code>) và có ít
@@ -381,13 +358,11 @@
 									>
 								</td>
 								<td class="py-3 px-3">
-									<code>&lt;p&gt;Nội dung...&lt;/p&gt;</code><br />
 									<span class="text-xs text-text-mute"
 										>Tắt tự động Dropcap (chữ phóng to đầu đoạn) cho đoạn văn ngay sau tiêu đề (<code
 											>@@</code
-										>
-										hoặc <code>@</code>). Cú pháp <code>!D </code> bắt buộc phải đứng ở đầu đoạn và theo
-										sau là ít nhất một khoảng trắng.</span
+										>, <code>@</code>) hoặc đường kẻ (<code>___</code>). Cú pháp <code>!D </code>
+										bắt buộc phải đứng ở đầu đoạn và theo sau là ít nhất một khoảng trắng.</span
 									>
 								</td>
 							</tr>
@@ -395,17 +370,17 @@
 								<td class="py-3 px-3 whitespace-nowrap">
 									<code
 										class="bg-brand-bg px-1.5 py-0.5 rounded border border-border-color text-accent-color"
-										>[hinh-1]</code
+										>[hinh-tên]</code
 									>
 								</td>
 								<td class="py-3 px-3">
-									<code
-										>&lt;figure class="illust-box"&gt;&lt;img class="illust-img"
-										src="../images/hinh-1.jpg" alt="hinh-1"/&gt;&lt;/figure&gt;</code
-									><br />
 									<span class="text-xs text-text-mute"
-										>Chèn ảnh minh họa (tên trong ngoặc vuông trùng với tên file ảnh tải lên, hệ
-										thống tự động gắn đúng định dạng file <code>.jpg, .png, .webp...</code>).</span
+										>Chèn ảnh minh họa đứng riêng 1 dòng. Tên sau <code>hinh-</code> hỗ trợ chữ
+										không dấu, số, <code>-</code>, <code>_</code>, <code>.</code> (ví dụ
+										<code>[hinh-1]</code>, <code>[hinh-chapter1-3]</code>,
+										<code>[hinh-chap_1_2]</code>, <code>[hinh-chap1.2.4]</code>) trùng với tên file
+										ảnh tải lên (không dấu, không khoảng trắng, không viết kèm đuôi
+										<code>.jpg/.png...</code> vào thẻ; hệ thống tự gắn đúng định dạng file).</span
 									>
 								</td>
 							</tr>

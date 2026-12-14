@@ -369,6 +369,17 @@ describe('image background removal and ornament optimization', () => {
 	});
 
 	describe('EpubImagesState ornament handlers', () => {
+		it('should default chapter and subchapter ornament alignments to center and allow updating them', () => {
+			const state = new EpubImagesState();
+			expect(state.chapterOrnamentAlign).toBe('center');
+			expect(state.subchapterOrnamentAlign).toBe('center');
+
+			state.chapterOrnamentAlign = 'left';
+			state.subchapterOrnamentAlign = 'right';
+			expect(state.chapterOrnamentAlign).toBe('left');
+			expect(state.subchapterOrnamentAlign).toBe('right');
+		});
+
 		it('should handle chapter ornament upload, process it, and update state', async () => {
 			const state = new EpubImagesState();
 			const file = new File(['dummy content'], 'chap-ornament.jpg', { type: 'image/jpeg' });

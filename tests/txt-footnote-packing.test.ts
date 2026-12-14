@@ -334,4 +334,44 @@ Chú thích:
 			vi.unstubAllGlobals();
 		}
 	});
+
+	it('should support flexible [hinh-{anything}] tags with hyphens, underscores, and dots end-to-end via EpubState', async () => {
+		const rawTxt = `@@ Chương 1
+[hinh-chapter1-3]
+Đoạn văn minh họa 1.
+[hinh-chap_1_2]
+Đoạn văn minh họa 2.
+[hinh-chap1.2.4]
+Đoạn văn minh họa 3.`;
+
+		const state = new EpubState();
+		await state.source.handleFile(
+			new File([rawTxt], 'flex-illustrations.txt', { type: 'text/plain' })
+		);
+
+		expect(state.illustrationValidation.isValid).toBe(false);
+		expect(state.illustrationValidation.missingTags).toEqual([
+			'hinh-chapter1-3',
+			'hinh-chap_1_2',
+			'hinh-chap1.2.4'
+		]);
+
+		await state.images.handleIllustrationFiles([
+			new File([new Uint8Array([0xff, 0xd8, 0xff])], 'hinh-chapter1-3.jpg', {
+				type: 'image/jpeg'
+			}),
+			new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'hinh-chap_1_2.png', {
+				type: 'image/png'
+			}),
+			new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'hinh-chap1.2.4.png', {
+				type: 'image/png'
+			})
+		]);
+
+		expect(state.illustrationValidation.isValid).toBe(true);
+		expect(state.source.parseWarnings).toEqual([]);
+		expect(state.source.epubChapters[0].html).toContain('src="../images/hinh-chapter1-3.jpg"');
+		expect(state.source.epubChapters[0].html).toContain('src="../images/hinh-chap_1_2.png"');
+		expect(state.source.epubChapters[0].html).toContain('src="../images/hinh-chap1.2.4.png"');
+	});
 });

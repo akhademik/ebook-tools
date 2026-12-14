@@ -221,6 +221,10 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 		const css = getDynamicCss(chapters, ornaments);
 		const errors = findDescendingSpecificityErrors(css);
 		expect(errors).toEqual([]);
+		expect(css).toContain('.chapter-ornament.left');
+		expect(css).toContain('.chapter-ornament.right');
+		expect(css).toContain('.subchapter-ornament.left');
+		expect(css).toContain('.subchapter-ornament.right');
 	});
 
 	it('should verify prepareFinalCss has zero descending specificity errors under Calibre failing scenario (ornaments + all fonts)', () => {

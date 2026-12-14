@@ -40,6 +40,21 @@
 	border: 0;
 }
 
+.chapter-ornament.left,
+.subchapter-ornament.left {
+	text-align: left;
+}
+
+.chapter-ornament.center,
+.subchapter-ornament.center {
+	text-align: center;
+}
+
+.chapter-ornament.right,
+.subchapter-ornament.right {
+	text-align: right;
+}
+
 .chapter-ornament + h1 {
 	margin-top: 0.2em !important;
 	padding-top: 0 !important;

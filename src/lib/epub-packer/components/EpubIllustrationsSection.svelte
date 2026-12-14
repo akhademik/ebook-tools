@@ -26,8 +26,9 @@
 	</div>
 
 	<p class="text-xs text-text-mute mb-2.5 font-sans">
-		Tự động liên kết thẻ <code>[hinh-1]</code>, <code>[hinh-2]</code>... trong văn bản với file cùng
-		tên (ảnh, PDF hoặc ZIP).
+		Tự động liên kết thẻ <code>[hinh-...]</code> (ví dụ <code>[hinh-1]</code>,
+		<code>[hinh-chap1.2.4]</code>, <code>[hinh-chap_1_2]</code>) trong văn bản với file cùng tên
+		(ảnh, PDF hoặc ZIP; không dấu, không khoảng trắng, không kèm đuôi file trong thẻ).
 	</p>
 
 	{#if epubState.source.fileType === 'txt' && epubState.illustrationValidation.requiredTags.length > 0 && epubState.images.illustrationFiles.length === 0}
