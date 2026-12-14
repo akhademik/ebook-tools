@@ -83,12 +83,24 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 	test('should load Home and display navigation links', async ({ page }) => {
 		await page.goto('/');
 
+		await expect(page.getByRole('heading', { level: 1, name: 'Ebook Forge' })).toBeVisible();
+
 		// Check navigation links
 		const epubLink = page.getByRole('link', { name: /Đóng gói EPUB/i }).first();
 		await expect(epubLink).toBeVisible();
 
 		const editorLink = page.getByRole('link', { name: /EPUB Editor/i }).first();
 		await expect(editorLink).toBeVisible();
+
+		const guideLink = page.getByRole('link', { name: /Bảng tra cứu cú pháp TXT → EPUB/i });
+		await expect(guideLink).toBeVisible();
+		await expect(guideLink).toHaveAttribute('href', '/txt-syntax-guide');
+
+		// Verify /txt-syntax-guide serves full HTML guide directly
+		const guideRes = await page.request.get('/txt-syntax-guide');
+		expect(guideRes.ok()).toBe(true);
+		const guideHtml = await guideRes.text();
+		expect(guideHtml).toContain('Bảng Tra Cứu Cú Pháp TXT → EPUB');
 	});
 
 	test('should redirect /epub to /epub-packer', async ({ page }) => {

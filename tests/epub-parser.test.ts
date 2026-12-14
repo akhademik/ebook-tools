@@ -2465,19 +2465,67 @@ Tốc độ đạt 60 km/h và biến tên là ten_bien_nay trong tài liệu.`;
 					expect(xhtml).not.toContain('<span class="dropcap">[</span>');
 					expect(xhtml).not.toContain('[hinh-9]');
 
-					// Strict pattern extraction & two-way reconciliation
+					// Pattern extraction & two-way reconciliation (supports [hinh-{anything}] with ASCII letters, digits, -, _, .)
 					const tags = extractTxtIllustrationTags(
-						`@@ C1\n[hinh-1]\n[hình-2]\n[hinh-3.jpg]\n[anh-4]\n[hinh-10]`
+						`@@ C1\n[hinh-1]\n[hình-2]\n[hinh-3.jpg]\n[anh-4]\n[hinh-10]\n[hinh-chapter1-3]\n[hinh-chap_1_2]\n[hinh-chap1.2.4]\n[hinh-1..2]\n[hinh-.1]\n[hinh-1.]\n[hinh-]`
 					);
-					expect(tags.map((t) => t.tag)).toEqual(['hinh-1', 'hinh-10']);
+					expect(tags.map((t) => t.tag)).toEqual([
+						'hinh-1',
+						'hinh-10',
+						'hinh-chapter1-3',
+						'hinh-chap_1_2',
+						'hinh-chap1.2.4'
+					]);
 
 					const mismatchCheck = reconcileTxtIllustrations(tags, [
 						{ name: 'hinh-1', fileName: 'hinh-1.jpg' },
 						{ name: 'anh-10', fileName: 'anh-10.jpg' }
 					]);
 					expect(mismatchCheck.isValid).toBe(false);
-					expect(mismatchCheck.missingTags).toEqual(['hinh-10']);
+					expect(mismatchCheck.missingTags).toEqual([
+						'hinh-10',
+						'hinh-chapter1-3',
+						'hinh-chap_1_2',
+						'hinh-chap1.2.4'
+					]);
 					expect(mismatchCheck.unmatchedFiles).toEqual(['anh-10.jpg']);
+
+					// Case-insensitive match while preserving display tag and filename
+					const caseCheck = reconcileTxtIllustrations(
+						[
+							{ tag: 'hinh-Chapter1-3', lineNum: 2 },
+							{ tag: 'hinh-chap_1_2', lineNum: 3 },
+							{ tag: 'hinh-chap1.2.4', lineNum: 4 }
+						],
+						[
+							{ name: 'hinh-chapter1-3', fileName: 'hinh-chapter1-3.jpg' },
+							{ name: 'hinh-chap_1_2', fileName: 'hinh-chap_1_2.png' },
+							{ name: 'hinh-chap1.2.4', fileName: 'hinh-chap1.2.4.webp' }
+						]
+					);
+					expect(caseCheck.isValid).toBe(true);
+					expect(caseCheck.missingTags).toEqual([]);
+					expect(caseCheck.unmatchedFiles).toEqual([]);
+
+					// Render & syntax validation with _, -, and .
+					const flexTxt = `@@ Chương 1\n[hinh-Chapter1-3]\n[hinh-chap_1_2]\n[hinh-chap1.2.4]`;
+					const flexSyntax = validateTxtSyntax(flexTxt);
+					expect(flexSyntax.isValid).toBe(true);
+					expect(flexSyntax.warnings).toEqual([]);
+					const flexChapters = parseTxtToChapters(
+						flexTxt,
+						{
+							images: {
+								'hinh-chapter1-3': { fileName: 'hinh-chapter1-3.jpg' },
+								'hinh-chap_1_2': { fileName: 'hinh-chap_1_2.png' },
+								'hinh-chap1.2.4': { fileName: 'hinh-chap1.2.4.webp' }
+							}
+						},
+						'Sách'
+					);
+					expect(flexChapters[0].html).toContain('src="../images/hinh-chapter1-3.jpg"');
+					expect(flexChapters[0].html).toContain('src="../images/hinh-chap_1_2.png"');
+					expect(flexChapters[0].html).toContain('src="../images/hinh-chap1.2.4.webp"');
 
 					const duplicateCheck = reconcileTxtIllustrations(
 						[{ tag: 'hinh-1', lineNum: 2 }],

@@ -4,6 +4,7 @@
 	"entry": [
 		"src/routes/**/+page.{svelte,js,ts}",
 		"src/routes/**/+layout.{svelte,js,ts}",
+		"src/routes/**/+server.{js,ts}",
 		"tests/**/*.test.ts",
 		"src/lib/epub-packer/parser/epub-source-parser.ts",
 		"src/lib/epub-packer/epub-packer.ts",

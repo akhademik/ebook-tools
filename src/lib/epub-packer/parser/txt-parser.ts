@@ -1,5 +1,11 @@
 // src/lib/epub-packer/parser/txt-parser.ts
-import { Logger, escapeXml, unescapeXml } from '$lib/utils';
+import {
+	Logger,
+	escapeXml,
+	isValidIllustrationTagKey,
+	matchIllustrationTagLine,
+	unescapeXml
+} from '$lib/utils';
 import type {
 	CustomDefinition,
 	ParseTxtOptions,
@@ -27,10 +33,8 @@ export class TxtValidationError extends Error {
 	}
 }
 
-const STRICT_ILLUSTRATION_TAG_REGEX = /^\[(hinh-\d+)\]$/;
-
 /**
- * Extracts all strict `[hinh-N]` illustration tags from the TXT body (excluding "Chú thích:" and escaped lines).
+ * Extracts all `[hinh-{anything}]` illustration tags from the TXT body (excluding "Chú thích:" and escaped lines).
  */
 export function extractTxtIllustrationTags(rawText: string): TxtIllustrationTag[] {
 	const lines = String(rawText || '')
@@ -56,9 +60,9 @@ export function extractTxtIllustrationTags(rawText: string): TxtIllustrationTag[
 		if (isEscapedSyntaxLine(stripped)) {
 			continue;
 		}
-		const match = stripped.match(STRICT_ILLUSTRATION_TAG_REGEX);
-		if (match) {
-			tags.push({ tag: match[1], lineNum: i + 1 });
+		const tagKey = matchIllustrationTagLine(stripped);
+		if (tagKey) {
+			tags.push({ tag: tagKey, lineNum: i + 1 });
 		}
 	}
 
@@ -66,14 +70,20 @@ export function extractTxtIllustrationTags(rawText: string): TxtIllustrationTag[
 }
 
 /**
- * Reconciles TXT `[hinh-N]` tags against uploaded illustration files (two-way strict match).
+ * Reconciles TXT `[hinh-...]` tags against uploaded illustration files (case-insensitive two-way match).
  */
 export function reconcileTxtIllustrations(
 	requiredTags: TxtIllustrationTag[],
 	uploadedFiles: Array<{ name?: string; fileName: string }>
 ): TxtIllustrationValidationResult {
-	const requiredSet = new Set(requiredTags.map((t) => t.tag));
-	const requiredList = Array.from(requiredSet);
+	const requiredByLower = new Map<string, string>();
+	for (const t of requiredTags) {
+		const lower = t.tag.toLowerCase();
+		if (!requiredByLower.has(lower)) {
+			requiredByLower.set(lower, t.tag);
+		}
+	}
+	const requiredList = Array.from(requiredByLower.values());
 	const filesByBase = new Map<string, string[]>();
 
 	for (const file of uploadedFiles) {
@@ -83,7 +93,12 @@ export function reconcileTxtIllustrations(
 		filesByBase.set(rawBase, list);
 	}
 
-	const missingTags = requiredList.filter((tag) => !filesByBase.has(tag));
+	const missingTags: string[] = [];
+	for (const [lower, displayTag] of requiredByLower.entries()) {
+		if (!filesByBase.has(lower)) {
+			missingTags.push(displayTag);
+		}
+	}
 	const duplicateBaseNames: string[] = [];
 	const unmatchedFiles: string[] = [];
 
@@ -91,7 +106,7 @@ export function reconcileTxtIllustrations(
 		if (fileNames.length > 1) {
 			duplicateBaseNames.push(`${base} (${fileNames.join(', ')})`);
 		}
-		if (!requiredSet.has(base)) {
+		if (!requiredByLower.has(base)) {
 			unmatchedFiles.push(...fileNames);
 		}
 	}
@@ -342,16 +357,20 @@ function resolveIllustrationFileName(
 	imagesMap: Record<string, { fileName?: string }> = {},
 	allowFallback = true
 ): { fileName: string | null; isMissingIllustration: boolean } {
-	if (!/^hinh-\d+$/.test(tagKey)) {
+	if (!isValidIllustrationTagKey(tagKey)) {
 		return { fileName: null, isMissingIllustration: false };
 	}
+	const normalizedKey = tagKey.toLowerCase();
 	if (imagesMap[tagKey]?.fileName) {
 		return { fileName: imagesMap[tagKey].fileName!, isMissingIllustration: false };
+	}
+	if (imagesMap[normalizedKey]?.fileName) {
+		return { fileName: imagesMap[normalizedKey].fileName!, isMissingIllustration: false };
 	}
 	for (const [mapKey, entry] of Object.entries(imagesMap)) {
 		const mapBase = mapKey.toLowerCase().replace(/\.[^.]+$/, '');
 		const entryBase = (entry?.fileName || '').toLowerCase().replace(/\.[^.]+$/, '');
-		if (mapBase === tagKey || entryBase === tagKey) {
+		if (mapBase === normalizedKey || entryBase === normalizedKey) {
 			return {
 				fileName: entry?.fileName || mapKey || `${tagKey}.jpg`,
 				isMissingIllustration: false
@@ -372,9 +391,8 @@ function tryRenderIllustrationLine(
 	warnings: string[] | undefined,
 	indent: string
 ): { handled: boolean; html: string } {
-	const illustMatch = stripped.match(STRICT_ILLUSTRATION_TAG_REGEX);
-	if (!illustMatch) return { handled: false, html: '' };
-	const tagKey = illustMatch[1];
+	const tagKey = matchIllustrationTagLine(stripped);
+	if (!tagKey) return { handled: false, html: '' };
 	const { fileName, isMissingIllustration } = resolveIllustrationFileName(
 		tagKey,
 		imagesMap,
@@ -389,7 +407,7 @@ function tryRenderIllustrationLine(
 	if (!fileName) return { handled: false, html: '' };
 	return {
 		handled: true,
-		html: `${indent}<figure class="illust-box">\n${indent}  <img class="illust-img" src="../images/${fileName}" alt="${escapeXml(tagKey)}" />\n${indent}</figure>\n`
+		html: `${indent}<figure class="illust-box">\n${indent}  <img class="illust-img" src="../images/${escapeXml(fileName)}" alt="${escapeXml(tagKey)}" />\n${indent}</figure>\n`
 	};
 }
 

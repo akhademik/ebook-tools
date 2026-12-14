@@ -1,4 +1,5 @@
 // src/lib/epub-packer/parser/txt-syntax-validator.ts
+import { matchIllustrationTagLine } from '$lib/utils';
 import type { TxtSyntaxError, TxtSyntaxWarning, TxtSyntaxValidationResult } from '$lib/types';
 
 interface OpenBlockInfo {
@@ -182,8 +183,8 @@ export function findFootnoteSectionIndex(lines: string[]): number {
  */
 function checkInlineFormatting(line: string, lineNum: number, warnings: TxtSyntaxWarning[]): void {
 	const trimmed = line.trim();
-	// Ignore scene breaks: *, **, ***, • • •, #, ##, ###, ___
-	if (/^(\*{1,5}|#{1,3}|•(\s*•)+|-{3,}|_{3})$/.test(trimmed)) {
+	// Ignore scene breaks: *, **, ***, • • •, #, ##, ###, ___ and standalone [hinh-...] tags
+	if (/^(\*{1,5}|#{1,3}|•(\s*•)+|-{3,}|_{3})$/.test(trimmed) || matchIllustrationTagLine(trimmed)) {
 		return;
 	}
 

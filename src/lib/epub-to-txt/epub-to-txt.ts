@@ -5,6 +5,7 @@ import { resolveRelativePath } from '$lib/epub-editor/epub-editor';
 import type { ExternalFootnoteCandidate, ExternalFootnotePlan } from '$lib/types/epub-to-txt.type';
 import {
 	Logger,
+	matchIllustrationTagLine,
 	toAsciiSlug,
 	loadSafeEpubZip,
 	validateZipArchiveSafety,
@@ -1177,7 +1178,11 @@ function escapeProseTxtSyntaxLines(text: string): string {
 	return text
 		.split('\n')
 		.map((line) =>
-			/^!D\s+/.test(line) || TXT_SYNTAX_LINE_COLLISION_RE.test(line) ? `\\${line}` : line
+			/^!D\s+/.test(line) ||
+			TXT_SYNTAX_LINE_COLLISION_RE.test(line) ||
+			matchIllustrationTagLine(line.trim()) !== null
+				? `\\${line}`
+				: line
 		)
 		.join('\n');
 }
