@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import type { CoverBlobItem, IllustrationImageItem } from '$lib/types';
+import type { CoverBlobItem, IllustrationImageItem, OrnamentAlign } from '$lib/types';
 import {
 	MAX_IMAGE_FILE_SIZE,
 	MAX_IMAGES_ZIP_FILE_SIZE,
@@ -53,6 +53,7 @@ export class EpubImagesState {
 	chapterOrnamentStatus = $state<string>('');
 	chapterOrnamentIsProcessing = $state<boolean>(false);
 	chapterOrnamentError = $state<string | null>(null);
+	chapterOrnamentAlign = $state<OrnamentAlign>('center');
 
 	// Subchapter Ornament States
 	subchapterOrnamentFile = $state<File | null>(null);
@@ -61,6 +62,7 @@ export class EpubImagesState {
 	subchapterOrnamentStatus = $state<string>('');
 	subchapterOrnamentIsProcessing = $state<boolean>(false);
 	subchapterOrnamentError = $state<string | null>(null);
+	subchapterOrnamentAlign = $state<OrnamentAlign>('center');
 
 	// Illustration Images States
 	illustrationFiles = $state<IllustrationImageItem[]>([]);

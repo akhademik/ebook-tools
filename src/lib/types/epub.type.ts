@@ -33,10 +33,13 @@ export interface EpubChapterItem {
 	features?: EpubChapterFeatures;
 }
 
+export type OrnamentAlign = 'left' | 'center' | 'right';
+
 export interface OrnamentItem {
 	blob: Blob | File;
 	fileName: string;
 	mimeType: string;
+	align?: OrnamentAlign;
 }
 
 export interface OrnamentsConfig {

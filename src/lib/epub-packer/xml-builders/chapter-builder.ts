@@ -1,7 +1,38 @@
 // src/lib/epub-packer/xml-builders/chapter-builder.ts
 import { escapeXml, Logger, sanitizeXmlText } from '$lib/utils';
 import { applyLineBreakerSelection } from '../templates/line-breakers';
-import type { EpubMetadata, EpubChapterItem, OrnamentsConfig } from '$lib/types';
+import type { EpubMetadata, EpubChapterItem, OrnamentAlign, OrnamentsConfig } from '$lib/types';
+
+function normalizeOrnamentAlign(align?: OrnamentAlign): OrnamentAlign {
+	return align === 'left' || align === 'right' ? align : 'center';
+}
+
+/**
+ * Injects an ornament wrapper before matching heading tags unless excluded by class.
+ */
+function injectHeadingOrnament(
+	content: string,
+	headingTag: 'h1' | 'h2',
+	ornamentClass: 'chapter-ornament' | 'subchapter-ornament',
+	ornament: { fileName: string; align?: OrnamentAlign } | undefined,
+	excludedClasses: string[]
+): string {
+	if (!ornament?.fileName) return content;
+	const imgPath = `../images/${ornament.fileName}`;
+	const alignClass = normalizeOrnamentAlign(ornament.align);
+	const headingRegex = new RegExp(`(<${headingTag}\\b[^>]*>[\\s\\S]*?<\\/${headingTag}>)`, 'gi');
+	return content.replace(headingRegex, (match) => {
+		const classMatch = match.match(/class=["']([^"']*)["']/i);
+		const classes = classMatch ? classMatch[1].split(/\s+/) : [];
+		if (excludedClasses.some((cls) => classes.includes(cls))) {
+			return match;
+		}
+		return (
+			`<div class="${ornamentClass} ${alignClass}">\n    <img src="${imgPath}" alt=""/>\n  </div>\n  ` +
+			match
+		);
+	});
+}
 
 function protectSpecialBlocks(html: string): { processedHtml: string; protectedBlocks: string[] } {
 	const protectedBlocks: string[] = [];
@@ -296,34 +327,17 @@ export function buildChapterXhtml(
 	const isSpecialPage = chapter.fileName === 'jacket' || chapter.fileName === 'cover';
 	if (!isSpecialPage) {
 		content = classifyChapterHeadings(content);
-		if (ornaments?.chapterOrnament?.fileName) {
-			const imgPath = `../images/${ornaments.chapterOrnament.fileName}`;
-			content = content.replace(/(<h1\b[^>]*>[\s\S]*?<\/h1>)/gi, (match) => {
-				const classMatch = match.match(/class=["']([^"']*)["']/i);
-				const classes = classMatch ? classMatch[1].split(/\s+/) : [];
-				if (classes.includes('break-main-chap') || classes.includes('no-toc')) {
-					return match;
-				}
-				return (
-					`<div class="chapter-ornament">\n    <img src="${imgPath}" alt=""/>\n  </div>\n  ` + match
-				);
-			});
-		}
-
-		if (ornaments?.subchapterOrnament?.fileName) {
-			const imgPath = `../images/${ornaments.subchapterOrnament.fileName}`;
-			content = content.replace(/(<h2\b[^>]*>[\s\S]*?<\/h2>)/gi, (match) => {
-				const classMatch = match.match(/class=["']([^"']*)["']/i);
-				const classes = classMatch ? classMatch[1].split(/\s+/) : [];
-				if (classes.includes('no-toc')) {
-					return match;
-				}
-				return (
-					`<div class="subchapter-ornament">\n    <img src="${imgPath}" alt=""/>\n  </div>\n  ` +
-					match
-				);
-			});
-		}
+		content = injectHeadingOrnament(content, 'h1', 'chapter-ornament', ornaments?.chapterOrnament, [
+			'break-main-chap',
+			'no-toc'
+		]);
+		content = injectHeadingOrnament(
+			content,
+			'h2',
+			'subchapter-ornament',
+			ornaments?.subchapterOrnament,
+			['no-toc']
+		);
 
 		// Automatically add dropcap to the first paragraph immediately following h1 or h2
 		// (unless chapter is center-page, or paragraph has no-dropcap or already has dropcap/has-dropcap)

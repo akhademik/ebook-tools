@@ -329,12 +329,22 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 		// 3. Verify Ornaments section is visible
 		await expect(page.getByText('Ảnh trang trí (Ornaments)')).toBeVisible();
 
-		// 4. Check Chapter ornament (H1) and Subchapter ornament (H2) dropzones
+		// 4. Check Chapter ornament (H1) and Subchapter ornament (H2) dropzones & alignment radios
 		const chapDropzone = page.locator('text=Trang trí chương lớn').locator('xpath=..');
 		await expect(chapDropzone).toBeVisible();
 
 		const subchapDropzone = page.locator('text=Trang trí chương phụ').locator('xpath=..');
 		await expect(subchapDropzone).toBeVisible();
+
+		const h1AlignGroup = page.getByRole('group', { name: 'Căn lề trang trí H1' });
+		const h2AlignGroup = page.getByRole('group', { name: 'Căn lề trang trí H2' });
+		await expect(h1AlignGroup.getByRole('radio', { name: 'Giữa' })).toBeChecked();
+		await expect(h2AlignGroup.getByRole('radio', { name: 'Giữa' })).toBeChecked();
+
+		await h1AlignGroup.getByRole('radio', { name: 'Trái' }).check();
+		await h2AlignGroup.getByRole('radio', { name: 'Phải' }).check();
+		await expect(h1AlignGroup.getByRole('radio', { name: 'Trái' })).toBeChecked();
+		await expect(h2AlignGroup.getByRole('radio', { name: 'Phải' })).toBeChecked();
 	});
 
 	test('should load EPUB into EPUB Editor, interact with Metadata, Validator, Cleaner, and open Editor Modal', async ({

@@ -4,6 +4,24 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-14 (Tùy Chọn Căn Lề Trái / Giữa / Phải Cho Ornament H1 & H2)
+
+- Thêm/sửa:
+  - **Types & State (`src/lib/types/epub.type.ts`, `src/lib/epub-packer/state/epub-images-state.svelte.ts`, `src/lib/epub-packer/epub-state.svelte.ts`)**:
+    - Thêm `OrnamentAlign = 'left' | 'center' | 'right'` và thuộc tính `align?: OrnamentAlign` vào `OrnamentItem`.
+    - Thêm state `chapterOrnamentAlign` và `subchapterOrnamentAlign` (mặc định `'center'`) vào `EpubImagesState`, đồng bộ vào `ornamentsConfigSnapshot` và `computePackInputSignature()` để tự invalidate EPUB cũ khi đổi căn lề.
+  - **UI (`src/lib/epub-packer/components/EpubOrnamentsSection.svelte`)**:
+    - Bổ sung 2 nhóm radio tick (`Trái` / `Giữa` / `Phải`, mặc định `Giữa`) ngay bên dưới lựa chọn ornament H1 (`Căn lề trang trí H1`) và H2 (`Căn lề trang trí H2`) bằng snippet dùng chung theo quy chuẩn Solarized.
+  - **CSS & XHTML Builder (`src/lib/epub-packer/templates/css-template/ornaments.css`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`)**:
+    - Tách helper `injectHeadingOrnament()` gắn class `left` / `center` / `right` vào `<div class="chapter-ornament ...">` và `<div class="subchapter-ornament ...">` tương tự `h1`/`h2`.
+    - Bổ sung `.chapter-ornament.left/.center/.right` và `.subchapter-ornament.left/.center/.right` trong `ornaments.css` đảm bảo thắng cascade và giữ non-descending specificity.
+  - **Kiểm thử (`tests/epub-packer.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/image-bg-remove.test.ts`, `tests-e2e/epub-workflow.spec.ts`)**:
+    - Cập nhật test injector mặc định `center`, bổ sung test `left`/`right`, test CSS specificity, test state mặc định/cập nhật, và test E2E radio căn lề ornament.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (560/560 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5309 nodes, 11950 edges, 282 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/lib/types/epub.type.ts`, `src/lib/epub-packer/state/epub-images-state.svelte.ts`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/components/EpubOrnamentsSection.svelte`, `src/lib/epub-packer/templates/css-template/ornaments.css`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `tests/epub-packer.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/image-bg-remove.test.ts`, `tests-e2e/epub-workflow.spec.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-03 (Reverse-Engineer Force Dropcap `[c]` / `["A]` Trong EPUB → TXT)
 
 - Thêm/sửa:

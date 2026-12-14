@@ -387,22 +387,50 @@ describe('epub-packer tests', () => {
 			);
 
 			expect(html).toContain(
-				'<div class="chapter-ornament">\n    <img src="../images/pre-chap.png" alt=""/>\n  </div>\n  <h1 class="main-chap center">CUỐN I</h1>'
+				'<div class="chapter-ornament center">\n    <img src="../images/pre-chap.png" alt=""/>\n  </div>\n  <h1 class="main-chap center">CUỐN I</h1>'
 			);
 			expect(html).toContain('<h1 class="main-chap center">H1 KHÔNG TOC</h1>');
 			expect(html).not.toContain(
-				'<div class="chapter-ornament">\n    <img src="../images/pre-chap.png" alt=""/>\n  </div>\n  <h1 class="main-chap center">H1 KHÔNG TOC</h1>'
+				'<div class="chapter-ornament center">\n    <img src="../images/pre-chap.png" alt=""/>\n  </div>\n  <h1 class="main-chap center">H1 KHÔNG TOC</h1>'
 			);
 			expect(html).toContain(
-				'<div class="subchapter-ornament">\n    <img src="../images/pre-small-chap.png" alt=""/>\n  </div>\n  <h2 class="side-chap center">1</h2>'
+				'<div class="subchapter-ornament center">\n    <img src="../images/pre-small-chap.png" alt=""/>\n  </div>\n  <h2 class="side-chap center">1</h2>'
 			);
 			expect(html).toContain('<h2 class="side-chap center h2-sub">2</h2>');
 			expect(html).not.toContain(
-				'<div class="subchapter-ornament">\n    <img src="../images/pre-small-chap.png" alt=""/>\n  </div>\n  <h2 class="side-chap center">2</h2>'
+				'<div class="subchapter-ornament center">\n    <img src="../images/pre-small-chap.png" alt=""/>\n  </div>\n  <h2 class="side-chap center">2</h2>'
 			);
 			expect(html).toContain('<h1 class="break-main-chap">PHẦN I</h1>');
 			expect(html).not.toContain(
-				'<div class="chapter-ornament">\n    <img src="../images/pre-chap.png" alt=""/>\n  </div>\n  <h1 class="break-main-chap">PHẦN I</h1>'
+				'<div class="chapter-ornament center">\n    <img src="../images/pre-chap.png" alt=""/>\n  </div>\n  <h1 class="break-main-chap">PHẦN I</h1>'
+			);
+		});
+
+		it('should apply configured left/right/center alignment classes on chapter and subchapter ornaments', () => {
+			const html = buildChapterXhtml(
+				{ language: 'vi' },
+				{
+					title: 'Chương 1',
+					fileName: 'chap_01',
+					html: '<h1 class="main-chap left">CUỐN I</h1>\n<h2 class="side-chap right">1</h2>'
+				},
+				false,
+				'',
+				{
+					chapterOrnament: { fileName: 'pre-chap.png', mimeType: 'image/png', align: 'left' },
+					subchapterOrnament: {
+						fileName: 'pre-small-chap.png',
+						mimeType: 'image/png',
+						align: 'right'
+					}
+				}
+			);
+
+			expect(html).toContain(
+				'<div class="chapter-ornament left">\n    <img src="../images/pre-chap.png" alt=""/>\n  </div>\n  <h1 class="main-chap left">CUỐN I</h1>'
+			);
+			expect(html).toContain(
+				'<div class="subchapter-ornament right">\n    <img src="../images/pre-small-chap.png" alt=""/>\n  </div>\n  <h2 class="side-chap right">1</h2>'
 			);
 		});
 	});

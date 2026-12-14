@@ -86,8 +86,10 @@ export class EpubState {
 			ornaments: [
 				this.images.chapterOrnamentFile?.name ?? '',
 				this.images.chapterOrnamentBlob?.size ?? 0,
+				this.images.chapterOrnamentAlign,
 				this.images.subchapterOrnamentFile?.name ?? '',
-				this.images.subchapterOrnamentBlob?.size ?? 0
+				this.images.subchapterOrnamentBlob?.size ?? 0,
+				this.images.subchapterOrnamentAlign
 			],
 			illustrations: this.images.illustrationFiles.map((f) => [
 				f.name ?? '',
@@ -352,7 +354,8 @@ export class EpubState {
 				ornamentsConfigSnapshot.chapterOrnament = {
 					blob,
 					fileName: 'pre-chap.png',
-					mimeType: 'image/png'
+					mimeType: 'image/png',
+					align: this.images.chapterOrnamentAlign
 				};
 			}
 			if (this.images.subchapterOrnamentBlob || this.images.subchapterOrnamentFile) {
@@ -360,7 +363,8 @@ export class EpubState {
 				ornamentsConfigSnapshot.subchapterOrnament = {
 					blob,
 					fileName: 'pre-small-chap.png',
-					mimeType: 'image/png'
+					mimeType: 'image/png',
+					align: this.images.subchapterOrnamentAlign
 				};
 			}
 
