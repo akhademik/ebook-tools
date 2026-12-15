@@ -37,7 +37,7 @@ function injectHeadingOrnament(
 function protectSpecialBlocks(html: string): { processedHtml: string; protectedBlocks: string[] } {
 	const protectedBlocks: string[] = [];
 	const OPEN_TAG_REGEX =
-		/<((?:div|section))\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|center-page)(?![\w-])[^"']*["'][^>]*>|<((?:blockquote|aside))\b[^>]*>/gi;
+		/<((?:div|section))\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box-wrap|center-page)(?![\w-])[^"']*["'][^>]*>|<((?:blockquote|aside))\b[^>]*>/gi;
 
 	let out = '';
 	let lastIndex = 0;
@@ -230,6 +230,8 @@ export function classifyChapterHeadings(html: string): string {
 			.replace(/<!--[\s\S]*?-->/g, '')
 			.replace(ORNAMENT_CONTAINER_REGEX, '')
 			.replace(ORNAMENT_IMG_REGEX, '')
+			.replace(/<span\b[^>]*\bclass=["'][^"']*\bheading-box-dot\b[^"']*["'][^>]*><\/span>/gi, '')
+			.replace(/<\/?(?:legend|fieldset)\b[^>]*>/gi, '')
 			.trim();
 		return between === '';
 	};
@@ -329,23 +331,26 @@ export function buildChapterXhtml(
 		content = classifyChapterHeadings(content);
 		content = injectHeadingOrnament(content, 'h1', 'chapter-ornament', ornaments?.chapterOrnament, [
 			'break-main-chap',
-			'no-toc'
+			'no-toc',
+			'heading-box-kicker',
+			'heading-box-title'
 		]);
 		content = injectHeadingOrnament(
 			content,
 			'h2',
 			'subchapter-ornament',
 			ornaments?.subchapterOrnament,
-			['no-toc']
+			['no-toc', 'heading-box-kicker', 'heading-box-title']
 		);
 
-		// Automatically add dropcap to the first paragraph immediately following h1 or h2
+		// Automatically add dropcap to the first paragraph immediately following h1, h2, line-breaker, or heading-box
 		// (unless chapter is center-page, or paragraph has no-dropcap or already has dropcap/has-dropcap)
 		const isCenterPage = !!chapter.features?.hasCenterPage;
 		if (!isCenterPage) {
 			const protectedBlocks: string[] = [];
+			const protectedHeadingBoxes: string[] = [];
 			const DROPCAP_CONTAINER_REGEX =
-				/<div\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box)(?![\w-])[^"']*["'][^>]*>/gi;
+				/<div\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box-wrap)(?![\w-])[^"']*["'][^>]*>/gi;
 			let dropcapOut = '';
 			let dropcapLastIdx = 0;
 			let dcMatch: RegExpExecArray | null;
@@ -353,6 +358,7 @@ export function buildChapterXhtml(
 			while ((dcMatch = DROPCAP_CONTAINER_REGEX.exec(content)) !== null) {
 				const dcStart = dcMatch.index;
 				const dcOpenEnd = DROPCAP_CONTAINER_REGEX.lastIndex;
+				const isHeadingBoxWrap = /\bheading-box-wrap\b/i.test(dcMatch[0]);
 				dropcapOut += content.slice(dropcapLastIdx, dcStart);
 
 				let depth = 1;
@@ -377,9 +383,15 @@ export function buildChapterXhtml(
 
 				if (dcCloseEnd !== -1) {
 					const block = content.slice(dcStart, dcCloseEnd);
-					const idx = protectedBlocks.length;
-					protectedBlocks.push(block);
-					dropcapOut += `<!--PROTECTED_BLOCK_DROPCAP_${idx}-->`;
+					if (isHeadingBoxWrap) {
+						const idx = protectedHeadingBoxes.length;
+						protectedHeadingBoxes.push(block);
+						dropcapOut += `<!--PROTECTED_HEADING_BOX_${idx}-->`;
+					} else {
+						const idx = protectedBlocks.length;
+						protectedBlocks.push(block);
+						dropcapOut += `<!--PROTECTED_BLOCK_DROPCAP_${idx}-->`;
+					}
 				} else {
 					dropcapOut += content.slice(dcStart, dcOpenEnd);
 					dropcapLastIdx = dcOpenEnd;
@@ -390,7 +402,7 @@ export function buildChapterXhtml(
 
 			const DROPCAP_OPEN_QUOTE = '(?:[“‘"\'«‹]|&ldquo;|&lsquo;|&quot;|&apos;|&laquo;|&lsaquo;)';
 			const dropcapRegex = new RegExp(
-				`((?:<h[12][^>]*>[\\s\\S]*?<\\/h[12]>|<div\\b[^>]*\\bclass=["'][^"']*\\bline-breaker-\\d+\\b[^"']*["'][^>]*>[\\s\\S]*?<\\/div>)\\s*)(<p[^>]*>\\s*)((?:<(?:b|strong|i|em|u|span)\\b[^>]*>)*)(${DROPCAP_OPEN_QUOTE}*\\p{L}\\p{M}*)`,
+				`((?:<h[12][^>]*>[\\s\\S]*?<\\/h[12]>|<div\\b[^>]*\\bclass=["'][^"']*\\bline-breaker-\\d+\\b[^"']*["'][^>]*>[\\s\\S]*?<\\/div>|<!--PROTECTED_HEADING_BOX_\\d+-->)\\s*)(<p[^>]*>\\s*)((?:<(?:b|strong|i|em|u|span)\\b[^>]*>)*)(${DROPCAP_OPEN_QUOTE}*\\p{L}\\p{M}*)`,
 				'giu'
 			);
 			content = content.replace(dropcapRegex, (match, p1, p2, p3, p4) => {
@@ -418,6 +430,9 @@ export function buildChapterXhtml(
 				return p1 + updatedP2 + p3 + '<span class="dropcap">' + p4 + '</span>';
 			});
 
+			content = content.replace(/<!--PROTECTED_HEADING_BOX_(\d+)-->/g, (_m, idx) => {
+				return protectedHeadingBoxes[Number(idx)];
+			});
 			content = content.replace(/<!--PROTECTED_BLOCK_DROPCAP_(\d+)-->/g, (_m, idx) => {
 				return protectedBlocks[Number(idx)];
 			});

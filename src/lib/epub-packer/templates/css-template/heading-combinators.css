@@ -9,3 +9,7 @@ h2.side-chap + h2.side-chap {
 h1.main-chap + h2.side-chap {
 	margin-top: 1.2em !important;
 }
+
+.heading-box .heading-box-title + .heading-box-title {
+	margin-top: 0.45em !important;
+}

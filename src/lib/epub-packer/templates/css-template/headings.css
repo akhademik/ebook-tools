@@ -41,3 +41,83 @@
 .right {
 	text-align: right;
 }
+
+.heading-box-wrap {
+	margin: 1.8em 0 1.6em 0;
+	text-align: center;
+	page-break-inside: avoid;
+	break-inside: avoid;
+}
+
+.heading-box {
+	display: block;
+	width: 92%;
+	max-width: 34em;
+	margin: 0 auto;
+	padding: 1.1em 1.2em 1.35em 1.2em;
+	border: 1.2px solid currentColor;
+	border-radius: 1.15em;
+	-webkit-border-radius: 1.15em;
+	background-color: transparent;
+	box-sizing: border-box;
+	text-align: center;
+	page-break-inside: avoid;
+	break-inside: avoid;
+}
+
+.heading-box-legend {
+	display: block;
+	float: none;
+	width: auto;
+	margin: 0 auto;
+	padding: 0;
+	border: none;
+	text-align: center;
+}
+
+.heading-box-legend.left {
+	margin: 0 auto 0 0;
+	text-align: left;
+}
+
+.heading-box-legend.center {
+	margin: 0 auto;
+	text-align: center;
+}
+
+.heading-box-legend.right {
+	margin: 0 0 0 auto;
+	text-align: right;
+}
+
+.heading-box-dot {
+	display: inline-block;
+	width: 0.36em;
+	height: 0.36em;
+	border-radius: 50%;
+	-webkit-border-radius: 50%;
+	background-color: currentColor;
+	vertical-align: middle;
+	margin-top: -0.22em;
+}
+
+.heading-box-dot-left {
+	margin-left: -0.25em;
+	margin-right: 0.95em;
+}
+
+.heading-box-dot-right {
+	margin-left: 0.95em;
+	margin-right: -0.25em;
+}
+
+.heading-box-kicker {
+	display: inline;
+	margin: 0;
+	padding: 0;
+}
+
+.heading-box-title {
+	margin: 0.35em 0 0 0;
+	padding: 0;
+}

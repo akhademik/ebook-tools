@@ -85,7 +85,7 @@ export function getDynamicCss(
 		if (
 			!hasHeadings &&
 			(/<h[1-6]\b/i.test(html) ||
-				/class=["'][^"']*(?:main-chap|side-chap|break-main-chap|chno|dropcap|line-breaker-\d+)[^"']*["']/i.test(
+				/class=["'][^"']*(?:main-chap|side-chap|break-main-chap|chno|dropcap|heading-box|line-breaker-\d+)[^"']*["']/i.test(
 					html
 				))
 		) {

@@ -4,6 +4,25 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-15 (Cú Pháp Khung Tiêu Đề Bo Viền `[heading-box]...[/heading-box]`)
+
+- Thêm/sửa:
+  - **TXT Syntax Validator & Parser (`src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`)**:
+    - Hỗ trợ khối `[heading-box]...[/heading-box]` render thành `<div class="heading-box-wrap"><fieldset class="heading-box"><legend class="heading-box-legend ...">` kèm tiêu đề `h1`/`h2` chuẩn và 2 chấm tròn trang trí.
+    - Dòng đầu tiên làm tiêu đề viền hộp (`t` trái, `p` phải, mặc định giữa) và được phép dùng `@@` cắt sang chương XHTML mới; từ dòng thứ 2 trở đi căn lề độc lập từng dòng và cấm `@@` cắt chương (chỉ cho phép `@@!`, `@`, `@!`).
+    - Kiểm soát chặt chẽ chỉ chứa tiêu đề `@@`/`@` (giữ TOC cho `@@`/`@`, `no-toc` cho `@@!`/`@!`), cấm chứa văn bản thường hoặc cú pháp khác, chỉ cho phép lồng tối đa 1 khối trong `[new]`/`[new:center]` khi không có tiêu đề ngoài khung.
+  - **CSS, Chapter Builder & Stylesheet (`src/lib/epub-packer/templates/css-template/headings.css`, `heading-combinators.css`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`)**:
+    - Đồng bộ font và kích thước theo chuẩn `h1.main-chap` / `h2.side-chap`, bảo toàn thứ tự CSS specificity tăng dần.
+    - Bỏ qua ornament H1/H2 cho toàn bộ tiêu đề trong `[heading-box]`, bảo vệ khối khi gộp dòng OCR, cập nhật `classifyChapterHeadings()`, và tự động kích hoạt Dropcap cho đoạn văn ngay sau `[/heading-box]`.
+  - **EPUB → TXT & Tài liệu (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`, `README.md`)**:
+    - Chuyển ngược `<div class="heading-box-wrap">` / `<fieldset class="heading-box">` về `[heading-box]...[/heading-box]`, bảo toàn round-trip, escape chuỗi literal `\[heading-box]`, và cập nhật bảng quy ước cú pháp.
+  - **Kiểm thử (`tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Bổ sung unit test validate, render XHTML, TOC, tắt ornament, auto-dropcap sau hộp, kiểm tra lồng `[new]`/`[new:center]` và round-trip `TXT → EPUB → TXT`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (564/564 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5320 nodes, 11994 edges, 294 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/templates/css-template/headings.css`, `src/lib/epub-packer/templates/css-template/heading-combinators.css`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-14 (Trang Chủ `Ebook Forge`, Link `/txt-syntax-guide` & Tinh Gọn Bảng Quy Ước)
 
 - Thêm/sửa:
