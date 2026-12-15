@@ -58,6 +58,13 @@ Ngôi nhà nằm nép mình bên dòng sông êm đềm trôi. Những bức tư
 @!p Ghi chú kết thúc căn phải không TOC
 Đoạn kết của tác phẩm.
 
+[heading-box]
+@@t Chương 4: Khung Tiêu Đề Bo Viền
+@! LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC
+[/heading-box]
+Đoạn đầu Chương 4 ngay sau hộp tiêu đề tự động bật Dropcap.
+\[heading-box]
+
 Chú thích:
 {1} Tham khảo Tuyển tập Văn học Cổ điển Việt Nam.
 {2} Ghi chép từ nhật ký hành trình năm 1945.
