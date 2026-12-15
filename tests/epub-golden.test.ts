@@ -389,6 +389,19 @@ Chú thích:
 			'<h2 class="side-chap right no-toc">Ghi chú kết thúc căn phải không TOC</h2>'
 		);
 
+		// Verify chapter 6: Chapter 4 with [heading-box] and auto-dropcap after box
+		const chap4 = parsedChapters.find((c) => c.title.includes('Khung Tiêu Đề Bo Viền'));
+		expect(chap4).toBeDefined();
+		expect(chap4!.html).toContain('<div class="heading-box-wrap">');
+		expect(chap4!.html).toContain('<fieldset class="heading-box">');
+		expect(chap4!.html).toContain(
+			'<legend class="heading-box-legend left"><span class="heading-box-dot heading-box-dot-left" aria-hidden="true"></span><h1 class="main-chap heading-box-kicker">Chương 4: Khung Tiêu Đề Bo Viền</h1><span class="heading-box-dot heading-box-dot-right" aria-hidden="true"></span></legend>'
+		);
+		expect(chap4!.html).toContain(
+			'<h2 class="side-chap center no-toc heading-box-title">LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC</h2>'
+		);
+		expect(chap4!.html).toContain('<p>[heading-box]</p>');
+
 		// Verify Notes chapter
 		const notesChap = parsedChapters.find((c) => c.isNotes || c.fileName === 'notes');
 		expect(notesChap).toBeDefined();
@@ -453,6 +466,8 @@ Chú thích:
 		expect(navXhtml).toContain('Mục Căn Trái Trong Chương 2');
 		expect(navXhtml).toContain('Chương 3: Kết Thúc Và Mở Đầu Mới (Căn Phải)');
 		expect(navXhtml).not.toContain('Ghi chú kết thúc căn phải không TOC'); // no-toc
+		expect(navXhtml).toContain('Chương 4: Khung Tiêu Đề Bo Viền');
+		expect(navXhtml).not.toContain('LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC'); // no-toc
 		expect(navXhtml).toContain('Chú thích');
 
 		// D. Check style.css dynamic injection

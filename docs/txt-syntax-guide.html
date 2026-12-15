@@ -422,7 +422,9 @@
 							<td>Trang riêng (căn thường)</td>
 							<td>
 								Gom nội dung thành 1 trang mới. Lấy tên <code>@@</code> / <code>@</code> bên trong
-								vào TOC (nếu không có, mặc định <em>Giới Thiệu</em>).
+								vào TOC (nếu không có, mặc định <em>Giới Thiệu</em>). Nếu dùng
+								<code>[heading-box]</code> bên trong thì chỉ tối đa 1 khối và toàn bộ
+								<code>@@</code>/<code>@</code> phải nằm trong khối đó.
 							</td>
 						</tr>
 						<tr>
@@ -430,8 +432,9 @@
 							<td>Trang riêng (căn giữa)</td>
 							<td>
 								Căn giữa cả ngang &amp; dọc (trang đề tặng, phần nghỉ). Đóng bằng
-								<code>[/new]</code> hoặc <code>[/new:center]</code>. Hỗ trợ <code>___</code>; tắt
-								Dropcap tự động.
+								<code>[/new]</code> hoặc <code>[/new:center]</code>. Hỗ trợ <code>___</code> và tối
+								đa 1 <code>[heading-box]</code> (khi đó không đặt <code>@@</code>/<code>@</code>
+								ngoài khung); tắt Dropcap tự động.
 							</td>
 						</tr>
 						<tr>
@@ -766,14 +769,35 @@ ___
 &gt; Leonardo da Vinci
 [/new]
 
-@@ Chương 1: Khởi Đầu Mới
-@ Buổi Sáng Trên Đồi Thông
-Hôm nay trời quang mây tạnh, ánh nắng phủ nhẹ lên hàng thông xanh thẳm{1}.
+[new]
+[heading-box]
+@t Lời Mở Đầu (Hộp Tiêu Đề Trong [new], Legend Trái)
+@! Giới thiệu bản chế bản (không TOC)
+[/heading-box]
+Cuốn sách này là bản mẫu tổng hợp đầy đủ các quy ước chế bản. Đoạn này tự bật Dropcap ở chữ C vì đứng ngay sau [heading-box].
+
+[M] ột cuốn sách hay luôn bắt đầu từ sự trau chuốt từng dòng chữ *in đậm*, /in nghiêng/, _gạch chân_ (dùng [M] để ép Dropcap thủ công cho đoạn thứ hai).
+[/new]
+
+[heading-box]
+@@t Chương 1: Khởi Đầu Mới
+@! TRÊN ĐỈNH ĐỒI THÔNG (KHÔNG TOC)
+[/heading-box]
+Hôm nay trời quang mây tạnh, ánh nắng phủ nhẹ lên hàng thông xanh thẳm{1}. Đoạn này tự bật Dropcap ngay sau [heading-box].
+
+[heading-box]
+@p Buổi Sáng Trên Đồi Thông (Hộp Phụ, Legend Phải, Có TOC)
+@!t Khung cảnh bình minh (căn trái, không TOC)
+[/heading-box]
+!D Đoạn này dùng !D ngay sau hộp tiêu đề nên vẫn giữ chữ thường.
 ___
 Đọc một trang sách đẹp giống như bước vào khu vườn yên tĩnh. Đoạn này tự bật Dropcap ở chữ Đ vì đứng ngay sau đường hoa văn ___.
 ___
 !D Đoạn này dùng !D ở đầu dòng nên vẫn giữ chữ thường dù đứng ngay sau đường hoa văn.
 [hinh-1]
+
+~t Trích dẫn căn trái về thiên nhiên.
+&gt;p Tác giả căn phải
 
 [letter]
 Thân gửi người bạn phương xa,
@@ -790,8 +814,12 @@ Trong khung này nếu viết ___ sẽ hiện nguyên dạng văn bản:
 ___
 [/letter-box]
 
+##
+@@p Chương 2: Trang Chương Căn Phải
+@t Mục Con Căn Trái Có TOC
 ###
 \@@ Dòng này dùng ký tự thoát \ nên hiển thị nguyên chữ @@ mà không cắt chương.
+\[heading-box] Thoát thẻ hộp tiêu đề để hiển thị nguyên văn.
 
 Chú thích:
 {1} Thông xanh: biểu tượng gợi sự điềm tĩnh trong văn chương cổ điển.</pre>
