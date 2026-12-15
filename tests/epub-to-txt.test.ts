@@ -1934,5 +1934,45 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(extracted.text).toContain('[N] gày tiếp theo có dropcap thủ công.');
 			expect(extracted.text).toContain('[letter]\n@@! Thư ngỏ\n\n["A] nh ơi trong thư.\n[/letter]');
 		});
+
+		it('round-trips [heading-box] with @@t/@p/center, no-toc, [new:center], auto-dropcap after box, and escaped literal [heading-box]', async () => {
+			const { parseTxtToChapters, validateTxtSyntax } =
+				await import('../src/lib/epub-packer/parser/txt-parser');
+			const { buildEpubBlob } = await import('../src/lib/epub-packer/epub-packer');
+
+			const rawTxt = `[new:center]
+[heading-box]
+@@ PHẦN I
+@! Khởi Đầu
+[/heading-box]
+[/new]
+
+[heading-box]
+@@t Chương 1
+@! LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC
+[/heading-box]
+Đoạn văn tự động dropcap sau hộp tiêu đề.
+\\[heading-box]`;
+
+			expect(validateTxtSyntax(rawTxt).isValid).toBe(true);
+			const chapters = parseTxtToChapters(rawTxt, {}, 'Heading Box Roundtrip');
+			const blob = await buildEpubBlob(
+				{ title: 'Heading Box Roundtrip', author: 'Tester' },
+				chapters,
+				undefined,
+				false
+			);
+			const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+			const extracted = await extractEpubToTxt(zip);
+
+			expect(extracted.text).toContain(
+				'[new:center]\n[heading-box]\n@@ PHẦN I\n@! Khởi Đầu\n[/heading-box]\n[/new]'
+			);
+			expect(extracted.text).toContain(
+				'[heading-box]\n@@t Chương 1\n@! LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC\n[/heading-box]\n\nĐoạn văn tự động dropcap sau hộp tiêu đề.'
+			);
+			expect(extracted.text).toContain('\\[heading-box]');
+			expect(validateTxtSyntax(extracted.text).isValid).toBe(true);
+		});
 	});
 });

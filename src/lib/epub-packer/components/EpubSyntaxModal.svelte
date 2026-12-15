@@ -300,6 +300,32 @@
 								<td class="py-3 px-3 whitespace-nowrap">
 									<code
 										class="bg-brand-bg px-1.5 py-0.5 rounded border border-border-color text-accent-color"
+										>[heading-box]...[/heading-box]</code
+									>
+								</td>
+								<td class="py-3 px-3">
+									<span class="text-xs text-text-mute block">
+										<strong>Khung tiêu đề bo viền:</strong> Dòng đầu tiên nằm trên đường viền hộp
+										(hậu tố <code>t</code> trái, <code>p</code> phải, mặc định giữa); các dòng tiêu đề
+										bên dưới nằm bên trong khung.
+									</span>
+									<span class="text-xs text-text-mute block mt-0.5">
+										• <strong>Chỉ chứa tiêu đề:</strong> Hỗ trợ <code>@@</code>, <code>@@!</code>,
+										<code>@</code>, <code>@!</code> (kèm <code>t</code>/<code>p</code>, giữ nguyên
+										TOC cho <code>@@</code>/<code>@</code>); chỉ dòng đầu mới được dùng
+										<code>@@</code> cắt chương; không chèn ornament và đoạn văn ngay sau hộp vẫn tự
+										động Dropcap.<br />
+										• <strong>Quy tắc lồng khối:</strong> Có thể đặt trong <code>[new]</code> hoặc
+										<code>[new:center]</code> (tối đa 1 khối và không đặt thêm <code>@@</code>/<code
+											>@</code
+										> ngoài khung trong trang đó); không lồng với khối khác.
+									</span>
+								</td>
+							</tr>
+							<tr>
+								<td class="py-3 px-3 whitespace-nowrap">
+									<code
+										class="bg-brand-bg px-1.5 py-0.5 rounded border border-border-color text-accent-color"
 										>[letter-box]...[/letter-box]</code
 									>
 								</td>

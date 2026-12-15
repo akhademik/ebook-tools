@@ -809,6 +809,71 @@ function convertHeadingElementToTxt(
 	return title ? `${prefix} ${title}` : '';
 }
 
+function convertHeadingBoxDom(el: DomElementNode, ctx?: InlineRenderContext): string {
+	const fieldset =
+		el.tag === 'fieldset'
+			? el
+			: findElements(el, (n) => n.tag === 'fieldset' && hasClass(n, 'heading-box'))[0] ||
+				findElements(el, (n) => n.tag === 'fieldset')[0];
+	if (!fieldset) return '';
+
+	const lines: string[] = [];
+
+	const legendEl = fieldset.children.find(
+		(c): c is DomElementNode => c.type === 'element' && c.tag === 'legend'
+	);
+	if (legendEl) {
+		const legendHeading = findElements(legendEl, (n) => n.tag === 'h1' || n.tag === 'h2')[0];
+		if (legendHeading) {
+			const combinedAttrs = `${legendEl.rawAttrs} ${legendHeading.rawAttrs}`;
+			const line = convertHeadingElementToTxt(
+				combinedAttrs,
+				legendHeading,
+				legendHeading.tag === 'h1' ? 1 : 2,
+				ctx
+			);
+			if (line) lines.push(line);
+		} else {
+			const cloneChildren = legendEl.children.filter(
+				(c) => !(c.type === 'element' && hasClass(c, 'heading-box-dot'))
+			);
+			const text = normalizeInlineLines(
+				renderInlineDomNodes(cloneChildren, DEFAULT_INLINE_STYLE, ctx)
+			)
+				.replace(/\n+/g, ' ')
+				.trim();
+			if (text) {
+				const alignSuffix = isLeftAligned(legendEl.rawAttrs)
+					? 't'
+					: isRightAligned(legendEl.rawAttrs)
+						? 'p'
+						: '';
+				lines.push(`@@!${alignSuffix} ${text}`);
+			}
+		}
+	}
+
+	for (const child of fieldset.children) {
+		if (child.type !== 'element' || child.tag === 'legend') continue;
+		if (child.tag === 'h1' || child.tag === 'h2') {
+			const line = convertHeadingElementToTxt(
+				child.rawAttrs,
+				child,
+				child.tag === 'h1' ? 1 : 2,
+				ctx
+			);
+			if (line) lines.push(line);
+		} else if (/^h[3-6]$/.test(child.tag)) {
+			const hPrefix = isHeadingExcludedFromToc(child.rawAttrs, child, ctx) ? '@!' : '@';
+			const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
+			if (title) lines.push(`${hPrefix} ${title}`);
+		}
+	}
+
+	if (lines.length === 0) return '';
+	return `[heading-box]\n${lines.join('\n')}\n[/heading-box]`;
+}
+
 function isBlockquoteFooterElement(el: DomElementNode): boolean {
 	return (
 		el.tag === 'footer' ||
@@ -1171,7 +1236,7 @@ function renderTableRowDom(tr: DomElementNode, ctx?: InlineRenderContext): strin
 }
 
 const TXT_SYNTAX_LINE_COLLISION_RE =
-	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|info)\]$)/iu;
+	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|heading-box|info)\]$)/iu;
 
 function escapeProseTxtSyntaxLines(text: string): string {
 	if (!text) return '';
@@ -1347,7 +1412,27 @@ function renderNodesToSegments(
 			continue;
 		}
 
-		// 3. [letter-box] container
+		// 3. [heading-box] container
+		if (
+			(tag === 'div' && hasClass(node, 'heading-box-wrap')) ||
+			(tag === 'fieldset' && hasClass(node, 'heading-box'))
+		) {
+			flushInlineBuffer();
+			const hb = convertHeadingBoxDom(node, ctx);
+			if (hb) {
+				outSegments.push({
+					kind: 'block',
+					text: hb,
+					preserveFormatting: true
+				});
+				dropcapState.afterAutoDropcapTrigger = !dropcapState.disableAutoDropcap;
+			} else {
+				dropcapState.afterAutoDropcapTrigger = false;
+			}
+			continue;
+		}
+
+		// 3b. [letter-box] container
 		if (tag === 'div' && hasClass(node, 'letter-box')) {
 			flushInlineBuffer();
 			dropcapState.afterAutoDropcapTrigger = false;

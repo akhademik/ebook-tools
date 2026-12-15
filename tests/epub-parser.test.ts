@@ -2975,6 +2975,155 @@ Chú thích:
 					expect(chapters[0].html).toContain('<p>!D Trong thư</p>');
 					expect(chapters[0].html).not.toContain('no-dropcap');
 				});
+
+				describe('[heading-box] block syntax, XHTML rendering, TOC, ornaments & dropcap', () => {
+					it('should parse [heading-box] with @@t legend (left), @! inner heading (center, no-toc), TOC, no ornaments, and auto-dropcap after box', () => {
+						const txt = [
+							'@@ Chương Mở Đầu',
+							'Đoạn mở đầu.',
+							'[heading-box]',
+							'@@t Chương 1',
+							'@! LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC',
+							'[/heading-box]',
+							'Đoạn văn ngay sau hộp tiêu đề tự động dropcap.',
+							'[heading-box]',
+							'@p Mục Phụ Trong Chương',
+							'@!t Phụ đề căn trái',
+							'[/heading-box]',
+							'!D Đoạn này không dropcap.'
+						].join('\n');
+
+						const validation = validateTxtSyntax(txt);
+						expect(validation).toMatchObject({ isValid: true, errors: [] });
+
+						const chapters = assignSequentialChapterIds(parseTxtToChapters(txt, {}, 'Sách'));
+						expect(chapters).toHaveLength(2);
+						expect(chapters[1].title).toBe('Chương 1');
+
+						const meta = {
+							title: 'Heading Box Book',
+							author: 'Tác giả',
+							language: 'vi',
+							publisher: '',
+							identifier: 'urn:uuid:heading-box-test'
+						};
+						const ornaments = {
+							chapterOrnament: {
+								fileName: 'orn-h1.png',
+								mimeType: 'image/png',
+								data: new Uint8Array([1])
+							},
+							subchapterOrnament: {
+								fileName: 'orn-h2.png',
+								mimeType: 'image/png',
+								data: new Uint8Array([1])
+							}
+						};
+
+						const ch1Xhtml = buildChapterXhtml(meta, chapters[1], false, '', ornaments);
+						// Legend left alignment, standard h1 main-chap inside legend, inner h2 center (H2 main, not h2-sub)
+						expect(ch1Xhtml).toContain('<div class="heading-box-wrap">');
+						expect(ch1Xhtml).toContain('<fieldset class="heading-box">');
+						expect(ch1Xhtml).toContain(
+							'<legend class="heading-box-legend left"><span class="heading-box-dot heading-box-dot-left" aria-hidden="true"></span><h1 class="main-chap heading-box-kicker">Chương 1</h1><span class="heading-box-dot heading-box-dot-right" aria-hidden="true"></span></legend>'
+						);
+						expect(ch1Xhtml).toContain(
+							'<h2 class="side-chap center heading-box-title">LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC</h2>'
+						);
+						// Second heading-box with @p (h2) legend right and @!t (h2) inner heading left (2nd consecutive h2 -> h2-sub)
+						expect(ch1Xhtml).toContain(
+							'<legend class="heading-box-legend right"><span class="heading-box-dot heading-box-dot-left" aria-hidden="true"></span><h2 class="side-chap heading-box-kicker">Mục Phụ Trong Chương</h2><span class="heading-box-dot heading-box-dot-right" aria-hidden="true"></span></legend>'
+						);
+						expect(ch1Xhtml).toContain(
+							'<h2 class="side-chap left heading-box-title h2-sub">Phụ đề căn trái</h2>'
+						);
+						// Zero ornaments inside or above heading-box headings
+						expect(ch1Xhtml).not.toContain('chapter-ornament');
+						expect(ch1Xhtml).not.toContain('subchapter-ornament');
+						// Auto-dropcap applied to paragraph right after [/heading-box], skipped on !D paragraph
+						expect(ch1Xhtml).toContain(
+							'<p class="has-dropcap"><span class="dropcap">Đ</span>oạn văn ngay sau hộp tiêu đề tự động dropcap.</p>'
+						);
+						expect(ch1Xhtml).toContain('<p>Đoạn này không dropcap.</p>');
+
+						// TOC includes @@t Chương 1 and @p Mục Phụ Trong Chương, excludes @! lines
+						const navXhtml = buildNavXhtml(meta, chapters);
+						expect(navXhtml).toContain('Chương 1');
+						expect(navXhtml).toContain('Mục Phụ Trong Chương');
+						expect(navXhtml).not.toContain('LỪA ĐẢO LỘ DIỆN');
+						expect(navXhtml).not.toContain('Phụ đề căn trái');
+					});
+
+					it('should validate strict [heading-box] rules: headings-only, no @@ on line 2+, no invalid nesting, and [new]/[new:center] exclusivity', () => {
+						// 1. Plain text or other syntax inside [heading-box] -> error
+						const proseInside = validateTxtSyntax(
+							'[heading-box]\n@@ Chương 1\nVăn bản thường\n[/heading-box]'
+						);
+						expect(proseInside.isValid).toBe(false);
+						expect(proseInside.errors[0].message).toContain('chỉ được phép chứa các dòng tiêu đề');
+
+						const escapedInside = validateTxtSyntax(
+							'[heading-box]\n@@ Chương 1\n\\@ Thoát\n[/heading-box]'
+						);
+						expect(escapedInside.isValid).toBe(false);
+
+						// 2. Second line using @@ (without !) -> error
+						const doubleAtLine2 = validateTxtSyntax(
+							'[heading-box]\n@@ Chương 1\n@@ Chương 2\n[/heading-box]'
+						);
+						expect(doubleAtLine2.isValid).toBe(false);
+						expect(doubleAtLine2.errors[0].message).toContain(
+							'chỉ dòng tiêu đề đầu tiên mới được dùng'
+						);
+
+						// 3. Empty [heading-box] -> error
+						const emptyBox = validateTxtSyntax('[heading-box]\n[/heading-box]');
+						expect(emptyBox.isValid).toBe(false);
+
+						// 4. Disallow nesting [heading-box] inside [letter-box], [poem], [letter], or [heading-box]
+						expect(
+							validateTxtSyntax(
+								'[letter-box]\n[heading-box]\n@! A\n@! B\n[/heading-box]\n[/letter-box]'
+							).isValid
+						).toBe(false);
+						expect(
+							validateTxtSyntax(
+								'[heading-box]\n@@ A\n[heading-box]\n@! B\n[/heading-box]\n[/heading-box]'
+							).isValid
+						).toBe(false);
+
+						// 5. [new] / [new:center] with 1 [heading-box] and no outside headings -> valid
+						const validNew = validateTxtSyntax(
+							'[new:center]\n[heading-box]\n@@ PHẦN I\n@! Khởi Đầu\n[/heading-box]\nLời đề tặng.\n[/new]'
+						);
+						expect(validNew).toMatchObject({ isValid: true, errors: [] });
+
+						// 6. [new] with 2 [heading-box] -> error
+						const twoBoxesInNew = validateTxtSyntax(
+							'[new]\n[heading-box]\n@@ A\n@! B\n[/heading-box]\n[heading-box]\n@ C\n@! D\n[/heading-box]\n[/new]'
+						);
+						expect(twoBoxesInNew.isValid).toBe(false);
+						expect(twoBoxesInNew.errors[0].message).toContain('tối đa 1 khối [heading-box]');
+
+						// 7. [new] with @@/@ outside BEFORE [heading-box] -> error
+						const headingBeforeBox = validateTxtSyntax(
+							'[new]\n@@ Tiêu đề ngoài\n[heading-box]\n@! Trong hộp\n@! Phụ đề\n[/heading-box]\n[/new]'
+						);
+						expect(headingBeforeBox.isValid).toBe(false);
+						expect(headingBeforeBox.errors[0].message).toContain(
+							'không được phép dùng thêm [heading-box]'
+						);
+
+						// 8. [new:center] with @@/@ outside AFTER [heading-box] -> error
+						const headingAfterBox = validateTxtSyntax(
+							'[new:center]\n[heading-box]\n@@ Trong hộp\n@! Phụ đề\n[/heading-box]\n@ Tiêu đề ngoài\n[/new]'
+						);
+						expect(headingAfterBox.isValid).toBe(false);
+						expect(headingAfterBox.errors[0].message).toContain(
+							'bắt buộc phải nằm bên trong [heading-box]'
+						);
+					});
+				});
 			});
 		});
 	});

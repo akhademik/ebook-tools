@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-14 19:09
-- Đã hoàn thành: Đổi tiêu đề trang chủ (`src/routes/+page.svelte`) từ `Bàn làm việc` thành `Ebook Forge` và bổ sung mục `Tài liệu & Hướng dẫn` link mở toàn bộ [docs/txt-syntax-guide.html](docs/txt-syntax-guide.html) qua endpoint `/txt-syntax-guide` (`src/routes/txt-syntax-guide/+server.ts`); lược bỏ toàn bộ mã HTML/SVG kỹ thuật trong bảng quy ước `EpubSyntaxModal.svelte` cho gọn nhẹ dễ đọc; mở rộng thẻ chèn ảnh minh họa sang `[hinh-{tên}]` (hỗ trợ `-`, `_`, `.`, so khớp không phân biệt hoa/thường); bổ sung tùy chọn căn lề Trái / Giữa / Phải cho ornament H1 & H2. Toàn bộ pipeline đạt chuẩn (561/561 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-15 18:10
+- Đã hoàn thành: Bổ sung cú pháp khung tiêu đề bo viền `[heading-box]...[/heading-box]` (`fieldset` + `legend` kèm 2 chấm tròn; hỗ trợ `@@`, `@@!`, `@`, `@!` với hậu tố `t`/`p`/giữa, giữ nguyên TOC cho `@@`/`@`, chuẩn hóa theo font/size `h1`/`h2`, bỏ qua ornament, tự động dropcap cho đoạn ngay sau hộp, hỗ trợ lồng tối đa 1 khối trong `[new]`/`[new:center]` khi không có tiêu đề ngoài khung, đồng bộ chiều ngược EPUB → TXT và tài liệu quy ước). Toàn bộ pipeline đạt chuẩn (564/564 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 
@@ -61,6 +61,7 @@ Biến các tệp văn bản thô `.txt` hoặc gói file Markdown `.zip` thành
 | `[new] ... [/new]`                               | Gom toàn bộ khối nội dung bên trong thành một trang XHTML độc lập (lời nói đầu, giới thiệu, thông tin xuất bản...).                                                                                                            |
 | `[letter] ... [/letter]`                         | Khối định dạng thư từ, điện tín (giữ nguyên ngắt dòng, lùi dòng trang trọng).                                                                                                                                                  |
 | `[letter-box] ... [/letter-box]`                 | Khối văn bản đóng khung viền trang nhã (hỗ trợ lồng ghép nhiều thẻ con).                                                                                                                                                       |
+| `[heading-box] ... [/heading-box]`               | Khung tiêu đề bo viền (`fieldset` + `legend`): dòng đầu làm tiêu đề trên viền hộp (`t` trái, `p` phải, mặc định giữa), các dòng tiêu đề sau nằm trong khung (chỉ chứa `@@`/`@`/`@@!`/`@!`).                                    |
 | `[poem] ... [/poem]`                             | Khối thơ ca: Căn lề thụt đầu dòng riêng biệt, giữ nguyên cấu trúc khổ thơ.                                                                                                                                                     |
 | `~ Lời thoại` / `> Tác giả`                      | Khối trích dẫn đối thoại (`~`, `~t`, `~p`) và tên tác giả trích dẫn (`>`, `>t`, `>p`, `>c` - tự động căn đều theo lề trích dẫn).                                                                                               |
 | `[c]`                                            | Tạo chữ hoa đầu dòng lớn trang trí (Dropcap) cho đoạn văn.                                                                                                                                                                     |

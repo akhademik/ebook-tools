@@ -7,6 +7,11 @@ interface OpenBlockInfo {
 	closeTag: string;
 	lineNum: number;
 	lineContent: string;
+	headingLineCount?: number;
+	headingBoxCount?: number;
+	firstHeadingBoxLineNum?: number;
+	hasHeadingOutsideBox?: boolean;
+	firstHeadingOutsideBoxLineNum?: number;
 }
 
 /**
@@ -154,7 +159,7 @@ function inspectFootnoteSection(lines: string[]): FootnoteSectionInspection {
 
 	for (let j = footnoteIdx + 1; j < lines.length; j++) {
 		const afterLine = lines[j].trim();
-		if (/^@@/i.test(afterLine) || /^\[(new|new:center|info)\]$/i.test(afterLine)) {
+		if (/^@@/i.test(afterLine) || /^\[(new|new:center|info|heading-box)\]$/i.test(afterLine)) {
 			errors.push({
 				lineNum: j + 1,
 				lineContent: lines[j],
@@ -192,8 +197,11 @@ function checkInlineFormatting(line: string, lineNum: number, warnings: TxtSynta
 	let sanitized = maskWithSpaces(line, /https?:\/\/[^\s]+/gi);
 	// Mask fractions, dates & address numbers like 1/2, 15/10/2026, 21/1, 21/1A, 21/1/3
 	sanitized = maskWithSpaces(sanitized, /\b\d+[\p{L}]?(?:\/\d+[\p{L}]?)+\b/gu);
-	// Mask known tag constructs like [/poem], [/letter], [/letter-box], [/new], [/new:center], [/info]
-	sanitized = maskWithSpaces(sanitized, /\[\/?(?:poem|letter|letter-box|new|new:center|info)\]/gi);
+	// Mask known tag constructs like [/poem], [/letter], [/letter-box], [/heading-box], [/new], [/new:center], [/info]
+	sanitized = maskWithSpaces(
+		sanitized,
+		/\[\/?(?:poem|letter|letter-box|heading-box|new|new:center|info)\]/gi
+	);
 
 	const spans: Array<{ start: number; end: number; tag: string }> = [];
 
@@ -327,8 +335,18 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 
 		if (!stripped) continue;
 
-		// Check for escaped lines like \[poem], \@, or \!D: skip block/heading rules, but still validate inline {n} syntax
+		// Check for escaped lines like \[poem], \@, or \!D: skip block/heading rules, but disallow inside [heading-box]
 		if (isEscapedSyntaxLine(stripped)) {
+			const activeHeadingBox = blockStack.find((b) => b.tag === 'heading-box');
+			if (activeHeadingBox) {
+				errors.push({
+					lineNum,
+					lineContent: rawLine,
+					tag: '[heading-box]',
+					message: `Dòng ${lineNum}: Bên trong [heading-box] (mở tại dòng ${activeHeadingBox.lineNum}) chỉ được phép chứa các dòng tiêu đề '@@' hoặc '@', không được chứa văn bản thường hoặc cú pháp thoát.`
+				});
+				continue;
+			}
 			if (!blockStack.some((b) => b.tag === 'info')) {
 				hasSeenNonEmptyBeforeInfo = true;
 				checkFootnoteSyntax(rawLine, lineNum, errors);
@@ -406,19 +424,55 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 
 		hasSeenNonEmptyBeforeInfo = true;
 
-		// Check for opening tags: [poem], [letter], [letter-box], [new], [new:center]
-		const openBlockMatch = stripped.match(/^\[(poem|letter|letter-box)\]$/i);
+		// Check for opening tags: [poem], [letter], [letter-box], [heading-box], [new], [new:center]
+		const openBlockMatch = stripped.match(/^\[(poem|letter|letter-box|heading-box)\]$/i);
 		const openNewMatch = stripped.match(/^\[(new|new:center)\]$/i);
 
-		// Check for closing tags: [/poem], [/letter], [/letter-box], [/new], [/new:center]
-		const closeBlockMatch = stripped.match(/^\[\/(poem|letter|letter-box)\]$/i);
+		// Check for closing tags: [/poem], [/letter], [/letter-box], [/heading-box], [/new], [/new:center]
+		const closeBlockMatch = stripped.match(/^\[\/(poem|letter|letter-box|heading-box)\]$/i);
 		const closeNewMatch = stripped.match(/^\[\/(new|new:center)\]$/i);
 
 		if (openBlockMatch) {
 			const tag = openBlockMatch[1].toLowerCase();
 			const currentTop = blockStack[blockStack.length - 1];
 
-			if (tag === 'letter-box') {
+			if (currentTop && currentTop.tag === 'heading-box') {
+				errors.push({
+					lineNum,
+					lineContent: rawLine,
+					tag: `[${tag}]`,
+					message: `Dòng ${lineNum}: Không được phép mở thẻ [${tag}] bên trong khối [heading-box] (mở tại dòng ${currentTop.lineNum}).`
+				});
+			} else if (tag === 'heading-box') {
+				if (currentTop && currentTop.tag !== 'new' && currentTop.tag !== 'new:center') {
+					errors.push({
+						lineNum,
+						lineContent: rawLine,
+						tag: '[heading-box]',
+						message: `Dòng ${lineNum}: Không được phép mở [heading-box] bên trong khối [${currentTop.tag}] (mở tại dòng ${currentTop.lineNum}). [heading-box] chỉ có thể đặt ở cấp gốc hoặc trong [new] / [new:center].`
+					});
+				} else if (currentTop && (currentTop.tag === 'new' || currentTop.tag === 'new:center')) {
+					if ((currentTop.headingBoxCount ?? 0) >= 1) {
+						errors.push({
+							lineNum,
+							lineContent: rawLine,
+							tag: '[heading-box]',
+							message: `Dòng ${lineNum}: Mỗi khối [${currentTop.tag}] (mở tại dòng ${currentTop.lineNum}) chỉ được phép chứa tối đa 1 khối [heading-box] (đã mở trước đó tại dòng ${currentTop.firstHeadingBoxLineNum}).`
+						});
+					} else if (currentTop.hasHeadingOutsideBox) {
+						errors.push({
+							lineNum,
+							lineContent: rawLine,
+							tag: '[heading-box]',
+							message: `Dòng ${lineNum}: Khối [${currentTop.tag}] (mở tại dòng ${currentTop.lineNum}) đã có tiêu đề '@@' hoặc '@' ở bên ngoài (dòng ${currentTop.firstHeadingOutsideBoxLineNum}) nên không được phép dùng thêm [heading-box].`
+						});
+					}
+					currentTop.headingBoxCount = (currentTop.headingBoxCount ?? 0) + 1;
+					if (!currentTop.firstHeadingBoxLineNum) {
+						currentTop.firstHeadingBoxLineNum = lineNum;
+					}
+				}
+			} else if (tag === 'letter-box') {
 				// letter-box cannot be opened inside another poem or letter or letter-box
 				if (currentTop && (currentTop.tag === 'poem' || currentTop.tag === 'letter')) {
 					errors.push({
@@ -461,7 +515,8 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 				tag,
 				closeTag: tag,
 				lineNum,
-				lineContent: rawLine
+				lineContent: rawLine,
+				...(tag === 'heading-box' ? { headingLineCount: 0 } : {})
 			});
 			continue;
 		}
@@ -469,7 +524,7 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 		if (openNewMatch) {
 			const tag = openNewMatch[1].toLowerCase();
 			const currentTop = blockStack[blockStack.length - 1];
-			// If already inside an open block of poem/letter/letter-box, that is a syntax violation
+			// If already inside an open block of poem/letter/letter-box/heading-box, that is a syntax violation
 			if (currentTop && (currentTop.tag === 'poem' || currentTop.tag === 'letter')) {
 				errors.push({
 					lineNum,
@@ -484,6 +539,13 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 					tag: `[${tag}]`,
 					message: `Dòng ${lineNum}: Mở trang mới [${tag}] bên trong khối [letter-box] (mở tại dòng ${currentTop.lineNum}) chưa đóng. Vui lòng đặt [${tag}] làm wrapper bên ngoài [letter-box].`
 				});
+			} else if (currentTop && currentTop.tag === 'heading-box') {
+				errors.push({
+					lineNum,
+					lineContent: rawLine,
+					tag: `[${tag}]`,
+					message: `Dòng ${lineNum}: Mở trang mới [${tag}] bên trong khối [heading-box] (mở tại dòng ${currentTop.lineNum}) chưa đóng. Vui lòng đặt [${tag}] làm wrapper bên ngoài [heading-box].`
+				});
 			} else if (currentTop && (currentTop.tag === 'new' || currentTop.tag === 'new:center')) {
 				errors.push({
 					lineNum,
@@ -497,7 +559,9 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 				tag,
 				closeTag: 'new',
 				lineNum,
-				lineContent: rawLine
+				lineContent: rawLine,
+				headingBoxCount: 0,
+				hasHeadingOutsideBox: false
 			});
 			continue;
 		}
@@ -522,6 +586,15 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 						lineContent: rawLine,
 						tag: `[/${closeTag}]`,
 						message: `Dòng ${lineNum}: Đóng thẻ [/${closeTag}] nhưng thẻ [${unclosed.tag}] mở tại dòng ${unclosed.lineNum} chưa được đóng.`
+					});
+				}
+				const closedBlock = blockStack[topIndex];
+				if (closedBlock.tag === 'heading-box' && (closedBlock.headingLineCount ?? 0) === 0) {
+					errors.push({
+						lineNum,
+						lineContent: rawLine,
+						tag: '[/heading-box]',
+						message: `Dòng ${lineNum}: Khối [heading-box] (mở tại dòng ${closedBlock.lineNum}) đang rỗng, cần ít nhất một dòng tiêu đề '@@' hoặc '@' bên trong.`
 					});
 				}
 				blockStack.splice(topIndex, 1);
@@ -574,6 +647,32 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 
 		// Check for heading syntax
 		const headingSyntaxMatch = stripped.match(/^(@{1,2})(!)?(t|p)?\s+(.+)$/);
+		const activeHeadingBox = blockStack.findLast((b) => b.tag === 'heading-box');
+
+		if (activeHeadingBox) {
+			if (!headingSyntaxMatch) {
+				errors.push({
+					lineNum,
+					lineContent: rawLine,
+					tag: '[heading-box]',
+					message: `Dòng ${lineNum}: Bên trong [heading-box] (mở tại dòng ${activeHeadingBox.lineNum}) chỉ được phép chứa các dòng tiêu đề '@@' hoặc '@' (hỗ trợ !, t, p), không được chứa văn bản thường hoặc cú pháp khác.`
+				});
+			} else {
+				const atCount = headingSyntaxMatch[1].length;
+				const isNoToc = headingSyntaxMatch[2] === '!';
+				activeHeadingBox.headingLineCount = (activeHeadingBox.headingLineCount ?? 0) + 1;
+				if (activeHeadingBox.headingLineCount >= 2 && atCount === 2 && !isNoToc) {
+					errors.push({
+						lineNum,
+						lineContent: rawLine,
+						tag: '@@',
+						message: `Dòng ${lineNum}: Trong [heading-box] (mở tại dòng ${activeHeadingBox.lineNum}), chỉ dòng tiêu đề đầu tiên mới được dùng '@@' phân chương; từ dòng thứ 2 trở đi vui lòng dùng '@@!', '@' hoặc '@!'.`
+					});
+				}
+			}
+			continue;
+		}
+
 		if (headingSyntaxMatch) {
 			const atCount = headingSyntaxMatch[1].length;
 			const isNoToc = headingSyntaxMatch[2] === '!';
@@ -593,18 +692,37 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 						message: `Dòng ${lineNum}: Phát hiện cú pháp '${headingSyntaxMatch[1]}' trong khối [${activeLetterOrPoem.tag}] (mở tại dòng ${activeLetterOrPoem.lineNum}). Trong [${activeLetterOrPoem.tag}], chỉ có '${headingSyntaxMatch[1]}!' mới được chuyển thành tiêu đề không mục lục; '${headingSyntaxMatch[1]}' sẽ được giữ nguyên dạng văn bản thường <p>.`
 					});
 				}
-			} else if (atCount === 2 && !isNoToc) {
-				// Not inside letter or poem: check @@ (not @@!) inside [letter-box] without outer [new] wrapper
-				const activeLetterBox = blockStack.find((b) => b.tag === 'letter-box');
-				if (activeLetterBox) {
-					const hasNewWrapper = blockStack.some((b) => b.tag === 'new' || b.tag === 'new:center');
-					if (!hasNewWrapper) {
+			} else {
+				const activeNewBlock = blockStack.findLast(
+					(b) => b.tag === 'new' || b.tag === 'new:center'
+				);
+				if (activeNewBlock) {
+					if ((activeNewBlock.headingBoxCount ?? 0) >= 1) {
 						errors.push({
 							lineNum,
 							lineContent: rawLine,
-							tag: '@@',
-							message: `Dòng ${lineNum}: Tiêu đề phân chương '@@' nằm bên trong khối [letter-box] (mở tại dòng ${activeLetterBox.lineNum}) sẽ làm vỡ cấu trúc XHTML. Vui lòng đóng [/letter-box] trước khi mở chương mới, hoặc bọc ngoài bằng [new].`
+							tag: headingSyntaxMatch[1],
+							message: `Dòng ${lineNum}: Khối [${activeNewBlock.tag}] (mở tại dòng ${activeNewBlock.lineNum}) đã có [heading-box] (dòng ${activeNewBlock.firstHeadingBoxLineNum}), mọi tiêu đề '@@' hoặc '@' bắt buộc phải nằm bên trong [heading-box].`
 						});
+					} else if (!activeNewBlock.hasHeadingOutsideBox) {
+						activeNewBlock.hasHeadingOutsideBox = true;
+						activeNewBlock.firstHeadingOutsideBoxLineNum = lineNum;
+					}
+				}
+
+				if (atCount === 2 && !isNoToc) {
+					// Not inside letter or poem: check @@ (not @@!) inside [letter-box] without outer [new] wrapper
+					const activeLetterBox = blockStack.find((b) => b.tag === 'letter-box');
+					if (activeLetterBox) {
+						const hasNewWrapper = blockStack.some((b) => b.tag === 'new' || b.tag === 'new:center');
+						if (!hasNewWrapper) {
+							errors.push({
+								lineNum,
+								lineContent: rawLine,
+								tag: '@@',
+								message: `Dòng ${lineNum}: Tiêu đề phân chương '@@' nằm bên trong khối [letter-box] (mở tại dòng ${activeLetterBox.lineNum}) sẽ làm vỡ cấu trúc XHTML. Vui lòng đóng [/letter-box] trước khi mở chương mới, hoặc bọc ngoài bằng [new].`
+							});
+						}
 					}
 				}
 			}

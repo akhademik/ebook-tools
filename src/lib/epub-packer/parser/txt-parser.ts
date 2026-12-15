@@ -738,6 +738,8 @@ export function parseTxtToChapters(
 
 	const blockStack: string[] = [];
 	let isInsideLetterBox = false;
+	let isInsideHeadingBox = false;
+	let headingBoxLineIndex = 0;
 	let isInsideNewBlock = false;
 	let isInsideNewCenterBlock = false;
 	let isInsideInfoBlock = false;
@@ -761,6 +763,83 @@ export function parseTxtToChapters(
 			continue;
 		}
 
+		// Handle heading-box closing tag
+		if (/^\[\/heading-box\]$/i.test(stripped)) {
+			if (isInsideHeadingBox) {
+				if (headingBoxLineIndex > 0 && currentChapter) {
+					currentChapter.html += `  </fieldset>\n</div>\n`;
+				}
+				isInsideHeadingBox = false;
+				headingBoxLineIndex = 0;
+			}
+			lineIdx++;
+			continue;
+		}
+
+		if (isInsideHeadingBox) {
+			if (stripped === '') {
+				lineIdx++;
+				continue;
+			}
+
+			const boxHeadingMatch = stripped.match(/^(@{1,2})(!)?(t|p)?\s+(.+)$/);
+			if (boxHeadingMatch) {
+				const atCount = boxHeadingMatch[1].length;
+				const isNoToc = boxHeadingMatch[2] === '!';
+				const alignChar = boxHeadingMatch[3];
+				const titleRaw = boxHeadingMatch[4].trim();
+				const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
+				const titleFormatted = applyInlineFormatting(titleRaw, customDefinitions, footnoteContext);
+				const titlePlain = stripHtmlTags(titleFormatted);
+				const tocClass = isNoToc ? ' no-toc' : '';
+				const headingLevel = atCount === 2 ? 1 : 2;
+				const chapClass = atCount === 2 ? 'main-chap' : 'side-chap';
+
+				if (headingBoxLineIndex === 0) {
+					if (atCount === 2 && !isNoToc && !isInsideNewBlock) {
+						currentChapter = {
+							title: titlePlain || `Chương ${chapters.length + 1}`,
+							html: '',
+							sources: ['File TXT'],
+							isChapter: true,
+							firstSourcePageNum: chapters.length + 1,
+							hasCustomTitle: true,
+							features: { preserveParagraphs, hasHeadings: true }
+						};
+						chapters.push(currentChapter);
+					} else {
+						const activeChapter = ensureChapterOpen();
+						activeChapter.features = { ...activeChapter.features, hasHeadings: true };
+						if (isInsideNewBlock && !isNoToc && !activeChapter.hasCustomTitle) {
+							activeChapter.title = titlePlain || `Chương ${chapters.length}`;
+							activeChapter.hasCustomTitle = true;
+						}
+					}
+					const activeChapter = ensureChapterOpen();
+					activeChapter.html += `<div class="heading-box-wrap">\n  <fieldset class="heading-box">\n    <legend class="heading-box-legend ${align}"><span class="heading-box-dot heading-box-dot-left" aria-hidden="true"></span><h${headingLevel} class="${chapClass} heading-box-kicker${tocClass}">${titleFormatted}</h${headingLevel}><span class="heading-box-dot heading-box-dot-right" aria-hidden="true"></span></legend>\n`;
+				} else {
+					const activeChapter = ensureChapterOpen();
+					activeChapter.html += `    <h${headingLevel} class="${chapClass} ${align}${tocClass} heading-box-title">${titleFormatted}</h${headingLevel}>\n`;
+				}
+				headingBoxLineIndex++;
+				lineIdx++;
+				continue;
+			}
+
+			// Fallback when validateSyntax is disabled: keep non-heading text well-formed
+			if (headingBoxLineIndex > 0) {
+				const activeChapter = ensureChapterOpen();
+				const formatted = applyInlineFormatting(
+					origLine.trim(),
+					customDefinitions,
+					footnoteContext
+				);
+				activeChapter.html += `    <p>${formatted}</p>\n`;
+				lineIdx++;
+				continue;
+			}
+		}
+
 		// Handle letter-box closing tag
 		if (/^\[\/letter-box\]$/i.test(stripped)) {
 			while (blockStack.length > 0) {
@@ -769,6 +848,13 @@ export function parseTxtToChapters(
 				}
 				blockStack.pop();
 			}
+			if (isInsideHeadingBox) {
+				Logger.warn('[epub-parser]', 'thiếu mã đóng heading-box');
+				if (headingBoxLineIndex > 0 && currentChapter) {
+					currentChapter.html += `  </fieldset>\n</div>\n`;
+				}
+			}
+
 			if (isInsideLetterBox) {
 				if (currentChapter) {
 					currentChapter.html += `</div>\n`;
@@ -1013,6 +1099,13 @@ export function parseTxtToChapters(
 			continue;
 		}
 
+		if (/^\[heading-box\]$/i.test(stripped)) {
+			isInsideHeadingBox = true;
+			headingBoxLineIndex = 0;
+			lineIdx++;
+			continue;
+		}
+
 		if (/^\[letter-box\]$/i.test(stripped)) {
 			isInsideLetterBox = true;
 			const activeChapter = ensureChapterOpen();
@@ -1223,6 +1316,13 @@ export function parseTxtToChapters(
 			currentChapter.html += `</div>\n`;
 		}
 		blockStack.pop();
+	}
+
+	if (isInsideHeadingBox) {
+		Logger.warn('[epub-parser]', 'thiếu mã đóng heading-box');
+		if (headingBoxLineIndex > 0 && currentChapter) {
+			currentChapter.html += `  </fieldset>\n</div>\n`;
+		}
 	}
 
 	if (isInsideLetterBox) {

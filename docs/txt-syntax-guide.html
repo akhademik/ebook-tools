@@ -562,6 +562,21 @@
 							</td>
 						</tr>
 						<tr>
+							<td><code class="tok">[heading-box]...[/heading-box]</code></td>
+							<td>Khung tiêu đề bo viền (<code>fieldset</code> + <code>legend</code>)</td>
+							<td>
+								Dòng đầu tiên làm tiêu đề trên viền hộp (<code>t</code> trái, <code>p</code> phải,
+								mặc định giữa); các dòng tiêu đề sau nằm bên trong khung. Chỉ chứa <code>@@</code>,
+								<code>@@!</code>, <code>@</code>, <code>@!</code> (chỉ dòng đầu được dùng
+								<code>@@</code> cắt chương); không chứa văn bản thường; không lồng khối khác (chỉ
+								đặt được ngoài cùng hoặc tối đa 1 khối trong <code>[new]</code>/<code
+									>[new:center]</code
+								>
+								khi không có <code>@@</code>/<code>@</code> ngoài khung); bỏ qua ornament và tự bật
+								Dropcap cho đoạn liền sau.
+							</td>
+						</tr>
+						<tr>
 							<td><code class="tok">[letter-box]...[/letter-box]</code></td>
 							<td>Khối đóng khung viền đậm</td>
 							<td>
@@ -662,6 +677,7 @@
 							<th><code>[letter]</code></th>
 							<th><code>[poem]</code></th>
 							<th><code>[letter-box]</code></th>
+							<th><code>[heading-box]</code></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -673,9 +689,11 @@
 							<td><span class="badge b-warn">✗ Thành &lt;p&gt;</span></td>
 							<td><span class="badge b-warn">✗ Thành &lt;p&gt;</span></td>
 							<td><code>@</code> ✓ · <code>@@</code> <span class="badge b-warn">✗ Lỗi</span></td>
+							<td>✓ (<code>@@</code> chỉ dòng 1)</td>
 						</tr>
 						<tr>
 							<td><code>@@!</code> / <code>@!</code> (No-TOC)</td>
+							<td><span class="badge b-ok">✓</span></td>
 							<td><span class="badge b-ok">✓</span></td>
 							<td><span class="badge b-ok">✓</span></td>
 							<td><span class="badge b-ok">✓</span></td>
@@ -691,6 +709,7 @@
 							<td><span class="badge b-info">&lt;p&gt;___&lt;/p&gt;</span></td>
 							<td><span class="badge b-info">&lt;p&gt;___&lt;/p&gt;</span></td>
 							<td><span class="badge b-info">&lt;p&gt;___&lt;/p&gt;</span></td>
+							<td><span class="badge b-warn">✗ Lỗi</span></td>
 						</tr>
 						<tr>
 							<td>Dropcap tự động</td>
@@ -700,6 +719,7 @@
 							<td><span class="badge b-warn">Tắt</span></td>
 							<td><span class="badge b-warn">Tắt</span></td>
 							<td><span class="badge b-warn">Tắt</span></td>
+							<td><span class="badge b-ok">✓ sau hộp</span></td>
 						</tr>
 						<tr>
 							<td><code>~</code>, <code>&gt;</code>, <code>[hinh-tên]</code>, <code>[X]</code></td>
@@ -709,6 +729,7 @@
 							<td><span class="badge b-ok">✓</span></td>
 							<td><span class="badge b-ok">✓</span></td>
 							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-warn">✗ Lỗi</span></td>
 						</tr>
 						<tr>
 							<td><code>[poem]</code> / <code>[letter]</code></td>
@@ -718,6 +739,7 @@
 							<td><code>[poem]</code> <span class="badge b-ok">✓</span></td>
 							<td><span class="badge b-warn">✗</span></td>
 							<td><span class="badge b-ok">✓</span></td>
+							<td><span class="badge b-warn">✗ Lỗi</span></td>
 						</tr>
 					</tbody>
 				</table>
