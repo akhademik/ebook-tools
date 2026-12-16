@@ -810,6 +810,54 @@ function convertHeadingElementToTxt(
 }
 
 function convertHeadingBoxDom(el: DomElementNode, ctx?: InlineRenderContext): string {
+	const topTable = findElements(el, (n) => n.tag === 'table' && hasClass(n, 'hb-top'))[0];
+	if (topTable) {
+		const lines: string[] = [];
+		const boxAlignClass = hasClass(el, 'hb-align-left')
+			? 'left'
+			: hasClass(el, 'hb-align-right')
+				? 'right'
+				: 'center';
+
+		const kickerHeading = findElements(topTable, (n) => n.tag === 'h1' || n.tag === 'h2')[0];
+		if (kickerHeading) {
+			const combinedAttrs = `class="${boxAlignClass}" ${kickerHeading.rawAttrs}`;
+			const line = convertHeadingElementToTxt(
+				combinedAttrs,
+				kickerHeading,
+				kickerHeading.tag === 'h1' ? 1 : 2,
+				ctx
+			);
+			if (line) lines.push(line);
+		}
+
+		const bodyEl = findElements(
+			el,
+			(n) => n.tag === 'div' && (hasClass(n, 'hb-body') || hasClass(n, 'heading-box-body'))
+		)[0];
+		if (bodyEl) {
+			for (const child of bodyEl.children) {
+				if (child.type !== 'element') continue;
+				if (child.tag === 'h1' || child.tag === 'h2') {
+					const line = convertHeadingElementToTxt(
+						child.rawAttrs,
+						child,
+						child.tag === 'h1' ? 1 : 2,
+						ctx
+					);
+					if (line) lines.push(line);
+				} else if (/^h[3-6]$/.test(child.tag)) {
+					const hPrefix = isHeadingExcludedFromToc(child.rawAttrs, child, ctx) ? '@!' : '@';
+					const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
+					if (title) lines.push(`${hPrefix} ${title}`);
+				}
+			}
+		}
+
+		if (lines.length === 0) return '';
+		return `[heading-box]\n${lines.join('\n')}\n[/heading-box]`;
+	}
+
 	const fieldset =
 		el.tag === 'fieldset'
 			? el
@@ -1414,7 +1462,7 @@ function renderNodesToSegments(
 
 		// 3. [heading-box] container
 		if (
-			(tag === 'div' && hasClass(node, 'heading-box-wrap')) ||
+			(tag === 'div' && (hasClass(node, 'heading-box') || hasClass(node, 'heading-box-wrap'))) ||
 			(tag === 'fieldset' && hasClass(node, 'heading-box'))
 		) {
 			flushInlineBuffer();

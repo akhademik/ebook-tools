@@ -1952,6 +1952,11 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 @! LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC
 [/heading-box]
 Đoạn văn tự động dropcap sau hộp tiêu đề.
+
+[heading-box]
+@p Mục Phụ Căn Phải
+@!t Phụ đề căn trái
+[/heading-box]
 \\[heading-box]`;
 
 			expect(validateTxtSyntax(rawTxt).isValid).toBe(true);
@@ -1971,8 +1976,27 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(extracted.text).toContain(
 				'[heading-box]\n@@t Chương 1\n@! LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC\n[/heading-box]\n\nĐoạn văn tự động dropcap sau hộp tiêu đề.'
 			);
+			expect(extracted.text).toContain(
+				'[heading-box]\n@p Mục Phụ Căn Phải\n@!t Phụ đề căn trái\n[/heading-box]'
+			);
 			expect(extracted.text).toContain('\\[heading-box]');
 			expect(validateTxtSyntax(extracted.text).isValid).toBe(true);
+		});
+
+		it('still converts legacy fieldset-based heading-box HTML back to [heading-box] TXT', async () => {
+			const zip = new JSZip();
+			zip.file(
+				'OEBPS/content.opf',
+				`<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Legacy Box</dc:title><dc:creator>Author</dc:creator></metadata><manifest><item id="c1" href="text/ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>`
+			);
+			zip.file(
+				'OEBPS/text/ch1.xhtml',
+				`<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Ch1</title></head><body><div class="heading-box-wrap"><fieldset class="heading-box"><legend class="heading-box-legend left"><span class="heading-box-dot heading-box-dot-left"></span><h1 class="main-chap heading-box-kicker">Chương Cũ</h1><span class="heading-box-dot heading-box-dot-right"></span></legend><h2 class="side-chap center no-toc heading-box-title">Phụ đề cũ</h2></fieldset></div><p class="has-dropcap"><span class="dropcap">N</span>ội dung sau hộp cũ.</p></body></html>`
+			);
+			const extracted = await extractEpubToTxt(zip);
+			expect(extracted.text).toContain(
+				'[heading-box]\n@@t Chương Cũ\n@! Phụ đề cũ\n[/heading-box]\n\nNội dung sau hộp cũ.'
+			);
 		});
 	});
 });

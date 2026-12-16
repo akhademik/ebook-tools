@@ -551,82 +551,153 @@
 			}
 
 			/* Heading Box */
-			.epub-preview .heading-box-wrap {
-				margin: 0.2em 0 0.85em 0;
-				text-align: center;
-			}
-
 			.epub-preview .heading-box {
-				position: relative;
-				display: block;
-				width: 96%;
-				margin: 0 auto;
-				padding: 0.7em 0.95em 0.9em;
-				border: 1.2px solid #1f2937;
-				border-radius: 0.95em;
-				background-color: transparent;
-				box-sizing: border-box;
-				text-align: center;
+				margin: 0.25em 0 0.85em;
+				page-break-inside: avoid;
+				break-inside: avoid;
 			}
 
-			.epub-preview .heading-box-legend {
-				position: relative;
-				display: block;
-				float: none;
-				width: auto;
-				margin: 0 auto;
+			.epub-preview .hb-top {
+				width: 100%;
+				border-collapse: collapse;
+				border-spacing: 0;
+				border: 0;
+				margin: 0;
+				background: transparent;
+			}
+
+			.epub-preview .hb-top td {
 				padding: 0;
-				border: none;
-				line-height: 1.15;
-				text-align: center;
+				border: 0;
+				vertical-align: bottom;
+				background: transparent;
 			}
 
-			.epub-preview .heading-box-legend.left {
-				margin: 0 auto 0 0;
+			.epub-preview .hb-top-left,
+			.epub-preview .hb-top-right {
+				width: 50%;
+			}
+
+			.epub-preview .hb-top-center {
+				width: 1px;
+			}
+
+			.epub-preview .hb-line {
+				height: 0.62em;
+				font-size: 1.05em;
+				border-top: 1px solid #1f2937;
+				min-width: 1.5em;
+			}
+
+			.epub-preview .hb-line-left {
+				border-left: 1px solid #1f2937;
+				border-top-left-radius: 0.65em;
+			}
+
+			.epub-preview .hb-line-right {
+				border-right: 1px solid #1f2937;
+				border-top-right-radius: 0.65em;
+			}
+
+			.epub-preview .hb-dot {
+				width: 5px;
+				height: 5px;
+				margin-top: -3px;
+				background-color: #1f2937;
+				border: 0 solid;
+				border-radius: 50%;
+			}
+
+			.epub-preview .hb-line-left .hb-dot {
+				margin-left: auto;
+				margin-right: -2px;
+			}
+
+			.epub-preview .hb-line-right .hb-dot {
+				margin-left: -2px;
+				margin-right: auto;
+			}
+
+			.epub-preview .heading-box-kicker {
+				margin: 0;
+				padding: 0 0.55em;
+				font-size: 1.05em;
+				line-height: 1.3;
+				font-weight: bold;
+				white-space: nowrap;
+			}
+
+			.epub-preview .hb-body {
+				border: 1px solid #1f2937;
+				border-top: 0;
+				border-radius: 0 0 1em 1em;
+				padding: 0.65em 1em 0.9em;
+			}
+
+			.epub-preview .hb-body-empty {
+				padding: 0.45em 1em;
+			}
+
+			.epub-preview .heading-box-title {
+				margin: 0;
+				font-size: 0.98em;
+				line-height: 1.3;
+				font-weight: bold;
+			}
+
+			.epub-preview .heading-box-title + .heading-box-title {
+				margin-top: 0.4em;
+			}
+
+			.epub-preview .heading-box-title.left {
 				text-align: left;
 			}
 
-			.epub-preview .heading-box-legend.right {
-				margin: 0 0 0 auto;
+			.epub-preview .heading-box-title.center {
+				text-align: center;
+			}
+
+			.epub-preview .heading-box-title.right {
 				text-align: right;
 			}
 
-			.epub-preview .heading-box-dot {
-				position: relative;
-				display: inline-block;
-				width: 0.36em;
-				height: 0.36em;
-				border-radius: 50%;
-				background-color: currentColor;
-				vertical-align: middle;
-				top: -0.06em;
+			.epub-preview .hb-align-left .hb-top-left {
+				width: 8%;
 			}
 
-			.epub-preview .heading-box-dot-left {
-				margin-left: -0.18em;
-				margin-right: 0.6em;
+			.epub-preview .hb-align-left .hb-top-right {
+				width: 99%;
 			}
 
-			.epub-preview .heading-box-dot-right {
-				margin-left: 0.6em;
-				margin-right: -0.18em;
+			.epub-preview .hb-align-right .hb-top-left {
+				width: 99%;
 			}
 
-			.epub-preview .heading-box .heading-box-kicker {
-				display: inline;
-				margin: 0;
-				padding: 0;
-				font-size: 1.08em;
-				line-height: 1.15;
-				font-weight: bold;
+			.epub-preview .hb-align-right .hb-top-right {
+				width: 8%;
 			}
 
-			.epub-preview .heading-box .heading-box-title {
-				margin: 0.3em 0 0 0;
-				padding: 0;
-				font-size: 0.98em;
-				line-height: 1.2;
-				font-weight: bold;
+			.epub-preview .hb-align-center .hb-top-left,
+			.epub-preview .hb-align-center .hb-top-right {
+				width: 50%;
+			}
+
+			.epub-preview .hb-long .hb-top-left,
+			.epub-preview .hb-long .hb-top-right {
+				width: 8%;
+			}
+
+			.epub-preview .hb-long .hb-top-center {
+				width: 84%;
+			}
+
+			.epub-preview .hb-long .hb-line {
+				min-width: 1em;
+			}
+
+			.epub-preview .hb-long .heading-box-kicker {
+				white-space: normal;
+				text-align: center;
 			}
 
 			/* Letter Box */
@@ -1341,41 +1412,45 @@ Trân trọng.
 							<div class="cp-col-preview">
 								<div class="cp-col-label">Preview hiển thị (EPUB)</div>
 								<div class="epub-preview">
-									<div class="heading-box-wrap">
-										<fieldset class="heading-box">
-											<legend class="heading-box-legend left">
-												<span
-													class="heading-box-dot heading-box-dot-left"
-													aria-hidden="true"
-												></span>
-												<h1 class="main-chap heading-box-kicker">Chương 2: Đồi Thông</h1>
-												<span
-													class="heading-box-dot heading-box-dot-right"
-													aria-hidden="true"
-												></span>
-											</legend>
-											<h2 class="side-chap heading-box-title center">Chiều buông trên sườn núi</h2>
-										</fieldset>
+									<div class="heading-box hb-align-left">
+										<table class="hb-top">
+											<tr>
+												<td class="hb-top-left">
+													<div class="hb-line hb-line-left"><div class="hb-dot"></div></div>
+												</td>
+												<td class="hb-top-center">
+													<h1 class="main-chap heading-box-kicker">Chương 2: Đồi Thông</h1>
+												</td>
+												<td class="hb-top-right">
+													<div class="hb-line hb-line-right"><div class="hb-dot"></div></div>
+												</td>
+											</tr>
+										</table>
+										<div class="hb-body">
+											<h2 class="side-chap center heading-box-title">Chiều buông trên sườn núi</h2>
+										</div>
 									</div>
 									<p class="has-dropcap">
 										<span class="dropcap">Á</span>nh hoàng hôn nhuộm vàng cả thung lũng yên bình,
 										gió nhẹ lướt qua từng ngọn đồi xanh thẳm.
 									</p>
-									<div class="heading-box-wrap" style="margin-bottom: 0">
-										<fieldset class="heading-box">
-											<legend class="heading-box-legend right">
-												<span
-													class="heading-box-dot heading-box-dot-left"
-													aria-hidden="true"
-												></span>
-												<h2 class="side-chap heading-box-kicker">Buổi Sáng Trên Đồi</h2>
-												<span
-													class="heading-box-dot heading-box-dot-right"
-													aria-hidden="true"
-												></span>
-											</legend>
-											<h2 class="side-chap heading-box-title left">Khung cảnh bình minh</h2>
-										</fieldset>
+									<div class="heading-box hb-align-right" style="margin-bottom: 0">
+										<table class="hb-top">
+											<tr>
+												<td class="hb-top-left">
+													<div class="hb-line hb-line-left"><div class="hb-dot"></div></div>
+												</td>
+												<td class="hb-top-center">
+													<h2 class="side-chap heading-box-kicker">Buổi Sáng Trên Đồi</h2>
+												</td>
+												<td class="hb-top-right">
+													<div class="hb-line hb-line-right"><div class="hb-dot"></div></div>
+												</td>
+											</tr>
+										</table>
+										<div class="hb-body">
+											<h2 class="side-chap left heading-box-title">Khung cảnh bình minh</h2>
+										</div>
 									</div>
 								</div>
 							</div>
@@ -2010,23 +2085,28 @@ Một câu thơ lồng trong hộp
 
 								<div class="page-sheet" style="margin-bottom: 10px">
 									<div class="page-sheet-tag">Trang độc lập · [new] lồng [heading-box]</div>
-									<div class="heading-box-wrap" style="margin-bottom: 0.6em">
-										<fieldset class="heading-box">
-											<legend class="heading-box-legend left">
-												<span
-													class="heading-box-dot heading-box-dot-left"
-													aria-hidden="true"
-												></span>
-												<h2 class="side-chap heading-box-kicker">Lời Mở Đầu</h2>
-												<span
-													class="heading-box-dot heading-box-dot-right"
-													aria-hidden="true"
-												></span>
-											</legend>
-											<h2 class="side-chap heading-box-title center">
+									<div
+										class="heading-box hb-align-left"
+										style="margin-top: 0.1em; margin-bottom: 0.65em"
+									>
+										<table class="hb-top">
+											<tr>
+												<td class="hb-top-left">
+													<div class="hb-line hb-line-left"><div class="hb-dot"></div></div>
+												</td>
+												<td class="hb-top-center">
+													<h2 class="side-chap heading-box-kicker">Lời Mở Đầu</h2>
+												</td>
+												<td class="hb-top-right">
+													<div class="hb-line hb-line-right"><div class="hb-dot"></div></div>
+												</td>
+											</tr>
+										</table>
+										<div class="hb-body">
+											<h2 class="side-chap center heading-box-title">
 												Bản mẫu kiểm thử tổng hợp (không TOC)
 											</h2>
-										</fieldset>
+										</div>
 									</div>
 									<p class="has-dropcap">
 										<span class="dropcap">C</span>uốn sách này là bản mẫu tổng hợp đầy đủ các quy
@@ -2045,19 +2125,27 @@ Một câu thơ lồng trong hộp
 									</p>
 								</div>
 
-								<div class="heading-box-wrap">
-									<fieldset class="heading-box">
-										<legend class="heading-box-legend left">
-											<span class="heading-box-dot heading-box-dot-left" aria-hidden="true"></span>
-											<h1 class="main-chap heading-box-kicker">
-												Chương 1: Khởi Đầu Trên Đồi Thông
-											</h1>
-											<span class="heading-box-dot heading-box-dot-right" aria-hidden="true"></span>
-										</legend>
-										<h2 class="side-chap heading-box-title center">
+								<div class="heading-box hb-align-left">
+									<table class="hb-top">
+										<tr>
+											<td class="hb-top-left">
+												<div class="hb-line hb-line-left"><div class="hb-dot"></div></div>
+											</td>
+											<td class="hb-top-center">
+												<h1 class="main-chap heading-box-kicker">
+													Chương 1: Khởi Đầu Trên Đồi Thông
+												</h1>
+											</td>
+											<td class="hb-top-right">
+												<div class="hb-line hb-line-right"><div class="hb-dot"></div></div>
+											</td>
+										</tr>
+									</table>
+									<div class="hb-body">
+										<h2 class="side-chap center heading-box-title">
 											Buổi sáng tĩnh lặng (không TOC)
 										</h2>
-									</fieldset>
+									</div>
 								</div>
 								<p class="has-dropcap">
 									<span class="dropcap">H</span>ôm nay trời quang mây tạnh, ánh nắng phủ nhẹ lên
@@ -2092,15 +2180,26 @@ Một câu thơ lồng trong hộp
 									vì đứng ngay sau hoa văn trang trí.
 								</p>
 
-								<div class="heading-box-wrap" style="margin-top: 0.7em; margin-bottom: 0.55em">
-									<fieldset class="heading-box">
-										<legend class="heading-box-legend right">
-											<span class="heading-box-dot heading-box-dot-left" aria-hidden="true"></span>
-											<h2 class="side-chap heading-box-kicker">Khung Phụ Căn Phải (Có TOC)</h2>
-											<span class="heading-box-dot heading-box-dot-right" aria-hidden="true"></span>
-										</legend>
-										<h2 class="side-chap heading-box-title left">Dòng phụ bên trong căn trái</h2>
-									</fieldset>
+								<div
+									class="heading-box hb-align-right"
+									style="margin-top: 0.7em; margin-bottom: 0.55em"
+								>
+									<table class="hb-top">
+										<tr>
+											<td class="hb-top-left">
+												<div class="hb-line hb-line-left"><div class="hb-dot"></div></div>
+											</td>
+											<td class="hb-top-center">
+												<h2 class="side-chap heading-box-kicker">Khung Phụ Căn Phải (Có TOC)</h2>
+											</td>
+											<td class="hb-top-right">
+												<div class="hb-line hb-line-right"><div class="hb-dot"></div></div>
+											</td>
+										</tr>
+									</table>
+									<div class="hb-body">
+										<h2 class="side-chap left heading-box-title">Dòng phụ bên trong căn trái</h2>
+									</div>
 								</div>
 								<p>Đoạn này có !D ở đầu nên tắt Dropcap dù đứng ngay sau hộp tiêu đề.</p>
 

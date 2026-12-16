@@ -3023,18 +3023,19 @@ Chú thích:
 						};
 
 						const ch1Xhtml = buildChapterXhtml(meta, chapters[1], false, '', ornaments);
-						// Legend left alignment, standard h1 main-chap inside legend, inner h2 center (H2 main, not h2-sub)
-						expect(ch1Xhtml).toContain('<div class="heading-box-wrap">');
-						expect(ch1Xhtml).toContain('<fieldset class="heading-box">');
-						expect(ch1Xhtml).toContain(
-							'<legend class="heading-box-legend left"><span class="heading-box-dot heading-box-dot-left" aria-hidden="true"></span><h1 class="main-chap heading-box-kicker">Chương 1</h1><span class="heading-box-dot heading-box-dot-right" aria-hidden="true"></span></legend>'
-						);
+						// Box 1: left alignment, standard h1 main-chap inside table.hb-top, inner h2 center (H2 main, not h2-sub)
+						expect(ch1Xhtml).toContain('<div class="heading-box hb-align-left">');
+						expect(ch1Xhtml).toContain('<table class="hb-top">');
+						expect(ch1Xhtml).toContain('<div class="hb-dot"></div>');
+						expect(ch1Xhtml).toContain('<h1 class="main-chap heading-box-kicker">Chương 1</h1>');
+						expect(ch1Xhtml).toContain('<div class="hb-body">');
 						expect(ch1Xhtml).toContain(
 							'<h2 class="side-chap center heading-box-title">LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC</h2>'
 						);
-						// Second heading-box with @p (h2) legend right and @!t (h2) inner heading left (2nd consecutive h2 -> h2-sub)
+						// Second heading-box with @p (h2) right and @!t (h2) inner heading left (2nd consecutive h2 -> h2-sub)
+						expect(ch1Xhtml).toContain('<div class="heading-box hb-align-right">');
 						expect(ch1Xhtml).toContain(
-							'<legend class="heading-box-legend right"><span class="heading-box-dot heading-box-dot-left" aria-hidden="true"></span><h2 class="side-chap heading-box-kicker">Mục Phụ Trong Chương</h2><span class="heading-box-dot heading-box-dot-right" aria-hidden="true"></span></legend>'
+							'<h2 class="side-chap heading-box-kicker">Mục Phụ Trong Chương</h2>'
 						);
 						expect(ch1Xhtml).toContain(
 							'<h2 class="side-chap left heading-box-title h2-sub">Phụ đề căn trái</h2>'
@@ -3054,6 +3055,37 @@ Chú thích:
 						expect(navXhtml).toContain('Mục Phụ Trong Chương');
 						expect(navXhtml).not.toContain('LỪA ĐẢO LỘ DIỆN');
 						expect(navXhtml).not.toContain('Phụ đề căn trái');
+					});
+
+					it('should support center alignment, long kicker (.hb-long), and single-line box (.hb-body-empty) with unique heading IDs', () => {
+						const txt = [
+							'[heading-box]',
+							'@@ Khung Tiêu Đề Căn Giữa Dài Hơn Hai Mươi Tám Ký Tự Để Tự Xuống Dòng',
+							'@! Phụ đề 1',
+							'@!p Phụ đề 2 căn phải',
+							'[/heading-box]',
+							'[heading-box]',
+							'@! Hộp 1 dòng duy nhất',
+							'[/heading-box]'
+						].join('\n');
+
+						const chapters = assignSequentialChapterIds(parseTxtToChapters(txt, {}, 'Sách'));
+						expect(chapters).toHaveLength(1);
+						const xhtml = buildChapterXhtml(
+							{ title: 'T', author: 'A', language: 'vi', publisher: '', identifier: 'u' },
+							chapters[0]
+						);
+
+						expect(xhtml).toContain('<div class="heading-box hb-align-center hb-long">');
+						expect(xhtml).toContain('<h2 class="side-chap center heading-box-title">Phụ đề 1</h2>');
+						expect(xhtml).toContain(
+							'<h2 class="side-chap right heading-box-title h2-sub">Phụ đề 2 căn phải</h2>'
+						);
+						expect(xhtml).toContain('<div class="hb-body hb-body-empty"></div>');
+
+						// Verify all heading IDs in the rendered chapter are unique
+						const ids = Array.from(xhtml.matchAll(/\bid="([^"]+)"/g)).map((m) => m[1]);
+						expect(new Set(ids).size).toBe(ids.length);
 					});
 
 					it('should validate strict [heading-box] rules: headings-only, no @@ on line 2+, no invalid nesting, and [new]/[new:center] exclusivity', () => {
@@ -3145,7 +3177,7 @@ Chú thích:
 						expect(chapters.length).toBeGreaterThanOrEqual(4);
 						const combinedHtml = chapters.map((c) => c.html).join('\n');
 						expect(combinedHtml).toContain('class="center-page"');
-						expect(combinedHtml).toContain('class="heading-box"');
+						expect(combinedHtml).toMatch(/class="heading-box\b/);
 						expect(combinedHtml).toContain('class="letter-box"');
 						expect(combinedHtml).toContain('class="noteref"');
 						expect(extractTxtIllustrationTags(rawSample).map((t) => t.tag)).toContain('hinh-1');
