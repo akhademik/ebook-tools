@@ -37,7 +37,7 @@ function injectHeadingOrnament(
 function protectSpecialBlocks(html: string): { processedHtml: string; protectedBlocks: string[] } {
 	const protectedBlocks: string[] = [];
 	const OPEN_TAG_REGEX =
-		/<((?:div|section))\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box-wrap|center-page)(?![\w-])[^"']*["'][^>]*>|<((?:blockquote|aside))\b[^>]*>/gi;
+		/<((?:div|section))\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box|heading-box-wrap|center-page)(?![\w-])[^"']*["'][^>]*>|<((?:blockquote|aside))\b[^>]*>/gi;
 
 	let out = '';
 	let lastIndex = 0;
@@ -231,7 +231,13 @@ export function classifyChapterHeadings(html: string): string {
 			.replace(ORNAMENT_CONTAINER_REGEX, '')
 			.replace(ORNAMENT_IMG_REGEX, '')
 			.replace(/<span\b[^>]*\bclass=["'][^"']*\bheading-box-dot\b[^"']*["'][^>]*><\/span>/gi, '')
-			.replace(/<\/?(?:legend|fieldset)\b[^>]*>/gi, '')
+			.replace(/<div\b[^>]*\bclass=["'][^"']*\bhb-dot\b[^"']*["'][^>]*>\s*<\/div>/gi, '')
+			.replace(/<div\b[^>]*\bclass=["'][^"']*\bhb-line\b[^"']*["'][^>]*>\s*<\/div>/gi, '')
+			.replace(
+				/<div\b[^>]*\bclass=["'][^"']*\b(?:hb-body|heading-box-body)\b[^"']*["'][^>]*>/gi,
+				''
+			)
+			.replace(/<\/?(?:legend|fieldset|table|tbody|tr|td)\b[^>]*>/gi, '')
 			.trim();
 		return between === '';
 	};
@@ -350,7 +356,7 @@ export function buildChapterXhtml(
 			const protectedBlocks: string[] = [];
 			const protectedHeadingBoxes: string[] = [];
 			const DROPCAP_CONTAINER_REGEX =
-				/<div\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box-wrap)(?![\w-])[^"']*["'][^>]*>/gi;
+				/<div\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box|heading-box-wrap)(?![\w-])[^"']*["'][^>]*>/gi;
 			let dropcapOut = '';
 			let dropcapLastIdx = 0;
 			let dcMatch: RegExpExecArray | null;
@@ -358,7 +364,7 @@ export function buildChapterXhtml(
 			while ((dcMatch = DROPCAP_CONTAINER_REGEX.exec(content)) !== null) {
 				const dcStart = dcMatch.index;
 				const dcOpenEnd = DROPCAP_CONTAINER_REGEX.lastIndex;
-				const isHeadingBoxWrap = /\bheading-box-wrap\b/i.test(dcMatch[0]);
+				const isHeadingBoxWrap = /\b(?:heading-box|heading-box-wrap)\b/i.test(dcMatch[0]);
 				dropcapOut += content.slice(dropcapLastIdx, dcStart);
 
 				let depth = 1;

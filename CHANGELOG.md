@@ -4,6 +4,38 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-16 (Tái Thiết Kế `[heading-box]` Dạng `table.hb-top` + `div.hb-body` Tương Thích E-Reader)
+
+- Thêm/sửa:
+  - **Parser & CSS (`src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/templates/css-template/headings.css`)**:
+    - Thay cấu trúc `<div class="heading-box-wrap"><fieldset><legend>` bằng `<div class="heading-box hb-align-{left|center|right}[ hb-long]"><table class="hb-top">...</table><div class="hb-body">...</div></div>` với 3 ô cân đối và 2 chấm tròn `.hb-dot` gắn cố định vào mép viền `.hb-line-left`/`.hb-line-right`.
+    - Hỗ trợ đầy đủ 3 hướng căn lề (`t`, giữa với `.hb-top-center { width: 1px }` + `50%` hai bên, `p`), tự động gắn `.hb-long` khi tiêu đề dòng 1 dài (> 44 ký tự) để `white-space: normal`, và xử lý hộp 1 dòng qua `.hb-body-empty`.
+    - Sắp xếp lại CSS trong `headings.css` theo thứ tự specificity tăng dần (`no-descending-specificity`) và tránh đè `.left`/`.center`/`.right` trên `.heading-box-title`.
+  - **Chapter Builder & EPUB → TXT (`src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`)**:
+    - Cập nhật `OPEN_TAG_REGEX`, `DROPCAP_CONTAINER_REGEX` và `classifyChapterHeadings()` (`isAdjacent`) nhận diện cấu trúc mới để bảo toàn auto-Dropcap sau hộp và phân cấp `H2`/`h2-sub`.
+    - Cập nhật `convertHeadingBoxDom()` hỗ trợ đọc lại cả cấu trúc `div.heading-box > table.hb-top + div.hb-body` mới lẫn fallback `<fieldset>` cũ.
+  - **Tài liệu & Kiểm thử (`docs/txt-syntax-guide.html`, `tests/epub-parser.test.ts`, `tests/epub-golden.test.ts`, `tests/epub-to-txt.test.ts`, `tests/epub-css-specificity.test.ts`)**:
+    - Đồng bộ preview `[heading-box]` trong `docs/txt-syntax-guide.html`, cập nhật test HTML/round-trip mới, thêm test fallback legacy `<fieldset>`, test `.hb-long`/`.hb-body-empty`/unique ID và test `findDescendingSpecificityErrors()`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (568/568 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5323 nodes, 12009 edges, 299 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/templates/css-template/headings.css`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `docs/txt-syntax-guide.html`, `tests/epub-parser.test.ts`, `tests/epub-golden.test.ts`, `tests/epub-to-txt.test.ts`, `tests/epub-css-specificity.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-16 (Chuyển Đổi Toàn Bộ `/txt-syntax-guide` Sang Giao Diện Song Song Code TXT ↔ Preview EPUB, Thống Kê Hệ Thống & File Mẫu Tải Về)
+
+- Thêm/sửa:
+  - **Tài liệu tra cứu cú pháp (`docs/txt-syntax-guide.html`)**:
+    - Chuyển đổi toàn bộ hướng dẫn cú pháp TXT → EPUB sang bố cục thẻ 2 cột song song: **Code TXT** (đặt trong code block Solarized Dark `#073642` có highlight cú pháp) và **Preview hiển thị thực tế (EPUB)** mô phỏng đúng CSS xuất bản sách (`.dropcap`, `.main-chap`, `.side-chap`, `.heading-box` với `fieldset`/`legend` + 2 chấm tròn căn chuẩn trên đường viền, `.letter`, `.poem`, `.letter-box`, `blockquote`/`footer`, `.scene-break-*`, SVG hoa văn `___`, `[info]`, `[new]`/`[new:center]`, `[hinh-tên]`, `{n}` + `Chú thích:`).
+    - Phân tách rõ 3 loại ngắt cảnh (`#` khoảng trống, `##` dấu `*`, `###` dấu `• • •`) với hoa văn trang trí `___`, chống tràn/đè Dropcap sau `[/heading-box]` bằng clearfix (`::after { clear: both }`), đảm bảo responsive mobile và in PDF A4 (`Ctrl+P`).
+    - Gỡ bỏ bảng ma trận cũ, thay bằng **Mục 5: Thống kê có hệ thống toàn bộ các loại thẻ & Cách dùng** phân theo 5 nhóm chức năng (`Nhóm A..E`).
+    - Nâng cấp **Mục 6** thành file mẫu `.txt` hoàn chỉnh chứa đầy đủ cấu trúc lồng ghép phức tạp (`[info]`, `[new:center]`, `[new]` lồng `[heading-box]`, Dropcap tự động & `[X]`/`["A]`/`!D`, `#`/`##`/`###`/`___`, `[hinh-1]`, `~`/`>` nhiều dòng, `[letter]` lồng `~`/`>`/`[poem]`, `[letter-box]` lồng `[letter]`/`[poem]`/`___`, escape `\@`/`\___`/`\[heading-box]`/`\!D`, `Chú thích:` `{1}`/`{2}`), bổ sung nút tải file `mau-cu-phap-day-du.txt`, nút sao chép và hướng dẫn 4 bước test thực tế trên `/epub-packer`.
+  - **Kiểm thử (`tests/epub-parser.test.ts`)**:
+    - Bổ sung unit test trích xuất trực tiếp file mẫu `#full-sample-code` từ `docs/txt-syntax-guide.html`, xác nhận pass `validateTxtSyntax()` (0 lỗi, 0 cảnh báo) và `parseTxtToChapters()`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (565/565 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5322 nodes, 12001 edges, 292 communities (0 import cycles).
+- File chính bị ảnh hưởng: `docs/txt-syntax-guide.html`, `tests/epub-parser.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-15 (Cú Pháp Khung Tiêu Đề Bo Viền `[heading-box]...[/heading-box]`)
 
 - Thêm/sửa:

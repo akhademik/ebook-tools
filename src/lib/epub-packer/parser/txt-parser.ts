@@ -736,6 +736,17 @@ export function parseTxtToChapters(
 		return currentChapter;
 	};
 
+	const HEADING_BOX_LONG_THRESHOLD = 44;
+	const closeHeadingBox = () => {
+		if (headingBoxLineIndex === 1 && currentChapter) {
+			currentChapter.html += `  <div class="hb-body hb-body-empty"></div>\n</div>\n`;
+		} else if (headingBoxLineIndex > 1 && currentChapter) {
+			currentChapter.html += `  </div>\n</div>\n`;
+		}
+		isInsideHeadingBox = false;
+		headingBoxLineIndex = 0;
+	};
+
 	const blockStack: string[] = [];
 	let isInsideLetterBox = false;
 	let isInsideHeadingBox = false;
@@ -766,11 +777,7 @@ export function parseTxtToChapters(
 		// Handle heading-box closing tag
 		if (/^\[\/heading-box\]$/i.test(stripped)) {
 			if (isInsideHeadingBox) {
-				if (headingBoxLineIndex > 0 && currentChapter) {
-					currentChapter.html += `  </fieldset>\n</div>\n`;
-				}
-				isInsideHeadingBox = false;
-				headingBoxLineIndex = 0;
+				closeHeadingBox();
 			}
 			lineIdx++;
 			continue;
@@ -816,9 +823,13 @@ export function parseTxtToChapters(
 						}
 					}
 					const activeChapter = ensureChapterOpen();
-					activeChapter.html += `<div class="heading-box-wrap">\n  <fieldset class="heading-box">\n    <legend class="heading-box-legend ${align}"><span class="heading-box-dot heading-box-dot-left" aria-hidden="true"></span><h${headingLevel} class="${chapClass} heading-box-kicker${tocClass}">${titleFormatted}</h${headingLevel}><span class="heading-box-dot heading-box-dot-right" aria-hidden="true"></span></legend>\n`;
+					const longClass = titlePlain.length > HEADING_BOX_LONG_THRESHOLD ? ' hb-long' : '';
+					activeChapter.html += `<div class="heading-box hb-align-${align}${longClass}">\n  <table class="hb-top">\n    <tr>\n      <td class="hb-top-left"><div class="hb-line hb-line-left"><div class="hb-dot"></div></div></td>\n      <td class="hb-top-center"><h${headingLevel} class="${chapClass} heading-box-kicker${tocClass}">${titleFormatted}</h${headingLevel}></td>\n      <td class="hb-top-right"><div class="hb-line hb-line-right"><div class="hb-dot"></div></div></td>\n    </tr>\n  </table>\n`;
 				} else {
 					const activeChapter = ensureChapterOpen();
+					if (headingBoxLineIndex === 1) {
+						activeChapter.html += `  <div class="hb-body">\n`;
+					}
 					activeChapter.html += `    <h${headingLevel} class="${chapClass} ${align}${tocClass} heading-box-title">${titleFormatted}</h${headingLevel}>\n`;
 				}
 				headingBoxLineIndex++;
@@ -829,12 +840,16 @@ export function parseTxtToChapters(
 			// Fallback when validateSyntax is disabled: keep non-heading text well-formed
 			if (headingBoxLineIndex > 0) {
 				const activeChapter = ensureChapterOpen();
+				if (headingBoxLineIndex === 1) {
+					activeChapter.html += `  <div class="hb-body">\n`;
+				}
 				const formatted = applyInlineFormatting(
 					origLine.trim(),
 					customDefinitions,
 					footnoteContext
 				);
 				activeChapter.html += `    <p>${formatted}</p>\n`;
+				headingBoxLineIndex++;
 				lineIdx++;
 				continue;
 			}
@@ -850,9 +865,7 @@ export function parseTxtToChapters(
 			}
 			if (isInsideHeadingBox) {
 				Logger.warn('[epub-parser]', 'thiếu mã đóng heading-box');
-				if (headingBoxLineIndex > 0 && currentChapter) {
-					currentChapter.html += `  </fieldset>\n</div>\n`;
-				}
+				closeHeadingBox();
 			}
 
 			if (isInsideLetterBox) {
@@ -1320,9 +1333,7 @@ export function parseTxtToChapters(
 
 	if (isInsideHeadingBox) {
 		Logger.warn('[epub-parser]', 'thiếu mã đóng heading-box');
-		if (headingBoxLineIndex > 0 && currentChapter) {
-			currentChapter.html += `  </fieldset>\n</div>\n`;
-		}
+		closeHeadingBox();
 	}
 
 	if (isInsideLetterBox) {

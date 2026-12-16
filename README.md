@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-15 18:10
-- Đã hoàn thành: Bổ sung cú pháp khung tiêu đề bo viền `[heading-box]...[/heading-box]` (`fieldset` + `legend` kèm 2 chấm tròn; hỗ trợ `@@`, `@@!`, `@`, `@!` với hậu tố `t`/`p`/giữa, giữ nguyên TOC cho `@@`/`@`, chuẩn hóa theo font/size `h1`/`h2`, bỏ qua ornament, tự động dropcap cho đoạn ngay sau hộp, hỗ trợ lồng tối đa 1 khối trong `[new]`/`[new:center]` khi không có tiêu đề ngoài khung, đồng bộ chiều ngược EPUB → TXT và tài liệu quy ước). Toàn bộ pipeline đạt chuẩn (564/564 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-16 14:39
+- Đã hoàn thành: Tái thiết kế `[heading-box]...[/heading-box]` sang cấu trúc `div.heading-box > table.hb-top + div.hb-body` tương thích tối đa máy đọc sách (hỗ trợ đủ 3 hướng căn lề `.hb-align-left`/`.hb-align-center`/`.hb-align-right` với `.hb-top-center { width: 1px }` và `50%` hai bên giữ 2 chấm sát chữ, tự xuống dòng `.hb-long` cho tiêu đề > 44 ký tự, hộp 1 dòng `.hb-body-empty`, giữ nguyên CSS specificity không giảm dần, bảo toàn `classifyChapterHeadings` / auto-Dropcap sau hộp trong `chapter-builder.ts`, hỗ trợ 2 cấu trúc mới & legacy `<fieldset>` trong `epub-to-txt.ts`, đồng bộ preview `docs/txt-syntax-guide.html`). Toàn bộ pipeline đạt chuẩn (568/568 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

@@ -747,4 +747,33 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		expect(selectedCss).not.toContain('.line-breaker-15');
 		expect(findDescendingSpecificityErrors(selectedCss)).toEqual([]);
 	});
+
+	it('should keep heading-box table CSS strictly non-descending in specificity across all font & ornament layers', () => {
+		const chapters: EpubChapterItem[] = [
+			{
+				xmlId: 'ch1',
+				fileName: 'chap_01',
+				title: 'Chương 1',
+				html: '<div class="heading-box hb-align-left hb-long"><table class="hb-top"><tr><td class="hb-top-left"><div class="hb-line hb-line-left"><div class="hb-dot"></div></div></td><td class="hb-top-center"><h1 class="main-chap heading-box-kicker">Chương 1</h1></td><td class="hb-top-right"><div class="hb-line hb-line-right"><div class="hb-dot"></div></div></td></tr></table><div class="hb-body"><h2 class="side-chap center heading-box-title">Phụ 1</h2><h2 class="side-chap right heading-box-title h2-sub">Phụ 2</h2></div></div>',
+				features: { hasHeadings: true } as any
+			}
+		];
+		const fonts: EpubFontsConfig = {
+			h1Font: 'Bookerly',
+			h2Font: 'absolute-regular',
+			h2SubFont: 'downtown-regular',
+			dropcapFont: 'Bookerly'
+		};
+		const ornaments: OrnamentsConfig = {
+			chapterOrnament: { fileName: 'orn1.png', mimeType: 'image/png', data: new Uint8Array([1]) },
+			subchapterOrnament: { fileName: 'orn2.png', mimeType: 'image/png', data: new Uint8Array([1]) }
+		};
+
+		const css = prepareFinalCss(chapters, undefined, fonts, ornaments);
+		expect(css).toContain('.heading-box {');
+		expect(css).toContain('.hb-align-left .hb-top-left {');
+		expect(css).toContain('.hb-long .heading-box-kicker {');
+		expect(css).toContain('.heading-box .heading-box-title + .heading-box-title {');
+		expect(findDescendingSpecificityErrors(css)).toEqual([]);
+	});
 });

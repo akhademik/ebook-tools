@@ -392,11 +392,12 @@ Chú thích:
 		// Verify chapter 6: Chapter 4 with [heading-box] and auto-dropcap after box
 		const chap4 = parsedChapters.find((c) => c.title.includes('Khung Tiêu Đề Bo Viền'));
 		expect(chap4).toBeDefined();
-		expect(chap4!.html).toContain('<div class="heading-box-wrap">');
-		expect(chap4!.html).toContain('<fieldset class="heading-box">');
+		expect(chap4!.html).toContain('<div class="heading-box hb-align-left">');
+		expect(chap4!.html).toContain('<table class="hb-top">');
 		expect(chap4!.html).toContain(
-			'<legend class="heading-box-legend left"><span class="heading-box-dot heading-box-dot-left" aria-hidden="true"></span><h1 class="main-chap heading-box-kicker">Chương 4: Khung Tiêu Đề Bo Viền</h1><span class="heading-box-dot heading-box-dot-right" aria-hidden="true"></span></legend>'
+			'<h1 class="main-chap heading-box-kicker">Chương 4: Khung Tiêu Đề Bo Viền</h1>'
 		);
+		expect(chap4!.html).toContain('<div class="hb-body">');
 		expect(chap4!.html).toContain(
 			'<h2 class="side-chap center no-toc heading-box-title">LỪA ĐẢO LỘ DIỆN, KIẾM TIỀN KẾT THÚC</h2>'
 		);
