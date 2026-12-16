@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-15 18:10
-- Đã hoàn thành: Bổ sung cú pháp khung tiêu đề bo viền `[heading-box]...[/heading-box]` (`fieldset` + `legend` kèm 2 chấm tròn; hỗ trợ `@@`, `@@!`, `@`, `@!` với hậu tố `t`/`p`/giữa, giữ nguyên TOC cho `@@`/`@`, chuẩn hóa theo font/size `h1`/`h2`, bỏ qua ornament, tự động dropcap cho đoạn ngay sau hộp, hỗ trợ lồng tối đa 1 khối trong `[new]`/`[new:center]` khi không có tiêu đề ngoài khung, đồng bộ chiều ngược EPUB → TXT và tài liệu quy ước). Toàn bộ pipeline đạt chuẩn (564/564 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
+- Cập nhật lần cuối: 2026-12-16 14:00
+- Đã hoàn thành: Chuyển đổi toàn bộ tài liệu tra cứu cú pháp `docs/txt-syntax-guide.html` (`/txt-syntax-guide`) sang bố cục 2 cột song song **Code TXT (trong code block Solarized Dark) ↔ Preview hiển thị EPUB thực tế** cho 100% cú pháp hệ thống hỗ trợ; thay bảng ma trận bằng **Thống kê có hệ thống toàn bộ thẻ theo 5 nhóm chức năng** (`Nhóm A..E`); nâng cấp Mục 6 thành file mẫu `.txt` hoàn chỉnh lồng ghép đầy đủ cấu trúc phức tạp kèm nút tải về `mau-cu-phap-day-du.txt`, nút sao chép và hướng dẫn 4 bước upload test trên `/epub-packer` + kiểm chứng qua unit test validator (0 lỗi, 0 cảnh báo). Toàn bộ pipeline đạt chuẩn (565/565 unit tests trong 24 files pass; 28/28 Playwright E2E tests pass).
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

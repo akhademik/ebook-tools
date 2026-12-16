@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import type { RawChapterItem } from '../src/lib/types/epub.type';
 
@@ -3122,6 +3124,31 @@ Chú thích:
 						expect(headingAfterBox.errors[0].message).toContain(
 							'bắt buộc phải nằm bên trong [heading-box]'
 						);
+					});
+
+					it('should validate and parse the downloadable sample TXT in docs/txt-syntax-guide.html cleanly', () => {
+						const guidePath = path.resolve(process.cwd(), 'docs/txt-syntax-guide.html');
+						const html = fs.readFileSync(guidePath, 'utf-8');
+						const match = html.match(/<pre[^>]*id="full-sample-code"[^>]*>([\s\S]*?)<\/pre>/);
+						expect(match).not.toBeNull();
+						const rawSample = match![1]
+							.replace(/<[^>]+>/g, '')
+							.replace(/&gt;/g, '>')
+							.replace(/&lt;/g, '<')
+							.replace(/&amp;/g, '&')
+							.trim();
+
+						const validation = validateTxtSyntax(rawSample);
+						expect(validation).toMatchObject({ isValid: true, errors: [], warnings: [] });
+
+						const chapters = parseTxtToChapters(rawSample, {}, 'Default');
+						expect(chapters.length).toBeGreaterThanOrEqual(4);
+						const combinedHtml = chapters.map((c) => c.html).join('\n');
+						expect(combinedHtml).toContain('class="center-page"');
+						expect(combinedHtml).toContain('class="heading-box"');
+						expect(combinedHtml).toContain('class="letter-box"');
+						expect(combinedHtml).toContain('class="noteref"');
+						expect(extractTxtIllustrationTags(rawSample).map((t) => t.tag)).toContain('hinh-1');
 					});
 				});
 			});

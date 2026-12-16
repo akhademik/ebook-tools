@@ -4,6 +4,21 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-16 (Chuyển Đổi Toàn Bộ `/txt-syntax-guide` Sang Giao Diện Song Song Code TXT ↔ Preview EPUB, Thống Kê Hệ Thống & File Mẫu Tải Về)
+
+- Thêm/sửa:
+  - **Tài liệu tra cứu cú pháp (`docs/txt-syntax-guide.html`)**:
+    - Chuyển đổi toàn bộ hướng dẫn cú pháp TXT → EPUB sang bố cục thẻ 2 cột song song: **Code TXT** (đặt trong code block Solarized Dark `#073642` có highlight cú pháp) và **Preview hiển thị thực tế (EPUB)** mô phỏng đúng CSS xuất bản sách (`.dropcap`, `.main-chap`, `.side-chap`, `.heading-box` với `fieldset`/`legend` + 2 chấm tròn căn chuẩn trên đường viền, `.letter`, `.poem`, `.letter-box`, `blockquote`/`footer`, `.scene-break-*`, SVG hoa văn `___`, `[info]`, `[new]`/`[new:center]`, `[hinh-tên]`, `{n}` + `Chú thích:`).
+    - Phân tách rõ 3 loại ngắt cảnh (`#` khoảng trống, `##` dấu `*`, `###` dấu `• • •`) với hoa văn trang trí `___`, chống tràn/đè Dropcap sau `[/heading-box]` bằng clearfix (`::after { clear: both }`), đảm bảo responsive mobile và in PDF A4 (`Ctrl+P`).
+    - Gỡ bỏ bảng ma trận cũ, thay bằng **Mục 5: Thống kê có hệ thống toàn bộ các loại thẻ & Cách dùng** phân theo 5 nhóm chức năng (`Nhóm A..E`).
+    - Nâng cấp **Mục 6** thành file mẫu `.txt` hoàn chỉnh chứa đầy đủ cấu trúc lồng ghép phức tạp (`[info]`, `[new:center]`, `[new]` lồng `[heading-box]`, Dropcap tự động & `[X]`/`["A]`/`!D`, `#`/`##`/`###`/`___`, `[hinh-1]`, `~`/`>` nhiều dòng, `[letter]` lồng `~`/`>`/`[poem]`, `[letter-box]` lồng `[letter]`/`[poem]`/`___`, escape `\@`/`\___`/`\[heading-box]`/`\!D`, `Chú thích:` `{1}`/`{2}`), bổ sung nút tải file `mau-cu-phap-day-du.txt`, nút sao chép và hướng dẫn 4 bước test thực tế trên `/epub-packer`.
+  - **Kiểm thử (`tests/epub-parser.test.ts`)**:
+    - Bổ sung unit test trích xuất trực tiếp file mẫu `#full-sample-code` từ `docs/txt-syntax-guide.html`, xác nhận pass `validateTxtSyntax()` (0 lỗi, 0 cảnh báo) và `parseTxtToChapters()`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | type check ✅ (0 errors, 0 warnings) | test ✅ (565/565 pass, 24 files) | knip ✅ | build ✅ | e2e ✅ (28/28 pass) | graphify: 5322 nodes, 12001 edges, 292 communities (0 import cycles).
+- File chính bị ảnh hưởng: `docs/txt-syntax-guide.html`, `tests/epub-parser.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-15 (Cú Pháp Khung Tiêu Đề Bo Viền `[heading-box]...[/heading-box]`)
 
 - Thêm/sửa:
