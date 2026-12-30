@@ -68,6 +68,7 @@ export interface EpubFontsConfig {
 	quoteFont?: string;
 	quoteAuthorFont?: string;
 	lineBreakerId?: number;
+	wrapBoxId?: number;
 	blobs?: Record<string, Blob>;
 }
 
@@ -76,6 +77,14 @@ export interface LineBreakerTemplate {
 	name: string;
 	className: string;
 	svg: string;
+}
+
+export interface WrapBoxTemplate {
+	id: number;
+	name: string;
+	className: string;
+	outerCss: string;
+	innerCss: string;
 }
 
 export interface EpubJacketConfig {
@@ -225,6 +234,7 @@ export interface ParseTxtOptions {
 	validateSyntax?: boolean;
 	mergeBrokenParagraphs?: boolean;
 	lineBreakerId?: number;
+	wrapBoxId?: number;
 }
 
 export interface TxtSyntaxError {

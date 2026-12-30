@@ -3183,6 +3183,161 @@ Chú thích:
 						expect(extractTxtIllustrationTags(rawSample).map((t) => t.tag)).toContain('hinh-1');
 					});
 				});
+
+				describe('[wrap] block syntax, XHTML rendering, ornaments, wrapBoxId & dropcap', () => {
+					it('should parse [wrap] with @@/@/~/&gt; variants, apply wrapBoxId, keep ornaments for @@/@, preserve TOC, and auto-dropcap after [/wrap]', () => {
+						const txt = [
+							'[wrap]',
+							'@@p CHƯƠNG MỘT',
+							'@t Những Ngày Mưa Rơi Trên Đồi Thông Cũ',
+							'~t Đừng đếm những ngày đã qua.',
+							'>p — Khuyết danh',
+							'[/wrap]',
+							'Đoạn văn ngay sau khung wrap tự động dropcap.',
+							'[wrap]',
+							'@! Tiêu đề phụ không mục lục',
+							'> — Tác giả độc lập',
+							'[/wrap]',
+							'!D Đoạn này không dropcap.'
+						].join('\n');
+
+						const validation = validateTxtSyntax(txt);
+						expect(validation).toMatchObject({ isValid: true, errors: [] });
+
+						const chapters = assignSequentialChapterIds(
+							parseTxtToChapters(txt, { wrapBoxId: 4 }, 'Sách')
+						);
+						expect(chapters).toHaveLength(1);
+						expect(chapters[0].title).toBe('CHƯƠNG MỘT');
+						expect(chapters[0].html).toContain('class="wrap-box wrap-box-4"');
+
+						const meta = {
+							title: 'Wrap Box Book',
+							author: 'Tác giả',
+							language: 'vi',
+							publisher: '',
+							identifier: 'urn:uuid:wrap-box-test'
+						};
+						const ornaments = {
+							chapterOrnament: {
+								blob: new Blob([new Uint8Array([1])]),
+								fileName: 'pre-chap.png',
+								mimeType: 'image/png',
+								align: 'center' as const
+							},
+							subchapterOrnament: {
+								blob: new Blob([new Uint8Array([1])]),
+								fileName: 'pre-small-chap.png',
+								mimeType: 'image/png',
+								align: 'center' as const
+							}
+						};
+
+						// Dynamically switch wrapBoxId to 7 (Tommy style) at pack time
+						const xhtml = buildChapterXhtml(meta, chapters[0], false, '', ornaments, undefined, 7);
+
+						expect(xhtml).toContain('<div class="wrap-box-outer">');
+						expect(xhtml).toContain('<div class="wrap-box wrap-box-7">');
+						expect(xhtml).toContain('<div class="wrap-box-inner">');
+						expect(xhtml).not.toContain('wrap-box-4');
+
+						// Ornaments are injected normally for @@ and @, skipped for @!
+						expect(xhtml).toContain('<div class="chapter-ornament center">');
+						expect(xhtml).toContain('<div class="subchapter-ornament center">');
+						expect((xhtml.match(/class="subchapter-ornament/g) || []).length).toBe(1);
+
+						// Individual alignment inside wrap box is preserved
+						expect(xhtml).toContain('<h1 class="main-chap right"');
+						expect(xhtml).toContain('<h2 class="side-chap left"');
+						expect(xhtml).toContain('<blockquote class="left"><p>Đừng đếm những ngày đã qua.</p>');
+						expect(xhtml).toContain('<footer class="right">— Khuyết danh</footer>');
+
+						// Auto-dropcap applied to first paragraph right after [/wrap], NOT inside blockquote, skipped on !D
+						expect(xhtml).toContain(
+							'<p class="has-dropcap"><span class="dropcap">Đ</span>oạn văn ngay sau khung wrap tự động dropcap.</p>'
+						);
+						expect(xhtml).toContain('<p>Đoạn này không dropcap.</p>');
+						expect(xhtml).not.toContain('<span class="dropcap">Đ</span>ừng đếm');
+
+						// TOC includes @@p CHƯƠNG MỘT and @t Những Ngày..., excludes @!
+						const navXhtml = buildNavXhtml(meta, chapters);
+						expect(navXhtml).toContain('CHƯƠNG MỘT');
+						expect(navXhtml).toContain('Những Ngày Mưa Rơi Trên Đồi Thông Cũ');
+						expect(navXhtml).not.toContain('Tiêu đề phụ không mục lục');
+					});
+
+					it('should enforce strict [wrap] validation: only @@, @, ~, > variants allowed; reject plain text, escaped lines, empty [wrap], @@ on line 2+, and invalid nesting', () => {
+						// Plain text inside [wrap] -> error
+						expect(validateTxtSyntax('[wrap]\n@@ Chương 1\nĐoạn văn thường\n[/wrap]').isValid).toBe(
+							false
+						);
+						// Escaped syntax inside [wrap] -> error
+						expect(validateTxtSyntax('[wrap]\n@@ Chương 1\n\\@ Thoát\n[/wrap]').isValid).toBe(
+							false
+						);
+						// Scene break or !D or [c] inside [wrap] -> error
+						expect(validateTxtSyntax('[wrap]\n@@ Chương 1\n###\n[/wrap]').isValid).toBe(false);
+						expect(validateTxtSyntax('[wrap]\n@@ Chương 1\n___\n[/wrap]').isValid).toBe(false);
+						expect(validateTxtSyntax('[wrap]\n!D Không dropcap\n[/wrap]').isValid).toBe(false);
+						// Empty [wrap] -> error
+						expect(validateTxtSyntax('[wrap]\n[/wrap]').isValid).toBe(false);
+						// Unclosed [wrap] -> error
+						expect(validateTxtSyntax('[wrap]\n@@ Chương 1').isValid).toBe(false);
+						// Second line using @@ without ! -> error
+						expect(validateTxtSyntax('[wrap]\n@@ Chương 1\n@@ Chương 2\n[/wrap]').isValid).toBe(
+							false
+						);
+						// Disallow nesting inside [letter-box], [poem], [letter], [heading-box], or [wrap]
+						expect(
+							validateTxtSyntax('[letter-box]\n[wrap]\n@! A\n[/wrap]\n[/letter-box]').isValid
+						).toBe(false);
+						expect(validateTxtSyntax('[wrap]\n@@ A\n[poem]\nThơ\n[/poem]\n[/wrap]').isValid).toBe(
+							false
+						);
+						// Valid inside [new] and [new:center]
+						expect(
+							validateTxtSyntax(
+								'[new:center]\n[wrap]\n@@ PHẦN I\n~ Lời tựa\n>p Tác giả\n[/wrap]\n[/new]'
+							).isValid
+						).toBe(true);
+					});
+
+					it('should auto-close unclosed [wrap] and [heading-box] before plain prose, scene breaks, or next @@ chapter when validateSyntax is false', () => {
+						const txt = [
+							'[wrap]',
+							'@@ Chương A',
+							'@ Tiêu đề phụ A',
+							'Đoạn văn thường không bị nuốt vào wrap.',
+							'###',
+							'@@ Chương B',
+							'[heading-box]',
+							'@ Mục trong heading-box',
+							'Đoạn văn không bị nuốt vào heading-box.',
+							'@@ Chương C',
+							'Nội dung chương C.'
+						].join('\n');
+
+						const chapters = parseTxtToChapters(txt, { validateSyntax: false }, 'Sách');
+						expect(chapters.map((c) => c.title)).toEqual(['Chương A', 'Chương B', 'Chương C']);
+
+						// Chương A: box closed before prose and ###
+						expect(chapters[0].html).toContain('<div class="wrap-box-outer">');
+						expect(chapters[0].html).toContain(
+							'    </div>\n  </div>\n</div>\n<p>Đoạn văn thường không bị nuốt vào wrap.</p>\n<p class="scene-break-big" role="separator">• • •</p>'
+						);
+
+						// Chương B: heading-box closed before prose and before @@ Chương C
+						expect(chapters[1].html).toContain('<div class="heading-box hb-align-center">');
+						expect(chapters[1].html).toContain(
+							'  <div class="hb-body hb-body-empty"></div>\n</div>\n<p>Đoạn văn không bị nuốt vào heading-box.</p>'
+						);
+						expect(chapters[1].html).not.toContain('Chương C');
+
+						// Chương C: cleanly split into its own chapter
+						expect(chapters[2].html).toContain('<h1 class="main-chap center">Chương C</h1>');
+						expect(chapters[2].html).toContain('<p>Nội dung chương C.</p>');
+					});
+				});
 			});
 		});
 	});

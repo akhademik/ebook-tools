@@ -19,6 +19,7 @@ import {
 	validateTxtSyntax
 } from './txt-syntax-validator';
 import { renderLineBreakerHtml } from '../templates/line-breakers';
+import { getWrapBoxTemplate } from '../templates/wrap-boxes';
 
 export type { ParseTxtOptions, RawChapterItem };
 export { validateTxtSyntax };
@@ -420,6 +421,62 @@ function tryRenderLineBreakerLine(
 	return renderLineBreakerHtml(lineBreakerId, indent);
 }
 
+function formatAuthorFooterTag(
+	authorMatch: RegExpMatchArray,
+	customDefinitions: CustomDefinition[],
+	footnoteContext: FootnoteRenderContext
+): string {
+	const alignChar = authorMatch[1];
+	const authorRaw = authorMatch[2].trim();
+	const alignClass =
+		alignChar === 't'
+			? ' class="left"'
+			: alignChar === 'p'
+				? ' class="right"'
+				: alignChar === 'c'
+					? ' class="center"'
+					: '';
+	const authorFormatted = applyInlineFormatting(authorRaw, customDefinitions, footnoteContext);
+	return `<footer${alignClass}>${authorFormatted}</footer>`;
+}
+
+function parseQuoteBlockHtml(
+	preprocessedLines: Array<{ text: string; lineNum: number }>,
+	startIdx: number,
+	quoteMatch: RegExpMatchArray,
+	customDefinitions: CustomDefinition[],
+	footnoteContext: FootnoteRenderContext,
+	indent: string
+): { html: string; nextIdx: number } {
+	const alignChar = quoteMatch[1];
+	const quoteRaw = quoteMatch[2].trim();
+	const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
+	const quoteFormatted = applyInlineFormatting(quoteRaw, customDefinitions, footnoteContext);
+
+	const authorFooters: string[] = [];
+	let nextLineIdx = startIdx + 1;
+
+	while (nextLineIdx < preprocessedLines.length) {
+		const candidateRaw = preprocessedLines[nextLineIdx].text;
+		if (candidateRaw.trim() === '') {
+			break;
+		}
+		const authorMatch = candidateRaw.trim().match(/^>(t|p|c)?\s+(.+)$/);
+		if (authorMatch) {
+			authorFooters.push(formatAuthorFooterTag(authorMatch, customDefinitions, footnoteContext));
+			nextLineIdx++;
+		} else {
+			break;
+		}
+	}
+
+	const html =
+		authorFooters.length > 0
+			? `${indent}<blockquote class="${align}"><p>${quoteFormatted}</p>${authorFooters.join('')}</blockquote>\n`
+			: `${indent}<blockquote class="${align}"><p>${quoteFormatted}</p></blockquote>\n`;
+	return { html, nextIdx: nextLineIdx };
+}
+
 interface TxtParserPendingJob {
 	resolve: (chapters: RawChapterItem[]) => void;
 	reject: (error: unknown) => void;
@@ -602,7 +659,8 @@ export async function parseTxtToChaptersAsync(
 				warnings: [],
 				validateSyntax: options.validateSyntax,
 				mergeBrokenParagraphs: options.mergeBrokenParagraphs,
-				lineBreakerId: options.lineBreakerId
+				lineBreakerId: options.lineBreakerId,
+				wrapBoxId: options.wrapBoxId
 			};
 
 			try {
@@ -737,6 +795,7 @@ export function parseTxtToChapters(
 	};
 
 	const HEADING_BOX_LONG_THRESHOLD = 44;
+	const wrapBoxTemplate = getWrapBoxTemplate(options.wrapBoxId);
 	const closeHeadingBox = () => {
 		if (headingBoxLineIndex === 1 && currentChapter) {
 			currentChapter.html += `  <div class="hb-body hb-body-empty"></div>\n</div>\n`;
@@ -746,11 +805,20 @@ export function parseTxtToChapters(
 		isInsideHeadingBox = false;
 		headingBoxLineIndex = 0;
 	};
+	const closeWrapBox = () => {
+		if (wrapBoxLineIndex > 0 && currentChapter) {
+			currentChapter.html += `    </div>\n  </div>\n</div>\n`;
+		}
+		isInsideWrapBox = false;
+		wrapBoxLineIndex = 0;
+	};
 
 	const blockStack: string[] = [];
 	let isInsideLetterBox = false;
 	let isInsideHeadingBox = false;
 	let headingBoxLineIndex = 0;
+	let isInsideWrapBox = false;
+	let wrapBoxLineIndex = 0;
 	let isInsideNewBlock = false;
 	let isInsideNewCenterBlock = false;
 	let isInsideInfoBlock = false;
@@ -774,6 +842,121 @@ export function parseTxtToChapters(
 			continue;
 		}
 
+		// Handle wrap closing tag
+		if (/^\[\/wrap\]$/i.test(stripped)) {
+			if (isInsideWrapBox) {
+				closeWrapBox();
+			}
+			lineIdx++;
+			continue;
+		}
+
+		if (isInsideWrapBox) {
+			if (stripped === '') {
+				lineIdx++;
+				continue;
+			}
+
+			const ensureWrapOpened = (startsNewChapter: boolean, chapterTitle?: string) => {
+				if (wrapBoxLineIndex > 0) {
+					return ensureChapterOpen();
+				}
+				if (startsNewChapter) {
+					currentChapter = {
+						title: chapterTitle || `Chương ${chapters.length + 1}`,
+						html: '',
+						sources: ['File TXT'],
+						isChapter: true,
+						firstSourcePageNum: chapters.length + 1,
+						hasCustomTitle: true,
+						features: { preserveParagraphs }
+					};
+					chapters.push(currentChapter);
+				}
+				const activeChapter = ensureChapterOpen();
+				activeChapter.html += `<div class="wrap-box-outer">\n  <div class="wrap-box ${wrapBoxTemplate.className}">\n    <div class="wrap-box-inner">\n`;
+				return activeChapter;
+			};
+
+			const wrapHeadingMatch = stripped.match(/^(@{1,2})(!)?(t|p)?\s+(.+)$/);
+			if (wrapHeadingMatch) {
+				const atCount = wrapHeadingMatch[1].length;
+				const isNoToc = wrapHeadingMatch[2] === '!';
+				if (wrapBoxLineIndex > 0 && atCount === 2 && !isNoToc) {
+					// Missing [/wrap] before next chapter heading: close box and parse heading normally
+					closeWrapBox();
+				} else {
+					const alignChar = wrapHeadingMatch[3];
+					const titleRaw = wrapHeadingMatch[4].trim();
+					const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
+					const titleFormatted = applyInlineFormatting(
+						titleRaw,
+						customDefinitions,
+						footnoteContext
+					);
+					const titlePlain = stripHtmlTags(titleFormatted);
+					const tocClass = isNoToc ? ' no-toc' : '';
+					const headingLevel = atCount === 2 ? 1 : 2;
+					const chapClass = atCount === 2 ? 'main-chap' : 'side-chap';
+					const startsNewChapter =
+						wrapBoxLineIndex === 0 && atCount === 2 && !isNoToc && !isInsideNewBlock;
+
+					const activeChapter = ensureWrapOpened(startsNewChapter, titlePlain);
+					activeChapter.features = { ...activeChapter.features, hasHeadings: true };
+					if (
+						wrapBoxLineIndex === 0 &&
+						isInsideNewBlock &&
+						!isNoToc &&
+						!activeChapter.hasCustomTitle
+					) {
+						activeChapter.title = titlePlain || `Chương ${chapters.length}`;
+						activeChapter.hasCustomTitle = true;
+					}
+					activeChapter.html += `      <h${headingLevel} class="${chapClass} ${align}${tocClass}">${titleFormatted}</h${headingLevel}>\n`;
+					wrapBoxLineIndex++;
+					lineIdx++;
+					continue;
+				}
+			} else {
+				const wrapQuoteMatch = stripped.match(/^~(t|p)?\s+(.+)$/);
+				if (wrapQuoteMatch) {
+					const activeChapter = ensureWrapOpened(false);
+					activeChapter.features = { ...activeChapter.features, hasQuotes: true };
+					const { html, nextIdx } = parseQuoteBlockHtml(
+						preprocessedLines,
+						lineIdx,
+						wrapQuoteMatch,
+						customDefinitions,
+						footnoteContext,
+						'      '
+					);
+					activeChapter.html += html;
+					wrapBoxLineIndex++;
+					lineIdx = nextIdx;
+					continue;
+				}
+
+				const wrapAuthorMatch = stripped.match(/^>(t|p|c)?\s+(.+)$/);
+				if (wrapAuthorMatch) {
+					const activeChapter = ensureWrapOpened(false);
+					activeChapter.features = { ...activeChapter.features, hasQuotes: true };
+					const footerHtml = formatAuthorFooterTag(
+						wrapAuthorMatch,
+						customDefinitions,
+						footnoteContext
+					);
+					activeChapter.html += `      <blockquote class="center">${footerHtml}</blockquote>\n`;
+					wrapBoxLineIndex++;
+					lineIdx++;
+					continue;
+				}
+
+				// Non-wrap syntax (e.g. plain prose, ###, [new]) when validateSyntax is disabled:
+				// close the unclosed [wrap] box and let the normal parser process this line.
+				closeWrapBox();
+			}
+		}
+
 		// Handle heading-box closing tag
 		if (/^\[\/heading-box\]$/i.test(stripped)) {
 			if (isInsideHeadingBox) {
@@ -793,65 +976,61 @@ export function parseTxtToChapters(
 			if (boxHeadingMatch) {
 				const atCount = boxHeadingMatch[1].length;
 				const isNoToc = boxHeadingMatch[2] === '!';
-				const alignChar = boxHeadingMatch[3];
-				const titleRaw = boxHeadingMatch[4].trim();
-				const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
-				const titleFormatted = applyInlineFormatting(titleRaw, customDefinitions, footnoteContext);
-				const titlePlain = stripHtmlTags(titleFormatted);
-				const tocClass = isNoToc ? ' no-toc' : '';
-				const headingLevel = atCount === 2 ? 1 : 2;
-				const chapClass = atCount === 2 ? 'main-chap' : 'side-chap';
+				if (headingBoxLineIndex > 0 && atCount === 2 && !isNoToc) {
+					// Missing [/heading-box] before next chapter heading: close box and parse heading normally
+					closeHeadingBox();
+				} else {
+					const alignChar = boxHeadingMatch[3];
+					const titleRaw = boxHeadingMatch[4].trim();
+					const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
+					const titleFormatted = applyInlineFormatting(
+						titleRaw,
+						customDefinitions,
+						footnoteContext
+					);
+					const titlePlain = stripHtmlTags(titleFormatted);
+					const tocClass = isNoToc ? ' no-toc' : '';
+					const headingLevel = atCount === 2 ? 1 : 2;
+					const chapClass = atCount === 2 ? 'main-chap' : 'side-chap';
 
-				if (headingBoxLineIndex === 0) {
-					if (atCount === 2 && !isNoToc && !isInsideNewBlock) {
-						currentChapter = {
-							title: titlePlain || `Chương ${chapters.length + 1}`,
-							html: '',
-							sources: ['File TXT'],
-							isChapter: true,
-							firstSourcePageNum: chapters.length + 1,
-							hasCustomTitle: true,
-							features: { preserveParagraphs, hasHeadings: true }
-						};
-						chapters.push(currentChapter);
+					if (headingBoxLineIndex === 0) {
+						if (atCount === 2 && !isNoToc && !isInsideNewBlock) {
+							currentChapter = {
+								title: titlePlain || `Chương ${chapters.length + 1}`,
+								html: '',
+								sources: ['File TXT'],
+								isChapter: true,
+								firstSourcePageNum: chapters.length + 1,
+								hasCustomTitle: true,
+								features: { preserveParagraphs, hasHeadings: true }
+							};
+							chapters.push(currentChapter);
+						} else {
+							const activeChapter = ensureChapterOpen();
+							activeChapter.features = { ...activeChapter.features, hasHeadings: true };
+							if (isInsideNewBlock && !isNoToc && !activeChapter.hasCustomTitle) {
+								activeChapter.title = titlePlain || `Chương ${chapters.length}`;
+								activeChapter.hasCustomTitle = true;
+							}
+						}
+						const activeChapter = ensureChapterOpen();
+						const longClass = titlePlain.length > HEADING_BOX_LONG_THRESHOLD ? ' hb-long' : '';
+						activeChapter.html += `<div class="heading-box hb-align-${align}${longClass}">\n  <table class="hb-top">\n    <tr>\n      <td class="hb-top-left"><div class="hb-line hb-line-left"><div class="hb-dot"></div></div></td>\n      <td class="hb-top-center"><h${headingLevel} class="${chapClass} heading-box-kicker${tocClass}">${titleFormatted}</h${headingLevel}></td>\n      <td class="hb-top-right"><div class="hb-line hb-line-right"><div class="hb-dot"></div></div></td>\n    </tr>\n  </table>\n`;
 					} else {
 						const activeChapter = ensureChapterOpen();
-						activeChapter.features = { ...activeChapter.features, hasHeadings: true };
-						if (isInsideNewBlock && !isNoToc && !activeChapter.hasCustomTitle) {
-							activeChapter.title = titlePlain || `Chương ${chapters.length}`;
-							activeChapter.hasCustomTitle = true;
+						if (headingBoxLineIndex === 1) {
+							activeChapter.html += `  <div class="hb-body">\n`;
 						}
+						activeChapter.html += `    <h${headingLevel} class="${chapClass} ${align}${tocClass} heading-box-title">${titleFormatted}</h${headingLevel}>\n`;
 					}
-					const activeChapter = ensureChapterOpen();
-					const longClass = titlePlain.length > HEADING_BOX_LONG_THRESHOLD ? ' hb-long' : '';
-					activeChapter.html += `<div class="heading-box hb-align-${align}${longClass}">\n  <table class="hb-top">\n    <tr>\n      <td class="hb-top-left"><div class="hb-line hb-line-left"><div class="hb-dot"></div></div></td>\n      <td class="hb-top-center"><h${headingLevel} class="${chapClass} heading-box-kicker${tocClass}">${titleFormatted}</h${headingLevel}></td>\n      <td class="hb-top-right"><div class="hb-line hb-line-right"><div class="hb-dot"></div></div></td>\n    </tr>\n  </table>\n`;
-				} else {
-					const activeChapter = ensureChapterOpen();
-					if (headingBoxLineIndex === 1) {
-						activeChapter.html += `  <div class="hb-body">\n`;
-					}
-					activeChapter.html += `    <h${headingLevel} class="${chapClass} ${align}${tocClass} heading-box-title">${titleFormatted}</h${headingLevel}>\n`;
+					headingBoxLineIndex++;
+					lineIdx++;
+					continue;
 				}
-				headingBoxLineIndex++;
-				lineIdx++;
-				continue;
-			}
-
-			// Fallback when validateSyntax is disabled: keep non-heading text well-formed
-			if (headingBoxLineIndex > 0) {
-				const activeChapter = ensureChapterOpen();
-				if (headingBoxLineIndex === 1) {
-					activeChapter.html += `  <div class="hb-body">\n`;
-				}
-				const formatted = applyInlineFormatting(
-					origLine.trim(),
-					customDefinitions,
-					footnoteContext
-				);
-				activeChapter.html += `    <p>${formatted}</p>\n`;
-				headingBoxLineIndex++;
-				lineIdx++;
-				continue;
+			} else {
+				// Non-heading line when validateSyntax is disabled:
+				// close [heading-box] and let the normal parser handle this line.
+				closeHeadingBox();
 			}
 		}
 
@@ -866,6 +1045,10 @@ export function parseTxtToChapters(
 			if (isInsideHeadingBox) {
 				Logger.warn('[epub-parser]', 'thiếu mã đóng heading-box');
 				closeHeadingBox();
+			}
+			if (isInsideWrapBox) {
+				Logger.warn('[epub-parser]', 'thiếu mã đóng wrap');
+				closeWrapBox();
 			}
 
 			if (isInsideLetterBox) {
@@ -955,73 +1138,28 @@ export function parseTxtToChapters(
 			const quoteMatch = stripped.match(/^~(t|p)?\s+(.+)$/);
 			if (quoteMatch) {
 				const activeChapter = ensureChapterOpen();
-				const alignChar = quoteMatch[1];
-				const quoteRaw = quoteMatch[2].trim();
-				const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
-				const quoteFormatted = applyInlineFormatting(quoteRaw, customDefinitions, footnoteContext);
-
-				const authorFooters: string[] = [];
-				let nextLineIdx = lineIdx + 1;
-
-				while (nextLineIdx < preprocessedLines.length) {
-					const candidateRaw = preprocessedLines[nextLineIdx].text;
-					if (candidateRaw.trim() === '') {
-						// Khoảng trắng liền kề sau ~ hoặc giữa các > sẽ break liền mạch
-						break;
-					}
-					const authorMatch = candidateRaw.trim().match(/^>(t|p|c)?\s+(.+)$/);
-					if (authorMatch) {
-						const alignChar = authorMatch[1];
-						const authorRaw = authorMatch[2].trim();
-						const alignClass =
-							alignChar === 't'
-								? ' class="left"'
-								: alignChar === 'p'
-									? ' class="right"'
-									: alignChar === 'c'
-										? ' class="center"'
-										: '';
-						const authorFormatted = applyInlineFormatting(
-							authorRaw,
-							customDefinitions,
-							footnoteContext
-						);
-						authorFooters.push(`<footer${alignClass}>${authorFormatted}</footer>`);
-						nextLineIdx++;
-					} else {
-						break;
-					}
-				}
-
-				if (authorFooters.length > 0) {
-					activeChapter.html += `  <blockquote class="${align}"><p>${quoteFormatted}</p>${authorFooters.join('')}</blockquote>\n`;
-					lineIdx = nextLineIdx;
-				} else {
-					activeChapter.html += `  <blockquote class="${align}"><p>${quoteFormatted}</p></blockquote>\n`;
-					lineIdx++;
-				}
+				const { html, nextIdx } = parseQuoteBlockHtml(
+					preprocessedLines,
+					lineIdx,
+					quoteMatch,
+					customDefinitions,
+					footnoteContext,
+					'  '
+				);
+				activeChapter.html += html;
+				lineIdx = nextIdx;
 				continue;
 			}
 
 			const standaloneAuthorMatch = stripped.match(/^>(t|p|c)?\s+(.+)$/);
 			if (standaloneAuthorMatch) {
 				const activeChapter = ensureChapterOpen();
-				const alignChar = standaloneAuthorMatch[1];
-				const authorRaw = standaloneAuthorMatch[2].trim();
-				const alignClass =
-					alignChar === 't'
-						? ' class="left"'
-						: alignChar === 'p'
-							? ' class="right"'
-							: alignChar === 'c'
-								? ' class="center"'
-								: '';
-				const authorFormatted = applyInlineFormatting(
-					authorRaw,
+				const footerHtml = formatAuthorFooterTag(
+					standaloneAuthorMatch,
 					customDefinitions,
 					footnoteContext
 				);
-				activeChapter.html += `  <blockquote class="center"><footer${alignClass}>${authorFormatted}</footer></blockquote>\n`;
+				activeChapter.html += `  <blockquote class="center">${footerHtml}</blockquote>\n`;
 				lineIdx++;
 				continue;
 			}
@@ -1119,6 +1257,13 @@ export function parseTxtToChapters(
 			continue;
 		}
 
+		if (/^\[wrap\]$/i.test(stripped)) {
+			isInsideWrapBox = true;
+			wrapBoxLineIndex = 0;
+			lineIdx++;
+			continue;
+		}
+
 		if (/^\[letter-box\]$/i.test(stripped)) {
 			isInsideLetterBox = true;
 			const activeChapter = ensureChapterOpen();
@@ -1202,51 +1347,16 @@ export function parseTxtToChapters(
 		const quoteMatch = stripped.match(/^~(t|p)?\s+(.+)$/);
 		if (quoteMatch) {
 			const activeChapter = ensureChapterOpen();
-			const alignChar = quoteMatch[1];
-			const quoteRaw = quoteMatch[2].trim();
-			const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
-			const quoteFormatted = applyInlineFormatting(quoteRaw, customDefinitions, footnoteContext);
-
-			const authorFooters: string[] = [];
-			let nextLineIdx = lineIdx + 1;
-
-			while (nextLineIdx < preprocessedLines.length) {
-				const candidateRaw = preprocessedLines[nextLineIdx].text;
-				if (candidateRaw.trim() === '') {
-					// Khoảng trắng liền kề sau ~ hoặc giữa các > sẽ break liền mạch
-					break;
-				}
-				const authorMatch = candidateRaw.trim().match(/^>(t|p|c)?\s+(.+)$/);
-				if (authorMatch) {
-					const alignChar = authorMatch[1];
-					const authorRaw = authorMatch[2].trim();
-					const alignClass =
-						alignChar === 't'
-							? ' class="left"'
-							: alignChar === 'p'
-								? ' class="right"'
-								: alignChar === 'c'
-									? ' class="center"'
-									: '';
-					const authorFormatted = applyInlineFormatting(
-						authorRaw,
-						customDefinitions,
-						footnoteContext
-					);
-					authorFooters.push(`<footer${alignClass}>${authorFormatted}</footer>`);
-					nextLineIdx++;
-				} else {
-					break;
-				}
-			}
-
-			if (authorFooters.length > 0) {
-				activeChapter.html += `<blockquote class="${align}"><p>${quoteFormatted}</p>${authorFooters.join('')}</blockquote>\n`;
-				lineIdx = nextLineIdx;
-			} else {
-				activeChapter.html += `<blockquote class="${align}"><p>${quoteFormatted}</p></blockquote>\n`;
-				lineIdx++;
-			}
+			const { html, nextIdx } = parseQuoteBlockHtml(
+				preprocessedLines,
+				lineIdx,
+				quoteMatch,
+				customDefinitions,
+				footnoteContext,
+				''
+			);
+			activeChapter.html += html;
+			lineIdx = nextIdx;
 			continue;
 		}
 
@@ -1334,6 +1444,11 @@ export function parseTxtToChapters(
 	if (isInsideHeadingBox) {
 		Logger.warn('[epub-parser]', 'thiếu mã đóng heading-box');
 		closeHeadingBox();
+	}
+
+	if (isInsideWrapBox) {
+		Logger.warn('[epub-parser]', 'thiếu mã đóng wrap');
+		closeWrapBox();
 	}
 
 	if (isInsideLetterBox) {

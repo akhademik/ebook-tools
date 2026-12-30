@@ -809,10 +809,16 @@ function convertHeadingElementToTxt(
 	return title ? `${prefix} ${title}` : '';
 }
 
-function convertHeadingBoxDom(el: DomElementNode, ctx?: InlineRenderContext): string {
+interface ExtractedBoxResult {
+	boxText: string;
+	trailingNodes: DomNode[];
+}
+
+function convertHeadingBoxDom(el: DomElementNode, ctx?: InlineRenderContext): ExtractedBoxResult {
 	const topTable = findElements(el, (n) => n.tag === 'table' && hasClass(n, 'hb-top'))[0];
 	if (topTable) {
 		const lines: string[] = [];
+		const trailingNodes: DomNode[] = [];
 		const boxAlignClass = hasClass(el, 'hb-align-left')
 			? 'left'
 			: hasClass(el, 'hb-align-right')
@@ -850,12 +856,16 @@ function convertHeadingBoxDom(el: DomElementNode, ctx?: InlineRenderContext): st
 					const hPrefix = isHeadingExcludedFromToc(child.rawAttrs, child, ctx) ? '@!' : '@';
 					const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
 					if (title) lines.push(`${hPrefix} ${title}`);
+				} else {
+					trailingNodes.push(child);
 				}
 			}
 		}
 
-		if (lines.length === 0) return '';
-		return `[heading-box]\n${lines.join('\n')}\n[/heading-box]`;
+		return {
+			boxText: lines.length > 0 ? `[heading-box]\n${lines.join('\n')}\n[/heading-box]` : '',
+			trailingNodes
+		};
 	}
 
 	const fieldset =
@@ -863,9 +873,10 @@ function convertHeadingBoxDom(el: DomElementNode, ctx?: InlineRenderContext): st
 			? el
 			: findElements(el, (n) => n.tag === 'fieldset' && hasClass(n, 'heading-box'))[0] ||
 				findElements(el, (n) => n.tag === 'fieldset')[0];
-	if (!fieldset) return '';
+	if (!fieldset) return { boxText: '', trailingNodes: [] };
 
 	const lines: string[] = [];
+	const trailingNodes: DomNode[] = [];
 
 	const legendEl = fieldset.children.find(
 		(c): c is DomElementNode => c.type === 'element' && c.tag === 'legend'
@@ -915,11 +926,54 @@ function convertHeadingBoxDom(el: DomElementNode, ctx?: InlineRenderContext): st
 			const hPrefix = isHeadingExcludedFromToc(child.rawAttrs, child, ctx) ? '@!' : '@';
 			const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
 			if (title) lines.push(`${hPrefix} ${title}`);
+		} else {
+			trailingNodes.push(child);
 		}
 	}
 
-	if (lines.length === 0) return '';
-	return `[heading-box]\n${lines.join('\n')}\n[/heading-box]`;
+	return {
+		boxText: lines.length > 0 ? `[heading-box]\n${lines.join('\n')}\n[/heading-box]` : '',
+		trailingNodes
+	};
+}
+
+function convertWrapBoxDom(el: DomElementNode, ctx?: InlineRenderContext): ExtractedBoxResult {
+	const innerEl =
+		findElements(el, (n) => n.tag === 'div' && hasClass(n, 'wrap-box-inner'))[0] ||
+		findElements(el, (n) => n.tag === 'div' && hasClass(n, 'wrap-box'))[0] ||
+		el;
+
+	const lines: string[] = [];
+	const trailingNodes: DomNode[] = [];
+	for (const child of innerEl.children) {
+		if (child.type !== 'element') continue;
+		if (hasAnyClass(child, ['chapter-ornament', 'subchapter-ornament'])) {
+			continue;
+		}
+		if (child.tag === 'h1' || child.tag === 'h2') {
+			const line = convertHeadingElementToTxt(
+				child.rawAttrs,
+				child,
+				child.tag === 'h1' ? 1 : 2,
+				ctx
+			);
+			if (line) lines.push(line);
+		} else if (/^h[3-6]$/.test(child.tag)) {
+			const hPrefix = isHeadingExcludedFromToc(child.rawAttrs, child, ctx) ? '@!' : '@';
+			const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
+			if (title) lines.push(`${hPrefix} ${title}`);
+		} else if (child.tag === 'blockquote') {
+			const bq = convertBlockquoteDom(child, ctx);
+			if (bq) lines.push(bq);
+		} else {
+			trailingNodes.push(child);
+		}
+	}
+
+	return {
+		boxText: lines.length > 0 ? `[wrap]\n${lines.join('\n')}\n[/wrap]` : '',
+		trailingNodes
+	};
 }
 
 function isBlockquoteFooterElement(el: DomElementNode): boolean {
@@ -1284,7 +1338,7 @@ function renderTableRowDom(tr: DomElementNode, ctx?: InlineRenderContext): strin
 }
 
 const TXT_SYNTAX_LINE_COLLISION_RE =
-	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|heading-box|info)\]$)/iu;
+	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|heading-box|wrap|info)\]$)/iu;
 
 function escapeProseTxtSyntaxLines(text: string): string {
 	if (!text) return '';
@@ -1466,16 +1520,39 @@ function renderNodesToSegments(
 			(tag === 'fieldset' && hasClass(node, 'heading-box'))
 		) {
 			flushInlineBuffer();
-			const hb = convertHeadingBoxDom(node, ctx);
-			if (hb) {
+			const { boxText, trailingNodes } = convertHeadingBoxDom(node, ctx);
+			if (boxText) {
 				outSegments.push({
 					kind: 'block',
-					text: hb,
+					text: boxText,
 					preserveFormatting: true
 				});
 				dropcapState.afterAutoDropcapTrigger = !dropcapState.disableAutoDropcap;
 			} else {
 				dropcapState.afterAutoDropcapTrigger = false;
+			}
+			if (trailingNodes.length > 0) {
+				renderNodesToSegments(trailingNodes, outSegments, ctx, allowLineBreaker, dropcapState);
+			}
+			continue;
+		}
+
+		// 3a. [wrap] container
+		if (tag === 'div' && (hasClass(node, 'wrap-box-outer') || hasClass(node, 'wrap-box'))) {
+			flushInlineBuffer();
+			const { boxText, trailingNodes } = convertWrapBoxDom(node, ctx);
+			if (boxText) {
+				outSegments.push({
+					kind: 'block',
+					text: boxText,
+					preserveFormatting: true
+				});
+				dropcapState.afterAutoDropcapTrigger = !dropcapState.disableAutoDropcap;
+			} else {
+				dropcapState.afterAutoDropcapTrigger = false;
+			}
+			if (trailingNodes.length > 0) {
+				renderNodesToSegments(trailingNodes, outSegments, ctx, allowLineBreaker, dropcapState);
 			}
 			continue;
 		}

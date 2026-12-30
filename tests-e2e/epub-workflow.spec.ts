@@ -688,10 +688,10 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			'Mẫu 15'
 		]);
 
-		// Verify left-column selector order: h1, h2, h2-sub, line-breaker, dropcap, quote, quote-author
+		// Verify left-column selector order: h1, h2, h2-sub, line-breaker, dropcap, quote, quote-author, wrap-box
 		const leftSelectIds = await page
 			.locator(
-				'#h1-font-select, #h2-font-select, #h2-sub-font-select, #line-breaker-select, #dropcap-font-select, #quote-font-select, #quote-author-font-select'
+				'#h1-font-select, #h2-font-select, #h2-sub-font-select, #line-breaker-select, #dropcap-font-select, #quote-font-select, #quote-author-font-select, #wrap-box-select'
 			)
 			.evaluateAll((els) => els.map((el) => el.id));
 		expect(leftSelectIds).toEqual([
@@ -701,23 +701,25 @@ test.describe('Ebook Tools End-to-End Browser Workflows', () => {
 			'line-breaker-select',
 			'dropcap-font-select',
 			'quote-font-select',
-			'quote-author-font-select'
+			'quote-author-font-select',
+			'wrap-box-select'
 		]);
 
-		// Verify preview displays line-breaker-1 after H2 Sub and before the Dropcap paragraph & quote
+		// Verify preview displays line-breaker-1 after H2 Sub and before the Dropcap paragraph & wrapped quote
 		const previewBreaker = page.locator('.line-breaker-preview');
 		await expect(previewBreaker).toHaveClass(/line-breaker-1/);
 		await expect(previewBreaker.locator('svg')).toBeVisible();
 		const previewOrderOk = await previewBreaker.evaluate((el) => {
 			const prev = el.previousElementSibling;
 			const next = el.nextElementSibling;
-			const quote = next?.nextElementSibling;
+			const wrapOuter = next?.nextElementSibling;
+			const quote = wrapOuter?.querySelector('blockquote');
 			return Boolean(
 				prev?.tagName === 'H2' &&
 				next?.tagName === 'P' &&
 				next.querySelector('.dropcap') &&
-				quote?.tagName === 'BLOCKQUOTE' &&
-				quote.textContent?.includes('Sự giản dị')
+				wrapOuter?.classList.contains('wrap-box-outer') &&
+				quote?.textContent?.includes('Sự giản dị')
 			);
 		});
 		expect(previewOrderOk).toBe(true);
