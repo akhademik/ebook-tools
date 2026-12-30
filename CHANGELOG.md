@@ -4,6 +4,22 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-30 (Bổ Sung Cú Pháp `[wrap]...[/wrap]`, 9 Mẫu Khung Bọc EPUB, Bộ Chọn & Preview Trực Tiếp)
+
+- Thêm/sửa:
+  - **Templates & Types (`src/lib/epub-packer/templates/wrap-boxes.ts`, `src/lib/types/epub.type.ts`)**:
+    - Thêm `WrapBoxTemplate`, `wrapBoxId` vào `EpubFontsConfig` và `ParseTxtOptions`, xây dựng 9 mẫu khung bọc chuẩn EPUB (`wrap-box-1`..`wrap-box-9`, gồm Oval Mộc Bản, Khâu Nét Đứt, Cartouche Bo Mềm, Thẻ Lá Bất Đối Xứng, Ấn Triện Đen, Lá Nửa Đen–Xám Chéo, Lá Cờ Tommy, Cánh Buồm Ngược, Lá Đứt + Ấn Đen) cùng `getWrapBoxCss()` tuân thủ CSS specificity tăng dần.
+  - **Validator, Parser & Builders (`txt-syntax-validator.ts`, `txt-parser.ts`, `chapter-builder.ts`, `stylesheet-builder.ts`, `zip-writer.ts`, state)**:
+    - Hỗ trợ `[wrap]...[/wrap]` chỉ cho phép `@@`, `@`, `~`, `>` (kèm `!`, `t`, `p`, `c`; từ chối văn bản thường, escape, khối rỗng, `@@` từ dòng 2 trở đi và lồng khối không hợp lệ).
+    - Giữ nguyên hỗ trợ ornament (`chapter-ornament` / `subchapter-ornament`) cho `@@`/`@` bên trong `[wrap]`, bảo toàn auto-Dropcap cho đoạn văn ngay dưới `[/wrap]` và cập nhật động `wrapBoxId` qua `applyWrapBoxSelection()`.
+  - **UI Preview, EPUB → TXT & Tài liệu (`EpubFontSettingsSection.svelte`, `epub-to-txt.ts`, `EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`, `docs/wrap-box-preview.html`)**:
+    - Thêm ô chọn `Mẫu Khung Bọc ([wrap])` (nhãn `Mẫu 1`..`Mẫu 9`) ở cuối mục chọn phông chữ và bọc khối trích dẫn (`~`/`>`) ở cuối khung xem trước trực tiếp trong `EpubFontSettingsSection.svelte`.
+    - Hỗ trợ chuyển ngược `.wrap-box-outer` / `.wrap-box` về `[wrap]...[/wrap]` trong `epub-to-txt.ts` và bổ sung test parser, CSS specificity, round-trip.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | check ✅ (0 errors, 0 warnings) | test ✅ (572/572 pass, 24 files) | knip ✅ | build ✅ | e2e ⚠️ (bị chặn do môi trường thiếu Chromium của Playwright) | graphify: 5334 nodes, 12051 edges, 280 communities.
+- File chính bị ảnh hưởng: `src/lib/types/epub.type.ts`, `src/lib/epub-packer/templates/wrap-boxes.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`, `src/lib/epub-packer/builders/zip-writer.ts`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-packer/state/epub-fonts-state.svelte.ts`, `src/lib/epub-packer/state/epub-source-state.svelte.ts`, `src/lib/epub-packer/epub-state.svelte.ts`, `src/lib/epub-packer/components/EpubFontSettingsSection.svelte`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `src/lib/epub-to-txt/epub-to-txt.ts`, `docs/txt-syntax-guide.html`, `tests/epub-parser.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-16 (Tái Thiết Kế `[heading-box]` Dạng `table.hb-top` + `div.hb-body` Tương Thích E-Reader)
 
 - Thêm/sửa:

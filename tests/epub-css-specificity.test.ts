@@ -54,6 +54,7 @@ import {
 	getDynamicCss,
 	buildJacketCss
 } from '../src/lib/epub-packer/builders/stylesheet-builder';
+import { getWrapBoxCss } from '../src/lib/epub-packer/templates/wrap-boxes';
 import { buildContentOpf } from '../src/lib/epub-packer/xml-builders/opf-builder';
 import { buildNavXhtml } from '../src/lib/epub-packer/xml-builders/nav-builder';
 import { buildChapterXhtml } from '../src/lib/epub-packer/xml-builders/chapter-builder';
@@ -775,5 +776,54 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		expect(css).toContain('.hb-long .heading-box-kicker {');
 		expect(css).toContain('.heading-box .heading-box-title + .heading-box-title {');
 		expect(findDescendingSpecificityErrors(css)).toEqual([]);
+	});
+
+	it('should emit only selected wrapBoxId CSS and keep zero descending specificity errors across all 9 wrap-box templates with fonts, quotes, and ornaments', () => {
+		const chapters: EpubChapterItem[] = [
+			{
+				xmlId: 'ch1',
+				fileName: 'chap_01',
+				title: 'Chương 1',
+				html: '<div class="wrap-box-outer"><div class="wrap-box wrap-box-1"><div class="wrap-box-inner"><h1 class="main-chap right">Chương 1</h1><h2 class="side-chap left">Phụ 1</h2><h2 class="side-chap center h2-sub">Phụ 2</h2><blockquote class="left"><p>Trích dẫn</p><footer class="right">Tác giả</footer></blockquote></div></div></div>',
+				features: { hasHeadings: true, hasQuotes: true }
+			}
+		];
+		const fonts: EpubFontsConfig = {
+			h1Font: 'Bookerly',
+			h2Font: 'absolute-regular',
+			h2SubFont: 'downtown-regular',
+			dropcapFont: 'Bookerly',
+			quoteFont: 'absolute-regular',
+			quoteAuthorFont: 'downtown-regular'
+		};
+		const ornaments: OrnamentsConfig = {
+			chapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn1.png',
+				mimeType: 'image/png'
+			},
+			subchapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn2.png',
+				mimeType: 'image/png'
+			}
+		};
+
+		for (let id = 1; id <= 9; id++) {
+			const wrapCss = getWrapBoxCss(id);
+			expect(wrapCss).toContain('width: auto;');
+			expect(wrapCss).toContain('max-width: 100%;');
+			expect(wrapCss).not.toContain('min-width:');
+
+			const css = prepareFinalCss(chapters, undefined, { ...fonts, wrapBoxId: id }, ornaments);
+			expect(css).toContain(`.wrap-box-${id} {`);
+			expect(css).toContain(`.wrap-box-${id} .wrap-box-inner {`);
+			expect(findDescendingSpecificityErrors(css)).toEqual([]);
+		}
+
+		// Selecting wrapBoxId 7 omits other wrap-box-N rules
+		const css7 = prepareFinalCss(chapters, undefined, { ...fonts, wrapBoxId: 7 }, ornaments);
+		expect(css7).not.toContain('.wrap-box-1 {');
+		expect(css7).not.toContain('.wrap-box-9 {');
 	});
 });

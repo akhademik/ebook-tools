@@ -2,6 +2,7 @@
 	import FontSelect from '$lib/components/FontSelect.svelte';
 	import { findFont } from '$lib/epub-packer/templates/fonts';
 	import { getLineBreakerTemplate, LINE_BREAKERS } from '$lib/epub-packer/templates/line-breakers';
+	import { getWrapBoxTemplate, WRAP_BOXES } from '$lib/epub-packer/templates/wrap-boxes';
 	import type { EpubState } from '../epub-state.svelte';
 
 	interface Props {
@@ -29,6 +30,7 @@
 		epubState.fonts.quoteAuthorFont !== 'default' ? findFont(epubState.fonts.quoteAuthorFont) : null
 	);
 	const selectedLineBreaker = $derived(getLineBreakerTemplate(epubState.fonts.lineBreakerId));
+	const selectedWrapBox = $derived(getWrapBoxTemplate(epubState.fonts.wrapBoxId));
 </script>
 
 <div class="animate-fade-in">
@@ -86,6 +88,23 @@
 					bind:value={epubState.fonts.quoteAuthorFont}
 				/>
 			</div>
+			<div>
+				<label
+					for="wrap-box-select"
+					class="block text-[13px] font-semibold text-text-color mb-1.5 font-sans"
+				>
+					Mẫu Khung Bọc ([wrap])
+				</label>
+				<select
+					id="wrap-box-select"
+					bind:value={epubState.fonts.wrapBoxId}
+					class="w-full h-11 rounded-[10px] border border-field-border bg-panel-2 text-text-color px-3.5 text-sm font-medium focus:border-accent-color outline-none transition-colors cursor-pointer"
+				>
+					{#each WRAP_BOXES as box (box.id)}
+						<option value={box.id}>{box.name}</option>
+					{/each}
+				</select>
+			</div>
 		</div>
 
 		<!-- Cột 2: Khung Xem trước hiển thị nội dung chương -->
@@ -140,27 +159,30 @@
 					khoảng trắng, nét chữ và đường phân cách đều có nhịp thở riêng. Khi mọi chi tiết hòa hợp
 					với nhau, mắt người đọc sẽ trôi theo câu chữ một cách tự nhiên mà chẳng cần phải gắng sức.
 				</p>
-				<blockquote
-					class="my-6 mx-auto border-l-0 text-center"
-					style="display: table; margin: 1.5em auto; text-align: center;"
-				>
-					<p
-						class="text-base sm:text-lg leading-relaxed"
-						style="font-family: {quoteFontInfo
-							? `"${quoteFontInfo.id}", "${quoteFontInfo.cssFamily}", "${quoteFontInfo.name}", sans-serif`
-							: `'Bookerly', serif`}; text-align: center; margin-bottom: 0.4em;"
-					>
-						“Sự giản dị chính là đỉnh cao của nét tinh tế.”
-					</p>
-					<footer
-						class="text-sm sm:text-base block"
-						style="font-family: {quoteAuthorFontInfo
-							? `"${quoteAuthorFontInfo.id}", "${quoteAuthorFontInfo.cssFamily}", "${quoteAuthorFontInfo.name}", sans-serif`
-							: `'Bookerly', serif`}; text-align: right;"
-					>
-						— Leonardo da Vinci
-					</footer>
-				</blockquote>
+				<div class="wrap-box-outer">
+					<div class="wrap-box {selectedWrapBox.className}" style={selectedWrapBox.outerCss}>
+						<div class="wrap-box-inner" style={selectedWrapBox.innerCss}>
+							<blockquote class="border-l-0 text-center">
+								<p
+									class="text-base sm:text-lg leading-relaxed"
+									style="font-family: {quoteFontInfo
+										? `"${quoteFontInfo.id}", "${quoteFontInfo.cssFamily}", "${quoteFontInfo.name}", sans-serif`
+										: `'Bookerly', serif`}; text-align: center; margin: 0 0 0.4em;"
+								>
+									“Sự giản dị chính là đỉnh cao của nét tinh tế.”
+								</p>
+								<footer
+									class="text-sm sm:text-base block"
+									style="font-family: {quoteAuthorFontInfo
+										? `"${quoteAuthorFontInfo.id}", "${quoteAuthorFontInfo.cssFamily}", "${quoteAuthorFontInfo.name}", sans-serif`
+										: `'Bookerly', serif`}; text-align: right;"
+								>
+									— Leonardo da Vinci
+								</footer>
+							</blockquote>
+						</div>
+					</div>
+				</div>
 			</div>
 		</div>
 	</div>
@@ -189,5 +211,20 @@
 		max-height: 28px;
 		display: block;
 		margin: 0 auto;
+	}
+
+	.wrap-box-outer {
+		width: 100%;
+		margin: 1.5em auto 0;
+		text-align: center;
+	}
+
+	.wrap-box-inner blockquote {
+		display: block;
+		width: auto;
+		max-width: 100%;
+		margin: 0;
+		padding: 0;
+		text-align: center;
 	}
 </style>

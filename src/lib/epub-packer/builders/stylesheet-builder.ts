@@ -2,6 +2,7 @@
 import { findFont, getFontCSSDeclaration } from '../templates/fonts';
 import { JACKET_TEMPLATES } from '../templates/jacket-templates';
 import { getLineBreakerCss, getLineBreakerTemplate } from '../templates/line-breakers';
+import { getWrapBoxCss, getWrapBoxTemplate } from '../templates/wrap-boxes';
 import baseCss from '../templates/css-template/base.css?raw';
 import centerPageCss from '../templates/css-template/center-page.css?raw';
 import headingsCss from '../templates/css-template/headings.css?raw';
@@ -49,12 +50,15 @@ export const EPUB_CSS =
 	'\n' +
 	headingCombinatorsCss +
 	'\n' +
-	quotesCss;
+	quotesCss +
+	'\n' +
+	getWrapBoxCss();
 
 export function getDynamicCss(
 	chapters: EpubChapterItem[],
 	ornaments?: OrnamentsConfig | null,
-	lineBreakerId?: number
+	lineBreakerId?: number,
+	wrapBoxId?: number
 ): string {
 	let css = baseCss;
 	let hasCenterPage = false;
@@ -63,6 +67,8 @@ export function getDynamicCss(
 	let hasBreaks = false;
 	let hasLineBreaker = false;
 	const detectedBreakerIds = new Set<number>();
+	let hasWrapBox = false;
+	const detectedWrapBoxIds = new Set<number>();
 	let hasNotes = false;
 
 	for (const ch of chapters) {
@@ -109,6 +115,15 @@ export function getDynamicCss(
 				}
 			}
 		}
+		if (/class=["'][^"']*\bwrap-box\b[^"']*["']/i.test(html)) {
+			hasWrapBox = true;
+			for (const match of html.matchAll(/\bwrap-box-(\d+)\b/gi)) {
+				const parsed = Number.parseInt(match[1], 10);
+				if (!Number.isNaN(parsed)) {
+					detectedWrapBoxIds.add(getWrapBoxTemplate(parsed).id);
+				}
+			}
+		}
 		if (
 			!hasNotes &&
 			(/<aside\b[^>]*epub:type=["']footnote["']/i.test(html) ||
@@ -136,6 +151,17 @@ export function getDynamicCss(
 	}
 	if (hasHeadings) css += '\n' + headingCombinatorsCss;
 	if (hasQuotes) css += '\n' + quotesCss;
+	if (hasWrapBox) {
+		const targetWrapIds =
+			wrapBoxId !== undefined
+				? [getWrapBoxTemplate(wrapBoxId).id]
+				: detectedWrapBoxIds.size > 0
+					? Array.from(detectedWrapBoxIds).sort((a, b) => a - b)
+					: [getWrapBoxTemplate().id];
+		for (const id of targetWrapIds) {
+			css += '\n' + getWrapBoxCss(id);
+		}
+	}
 
 	return css
 		.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -155,7 +181,7 @@ export function prepareFinalCss(
 	let finalCss =
 		customCss && customCss !== EPUB_CSS
 			? customCss
-			: getDynamicCss(chapters, ornaments, fonts?.lineBreakerId);
+			: getDynamicCss(chapters, ornaments, fonts?.lineBreakerId, fonts?.wrapBoxId);
 
 	if (
 		(ornaments?.chapterOrnament || ornaments?.subchapterOrnament) &&

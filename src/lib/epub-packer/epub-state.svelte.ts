@@ -74,7 +74,8 @@ export class EpubState {
 				this.fonts.dropcapFont,
 				this.fonts.quoteFont,
 				this.fonts.quoteAuthorFont,
-				this.fonts.lineBreakerId
+				this.fonts.lineBreakerId,
+				this.fonts.wrapBoxId
 			],
 			cover: [
 				this.images.coverOriginalUrl,
@@ -231,7 +232,8 @@ export class EpubState {
 				}
 			},
 			getIllustrationFiles: () => this.images.illustrationFiles,
-			getLineBreakerId: () => this.fonts.lineBreakerId
+			getLineBreakerId: () => this.fonts.lineBreakerId,
+			getWrapBoxId: () => this.fonts.wrapBoxId
 		});
 
 		this.images.onIllustrationsChanged = () => {
@@ -340,7 +342,8 @@ export class EpubState {
 				dropcapFont: this.fonts.dropcapFont,
 				quoteFont: this.fonts.quoteFont,
 				quoteAuthorFont: this.fonts.quoteAuthorFont,
-				lineBreakerId: this.fonts.lineBreakerId
+				lineBreakerId: this.fonts.lineBreakerId,
+				wrapBoxId: this.fonts.wrapBoxId
 			};
 			const illustrationsSnapshot: IllustrationImageItem[] = this.images.illustrationFiles.map(
 				(img) => ({

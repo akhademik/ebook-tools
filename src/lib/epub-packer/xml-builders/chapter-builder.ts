@@ -1,6 +1,7 @@
 // src/lib/epub-packer/xml-builders/chapter-builder.ts
 import { escapeXml, Logger, sanitizeXmlText } from '$lib/utils';
 import { applyLineBreakerSelection } from '../templates/line-breakers';
+import { applyWrapBoxSelection } from '../templates/wrap-boxes';
 import type { EpubMetadata, EpubChapterItem, OrnamentAlign, OrnamentsConfig } from '$lib/types';
 
 function normalizeOrnamentAlign(align?: OrnamentAlign): OrnamentAlign {
@@ -37,7 +38,7 @@ function injectHeadingOrnament(
 function protectSpecialBlocks(html: string): { processedHtml: string; protectedBlocks: string[] } {
 	const protectedBlocks: string[] = [];
 	const OPEN_TAG_REGEX =
-		/<((?:div|section))\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box|heading-box-wrap|center-page)(?![\w-])[^"']*["'][^>]*>|<((?:blockquote|aside))\b[^>]*>/gi;
+		/<((?:div|section))\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box|heading-box-wrap|wrap-box-outer|wrap-box|center-page)(?![\w-])[^"']*["'][^>]*>|<((?:blockquote|aside))\b[^>]*>/gi;
 
 	let out = '';
 	let lastIndex = 0;
@@ -307,7 +308,8 @@ export function buildChapterXhtml(
 	preserveParagraphs = false,
 	customCss = '',
 	ornaments: OrnamentsConfig | null = null,
-	lineBreakerId?: number
+	lineBreakerId?: number,
+	wrapBoxId?: number
 ): string {
 	Logger.debug(
 		'[EpubPacker]',
@@ -318,6 +320,9 @@ export function buildChapterXhtml(
 	let content = shouldPreserve ? sanitizedInput : mergeBrokenParagraphs(sanitizedInput);
 	if (lineBreakerId !== undefined) {
 		content = applyLineBreakerSelection(content, lineBreakerId);
+	}
+	if (wrapBoxId !== undefined) {
+		content = applyWrapBoxSelection(content, wrapBoxId);
 	}
 	content = content.replace(
 		/<p>\s*###\s*<\/p>/g,
@@ -349,14 +354,14 @@ export function buildChapterXhtml(
 			['no-toc', 'heading-box-kicker', 'heading-box-title']
 		);
 
-		// Automatically add dropcap to the first paragraph immediately following h1, h2, line-breaker, or heading-box
+		// Automatically add dropcap to the first paragraph immediately following h1, h2, line-breaker, heading-box, or wrap-box
 		// (unless chapter is center-page, or paragraph has no-dropcap or already has dropcap/has-dropcap)
 		const isCenterPage = !!chapter.features?.hasCenterPage;
 		if (!isCenterPage) {
 			const protectedBlocks: string[] = [];
 			const protectedHeadingBoxes: string[] = [];
 			const DROPCAP_CONTAINER_REGEX =
-				/<div\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box|heading-box-wrap)(?![\w-])[^"']*["'][^>]*>/gi;
+				/<div\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box|heading-box-wrap|wrap-box-outer)(?![\w-])[^"']*["'][^>]*>/gi;
 			let dropcapOut = '';
 			let dropcapLastIdx = 0;
 			let dcMatch: RegExpExecArray | null;
@@ -364,7 +369,9 @@ export function buildChapterXhtml(
 			while ((dcMatch = DROPCAP_CONTAINER_REGEX.exec(content)) !== null) {
 				const dcStart = dcMatch.index;
 				const dcOpenEnd = DROPCAP_CONTAINER_REGEX.lastIndex;
-				const isHeadingBoxWrap = /\b(?:heading-box|heading-box-wrap)\b/i.test(dcMatch[0]);
+				const isHeadingBoxWrap = /\b(?:heading-box|heading-box-wrap|wrap-box-outer)\b/i.test(
+					dcMatch[0]
+				);
 				dropcapOut += content.slice(dropcapLastIdx, dcStart);
 
 				let depth = 1;

@@ -137,7 +137,8 @@ export async function assembleEpubZip(
 			isJacket || isCover || preserveParagraphs,
 			localCss,
 			ornaments,
-			fonts?.lineBreakerId
+			fonts?.lineBreakerId,
+			fonts?.wrapBoxId
 		);
 		const xhtmlCheck = validateXhtmlWellFormed(xhtmlContent);
 		if (!xhtmlCheck.valid) {

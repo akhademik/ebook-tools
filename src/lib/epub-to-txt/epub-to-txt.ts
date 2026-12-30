@@ -922,6 +922,40 @@ function convertHeadingBoxDom(el: DomElementNode, ctx?: InlineRenderContext): st
 	return `[heading-box]\n${lines.join('\n')}\n[/heading-box]`;
 }
 
+function convertWrapBoxDom(el: DomElementNode, ctx?: InlineRenderContext): string {
+	const innerEl =
+		findElements(el, (n) => n.tag === 'div' && hasClass(n, 'wrap-box-inner'))[0] ||
+		findElements(el, (n) => n.tag === 'div' && hasClass(n, 'wrap-box'))[0] ||
+		el;
+
+	const lines: string[] = [];
+	for (const child of innerEl.children) {
+		if (child.type !== 'element') continue;
+		if (hasAnyClass(child, ['chapter-ornament', 'subchapter-ornament'])) {
+			continue;
+		}
+		if (child.tag === 'h1' || child.tag === 'h2') {
+			const line = convertHeadingElementToTxt(
+				child.rawAttrs,
+				child,
+				child.tag === 'h1' ? 1 : 2,
+				ctx
+			);
+			if (line) lines.push(line);
+		} else if (/^h[3-6]$/.test(child.tag)) {
+			const hPrefix = isHeadingExcludedFromToc(child.rawAttrs, child, ctx) ? '@!' : '@';
+			const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
+			if (title) lines.push(`${hPrefix} ${title}`);
+		} else if (child.tag === 'blockquote') {
+			const bq = convertBlockquoteDom(child, ctx);
+			if (bq) lines.push(bq);
+		}
+	}
+
+	if (lines.length === 0) return '';
+	return `[wrap]\n${lines.join('\n')}\n[/wrap]`;
+}
+
 function isBlockquoteFooterElement(el: DomElementNode): boolean {
 	return (
 		el.tag === 'footer' ||
@@ -1284,7 +1318,7 @@ function renderTableRowDom(tr: DomElementNode, ctx?: InlineRenderContext): strin
 }
 
 const TXT_SYNTAX_LINE_COLLISION_RE =
-	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|heading-box|info)\]$)/iu;
+	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|heading-box|wrap|info)\]$)/iu;
 
 function escapeProseTxtSyntaxLines(text: string): string {
 	if (!text) return '';
@@ -1471,6 +1505,23 @@ function renderNodesToSegments(
 				outSegments.push({
 					kind: 'block',
 					text: hb,
+					preserveFormatting: true
+				});
+				dropcapState.afterAutoDropcapTrigger = !dropcapState.disableAutoDropcap;
+			} else {
+				dropcapState.afterAutoDropcapTrigger = false;
+			}
+			continue;
+		}
+
+		// 3a. [wrap] container
+		if (tag === 'div' && (hasClass(node, 'wrap-box-outer') || hasClass(node, 'wrap-box'))) {
+			flushInlineBuffer();
+			const wb = convertWrapBoxDom(node, ctx);
+			if (wb) {
+				outSegments.push({
+					kind: 'block',
+					text: wb,
 					preserveFormatting: true
 				});
 				dropcapState.afterAutoDropcapTrigger = !dropcapState.disableAutoDropcap;

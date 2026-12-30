@@ -1182,7 +1182,7 @@ Toàn bộ nội dung bên trong được gom chung vào một trang độc lậ
 								>2.1 Dropcap tự động, Ép thủ công ([X] / ["A]) &amp; Tắt Dropcap (!D)</span
 							>
 							<div class="cp-badges">
-								<span class="badge b-accent">Tự bật sau @@, @, ___, [/heading-box]</span>
+								<span class="badge b-accent">Tự bật sau @@, @, ___, [/heading-box], [/wrap]</span>
 								<span class="badge b-info">[ ] chứa 1–2 ký tự + dấu cách</span>
 							</div>
 						</div>
@@ -1457,6 +1457,72 @@ Trân trọng.
 						</div>
 					</div>
 
+					<!-- 3.3b [wrap] -->
+					<div class="cp-card">
+						<div class="cp-card-head">
+							<span class="cp-card-title">3.3b Khung Bọc Co Giãn ([wrap])</span>
+							<div class="cp-badges">
+								<span class="badge b-ok">Ôm theo chiều dài nội dung</span>
+								<span class="badge b-info">Chỉ chứa @@, @, ~, &gt;</span>
+								<span class="badge b-accent">Hỗ trợ Ornament &amp; Tự Dropcap</span>
+							</div>
+						</div>
+						<div class="cp-grid">
+							<div class="cp-col-code">
+								<div class="cp-col-label">Code TXT</div>
+								<div class="code-block">
+									<pre class="txt-code"><code><span class="txt-syn">[wrap]</span>
+<span class="txt-syn">@@p</span> CHƯƠNG 3
+<span class="txt-syn">@t</span> Những Ngày Mưa Rơi Trên Đồi
+<span class="txt-syn">[/wrap]</span>
+Tiếng mưa rơi tí tách trên mái hiên cũ như nhắc lại bao kỷ niệm xưa.</code></pre>
+								</div>
+							</div>
+							<div class="cp-col-preview">
+								<div class="cp-col-label">Preview hiển thị (EPUB)</div>
+								<div class="epub-preview">
+									<div style="text-align: center; margin: 0.6em 0 1em">
+										<div
+											style="
+												display: inline-block;
+												max-width: 100%;
+												padding: 3.5px;
+												border: 1.5px solid currentColor;
+												border-radius: 2.2em 0.55em 2.2em 0.55em;
+											"
+										>
+											<div
+												style="
+													padding: 0.65em 2em;
+													border: 1px solid currentColor;
+													border-radius: 1.9em 0.35em 1.9em 0.35em;
+													background: rgba(128, 128, 128, 0.09);
+												"
+											>
+												<h1
+													class="main-chap right"
+													style="margin: 0; font-size: 1.15em; line-height: 1.3"
+												>
+													CHƯƠNG 3
+												</h1>
+												<h2
+													class="side-chap left"
+													style="margin: 0.35em 0 0; font-size: 0.95em; line-height: 1.35"
+												>
+													Những Ngày Mưa Rơi Trên Đồi
+												</h2>
+											</div>
+										</div>
+									</div>
+									<p class="has-dropcap">
+										<span class="dropcap">T</span>iếng mưa rơi tí tách trên mái hiên cũ như nhắc lại
+										bao kỷ niệm xưa.
+									</p>
+								</div>
+							</div>
+						</div>
+					</div>
+
 					<!-- 3.4 [letter-box] -->
 					<div class="cp-card">
 						<div class="cp-card-head">
@@ -1649,6 +1715,7 @@ Ví dụ tên mở rộng hợp lệ:
 									><code><span class="txt-esc">\@@</span> Dòng này vẫn là văn bản thường, không tách chương.
 <span class="txt-esc">\___</span> Dòng này in ra đúng chữ ___, không đổi thành hoa văn.
 <span class="txt-esc">\[heading-box]</span> Hiển thị nguyên thẻ ngoặc vuông.
+<span class="txt-esc">\[wrap]</span> Hiển thị nguyên thẻ wrap.
 <span class="txt-esc">\!D</span> Hiển thị nguyên chữ !D ở đầu dòng.</code></pre>
 								</div>
 							</div>
@@ -1658,6 +1725,7 @@ Ví dụ tên mở rộng hợp lệ:
 									<p>@@ Dòng này vẫn là văn bản thường, không tách chương.</p>
 									<p>___ Dòng này in ra đúng chữ ___, không đổi thành hoa văn.</p>
 									<p>[heading-box] Hiển thị nguyên thẻ ngoặc vuông.</p>
+									<p>[wrap] Hiển thị nguyên thẻ wrap.</p>
 									<p>!D Hiển thị nguyên chữ !D ở đầu dòng.</p>
 								</div>
 							</div>
@@ -1822,6 +1890,20 @@ Ví dụ tên mở rộng hợp lệ:
 							</td>
 						</tr>
 						<tr>
+							<td><code>[wrap] ... [/wrap]</code></td>
+							<td>
+								Khung bọc nội dung co giãn theo chiều dài chữ (chọn 1 trong 9 mẫu trong mục Phông
+								chữ).
+							</td>
+							<td>
+								<strong>Chỉ</strong> chứa
+								<code>@@</code>/<code>@@!</code>/<code>@</code>/<code>@!</code>, <code>~</code>,
+								<code>&gt;</code> (kèm <code>t</code>/<code>p</code>/<code>c</code>;
+								<code>@@</code> chỉ ở dòng 1). Hỗ trợ ornament cho <code>@@</code>/<code>@</code> và
+								tự Dropcap đoạn ngay dưới <code>[/wrap]</code>.
+							</td>
+						</tr>
+						<tr>
 							<td><code>[heading-box] ... [/heading-box]</code></td>
 							<td>
 								Khung tiêu đề bo viền (dòng 1 trên viền hộp kèm 2 chấm tròn, dòng sau trong hộp).
@@ -1879,8 +1961,9 @@ Ví dụ tên mở rộng hợp lệ:
 							<td><code>\</code> + <code>@ ~ &gt; # * / _ [ !</code></td>
 							<td>Thoát ký tự cú pháp ở đầu dòng để hiển thị nguyên văn.</td>
 							<td>
-								Dùng được ngoài <code>[heading-box]</code> (VD: <code>\@@</code>, <code>\___</code>,
-								<code>\[heading-box]</code>, <code>\!D</code>).
+								Dùng được ngoài <code>[heading-box]</code> và <code>[wrap]</code> (VD:
+								<code>\@@</code>, <code>\___</code>, <code>\[heading-box]</code>,
+								<code>\[wrap]</code>, <code>\!D</code>).
 							</td>
 						</tr>
 					</tbody>
@@ -1938,7 +2021,9 @@ Ví dụ tên mở rộng hợp lệ:
 						>
 						<div class="cp-badges">
 							<span class="badge b-ok">[info] + [new:center] + [new]</span>
-							<span class="badge b-info">[heading-box] + [letter-box] + [letter] + [poem]</span>
+							<span class="badge b-info"
+								>[wrap] + [heading-box] + [letter-box] + [letter] + [poem]</span
+							>
 							<span class="badge b-accent">Dropcap + ___ + [hinh-1] + {1}/{2} + Escape</span>
 						</div>
 					</div>
@@ -2030,9 +2115,17 @@ Một câu thơ lồng trong hộp
 
 <span class="txt-syn">@@p</span> Chương 2: Trang Chương Căn Phải
 <span class="txt-syn">@t</span> Mục Con Căn Trái Có TOC
+<span class="txt-syn">[wrap]</span>
+<span class="txt-syn">@!p</span> Khung Bọc Co Giãn Căn Phải
+<span class="txt-syn">@!t</span> Dòng phụ căn trái bọc cùng trích dẫn
+<span class="txt-syn">~</span> Từng câu chữ được ôm trọn vừa khít.
+<span class="txt-syn">&gt;p</span> — Ebook Forge
+<span class="txt-syn">[/wrap]</span>
+Đoạn văn ngay dưới [/wrap] tự động bật Dropcap ở chữ cái đầu tiên.
 <span class="txt-esc">\@@</span> Dòng này dùng ký tự thoát nên hiển thị nguyên chữ @@ mà không tách chương.
 <span class="txt-esc">\___</span> Dòng này dùng ký tự thoát nên hiện nguyên chữ ___.
 <span class="txt-esc">\[heading-box]</span> Thoát thẻ hộp tiêu đề để hiển thị nguyên văn.
+<span class="txt-esc">\[wrap]</span> Thoát thẻ khung bọc để hiển thị nguyên văn.
 <span class="txt-esc">\!D</span> Hiển thị nguyên chữ !D ở đầu dòng.
 
 <span class="txt-syn">Chú thích:</span>
@@ -2259,9 +2352,45 @@ Một câu thơ lồng trong hộp
 									Chương 2: Trang Chương Căn Phải
 								</h1>
 								<h2 class="side-chap left" style="margin-top: 0.4em">Mục Con Căn Trái Có TOC</h2>
+								<div style="text-align: center; margin: 0.65em 0">
+									<div
+										style="
+											display: inline-block;
+											max-width: 100%;
+											padding: 3.5px;
+											border: 1.5px solid currentColor;
+											border-radius: 2.2em 0.55em 2.2em 0.55em;
+										"
+									>
+										<div
+											style="
+												padding: 0.6em 1.9em;
+												border: 1px solid currentColor;
+												border-radius: 1.9em 0.35em 1.9em 0.35em;
+												background: rgba(128, 128, 128, 0.09);
+											"
+										>
+											<h2 class="side-chap right" style="margin: 0; font-size: 1em">
+												Khung Bọc Co Giãn Căn Phải
+											</h2>
+											<h2 class="side-chap left" style="margin: 0.3em 0 0; font-size: 0.92em">
+												Dòng phụ căn trái bọc cùng trích dẫn
+											</h2>
+											<blockquote class="center" style="margin: 0.45em 0 0; width: 100%">
+												<p style="margin: 0">Từng câu chữ được ôm trọn vừa khít.</p>
+												<footer class="right">— Ebook Forge</footer>
+											</blockquote>
+										</div>
+									</div>
+								</div>
+								<p class="has-dropcap">
+									<span class="dropcap">Đ</span>oạn văn ngay dưới [/wrap] tự động bật Dropcap ở chữ
+									cái đầu tiên.
+								</p>
 								<p>@@ Dòng này dùng ký tự thoát nên hiển thị nguyên chữ @@ mà không tách chương.</p>
 								<p>___ Dòng này dùng ký tự thoát nên hiện nguyên chữ ___.</p>
 								<p>[heading-box] Thoát thẻ hộp tiêu đề để hiển thị nguyên văn.</p>
+								<p>[wrap] Thoát thẻ khung bọc để hiển thị nguyên văn.</p>
 								<p>!D Hiển thị nguyên chữ !D ở đầu dòng.</p>
 
 								<div class="notes-sep">

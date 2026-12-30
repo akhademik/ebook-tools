@@ -39,6 +39,7 @@ export interface EpubSourceStateDependencies {
 	onSourceContentChanged?: () => void;
 	getIllustrationFiles?: () => IllustrationImageItem[];
 	getLineBreakerId?: () => number;
+	getWrapBoxId?: () => number;
 }
 
 export class EpubSourceState {
@@ -181,7 +182,8 @@ export class EpubSourceState {
 					warnings: this.ignoreTxtSyntaxErrors ? undefined : warnings,
 					signal: ac.signal,
 					validateSyntax: !this.ignoreTxtSyntaxErrors,
-					lineBreakerId: this.deps.getLineBreakerId?.()
+					lineBreakerId: this.deps.getLineBreakerId?.(),
+					wrapBoxId: this.deps.getWrapBoxId?.()
 				},
 				fallbackTitle
 			);
