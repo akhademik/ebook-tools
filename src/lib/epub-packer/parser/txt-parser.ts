@@ -882,74 +882,79 @@ export function parseTxtToChapters(
 			if (wrapHeadingMatch) {
 				const atCount = wrapHeadingMatch[1].length;
 				const isNoToc = wrapHeadingMatch[2] === '!';
-				const alignChar = wrapHeadingMatch[3];
-				const titleRaw = wrapHeadingMatch[4].trim();
-				const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
-				const titleFormatted = applyInlineFormatting(titleRaw, customDefinitions, footnoteContext);
-				const titlePlain = stripHtmlTags(titleFormatted);
-				const tocClass = isNoToc ? ' no-toc' : '';
-				const headingLevel = atCount === 2 ? 1 : 2;
-				const chapClass = atCount === 2 ? 'main-chap' : 'side-chap';
-				const startsNewChapter =
-					wrapBoxLineIndex === 0 && atCount === 2 && !isNoToc && !isInsideNewBlock;
+				if (wrapBoxLineIndex > 0 && atCount === 2 && !isNoToc) {
+					// Missing [/wrap] before next chapter heading: close box and parse heading normally
+					closeWrapBox();
+				} else {
+					const alignChar = wrapHeadingMatch[3];
+					const titleRaw = wrapHeadingMatch[4].trim();
+					const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
+					const titleFormatted = applyInlineFormatting(
+						titleRaw,
+						customDefinitions,
+						footnoteContext
+					);
+					const titlePlain = stripHtmlTags(titleFormatted);
+					const tocClass = isNoToc ? ' no-toc' : '';
+					const headingLevel = atCount === 2 ? 1 : 2;
+					const chapClass = atCount === 2 ? 'main-chap' : 'side-chap';
+					const startsNewChapter =
+						wrapBoxLineIndex === 0 && atCount === 2 && !isNoToc && !isInsideNewBlock;
 
-				const activeChapter = ensureWrapOpened(startsNewChapter, titlePlain);
-				activeChapter.features = { ...activeChapter.features, hasHeadings: true };
-				if (
-					wrapBoxLineIndex === 0 &&
-					isInsideNewBlock &&
-					!isNoToc &&
-					!activeChapter.hasCustomTitle
-				) {
-					activeChapter.title = titlePlain || `Chương ${chapters.length}`;
-					activeChapter.hasCustomTitle = true;
+					const activeChapter = ensureWrapOpened(startsNewChapter, titlePlain);
+					activeChapter.features = { ...activeChapter.features, hasHeadings: true };
+					if (
+						wrapBoxLineIndex === 0 &&
+						isInsideNewBlock &&
+						!isNoToc &&
+						!activeChapter.hasCustomTitle
+					) {
+						activeChapter.title = titlePlain || `Chương ${chapters.length}`;
+						activeChapter.hasCustomTitle = true;
+					}
+					activeChapter.html += `      <h${headingLevel} class="${chapClass} ${align}${tocClass}">${titleFormatted}</h${headingLevel}>\n`;
+					wrapBoxLineIndex++;
+					lineIdx++;
+					continue;
 				}
-				activeChapter.html += `      <h${headingLevel} class="${chapClass} ${align}${tocClass}">${titleFormatted}</h${headingLevel}>\n`;
-				wrapBoxLineIndex++;
-				lineIdx++;
-				continue;
-			}
+			} else {
+				const wrapQuoteMatch = stripped.match(/^~(t|p)?\s+(.+)$/);
+				if (wrapQuoteMatch) {
+					const activeChapter = ensureWrapOpened(false);
+					activeChapter.features = { ...activeChapter.features, hasQuotes: true };
+					const { html, nextIdx } = parseQuoteBlockHtml(
+						preprocessedLines,
+						lineIdx,
+						wrapQuoteMatch,
+						customDefinitions,
+						footnoteContext,
+						'      '
+					);
+					activeChapter.html += html;
+					wrapBoxLineIndex++;
+					lineIdx = nextIdx;
+					continue;
+				}
 
-			const wrapQuoteMatch = stripped.match(/^~(t|p)?\s+(.+)$/);
-			if (wrapQuoteMatch) {
-				const activeChapter = ensureWrapOpened(false);
-				activeChapter.features = { ...activeChapter.features, hasQuotes: true };
-				const { html, nextIdx } = parseQuoteBlockHtml(
-					preprocessedLines,
-					lineIdx,
-					wrapQuoteMatch,
-					customDefinitions,
-					footnoteContext,
-					'      '
-				);
-				activeChapter.html += html;
-				wrapBoxLineIndex++;
-				lineIdx = nextIdx;
-				continue;
-			}
+				const wrapAuthorMatch = stripped.match(/^>(t|p|c)?\s+(.+)$/);
+				if (wrapAuthorMatch) {
+					const activeChapter = ensureWrapOpened(false);
+					activeChapter.features = { ...activeChapter.features, hasQuotes: true };
+					const footerHtml = formatAuthorFooterTag(
+						wrapAuthorMatch,
+						customDefinitions,
+						footnoteContext
+					);
+					activeChapter.html += `      <blockquote class="center">${footerHtml}</blockquote>\n`;
+					wrapBoxLineIndex++;
+					lineIdx++;
+					continue;
+				}
 
-			const wrapAuthorMatch = stripped.match(/^>(t|p|c)?\s+(.+)$/);
-			if (wrapAuthorMatch) {
-				const activeChapter = ensureWrapOpened(false);
-				activeChapter.features = { ...activeChapter.features, hasQuotes: true };
-				const footerHtml = formatAuthorFooterTag(
-					wrapAuthorMatch,
-					customDefinitions,
-					footnoteContext
-				);
-				activeChapter.html += `      <blockquote class="center">${footerHtml}</blockquote>\n`;
-				wrapBoxLineIndex++;
-				lineIdx++;
-				continue;
+				// Non-wrap syntax (e.g. plain prose, ###, [new]) when validateSyntax is disabled:
+				// close the unclosed [wrap] box and let the normal parser process this line.
+				closeWrapBox();
 			}
-
-			// Fallback when validateSyntax is disabled
-			const activeChapter = ensureWrapOpened(false);
-			const formatted = applyInlineFormatting(origLine.trim(), customDefinitions, footnoteContext);
-			activeChapter.html += `      <p>${formatted}</p>\n`;
-			wrapBoxLineIndex++;
-			lineIdx++;
-			continue;
 		}
 
 		// Handle heading-box closing tag
@@ -971,65 +976,61 @@ export function parseTxtToChapters(
 			if (boxHeadingMatch) {
 				const atCount = boxHeadingMatch[1].length;
 				const isNoToc = boxHeadingMatch[2] === '!';
-				const alignChar = boxHeadingMatch[3];
-				const titleRaw = boxHeadingMatch[4].trim();
-				const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
-				const titleFormatted = applyInlineFormatting(titleRaw, customDefinitions, footnoteContext);
-				const titlePlain = stripHtmlTags(titleFormatted);
-				const tocClass = isNoToc ? ' no-toc' : '';
-				const headingLevel = atCount === 2 ? 1 : 2;
-				const chapClass = atCount === 2 ? 'main-chap' : 'side-chap';
+				if (headingBoxLineIndex > 0 && atCount === 2 && !isNoToc) {
+					// Missing [/heading-box] before next chapter heading: close box and parse heading normally
+					closeHeadingBox();
+				} else {
+					const alignChar = boxHeadingMatch[3];
+					const titleRaw = boxHeadingMatch[4].trim();
+					const align = alignChar === 't' ? 'left' : alignChar === 'p' ? 'right' : 'center';
+					const titleFormatted = applyInlineFormatting(
+						titleRaw,
+						customDefinitions,
+						footnoteContext
+					);
+					const titlePlain = stripHtmlTags(titleFormatted);
+					const tocClass = isNoToc ? ' no-toc' : '';
+					const headingLevel = atCount === 2 ? 1 : 2;
+					const chapClass = atCount === 2 ? 'main-chap' : 'side-chap';
 
-				if (headingBoxLineIndex === 0) {
-					if (atCount === 2 && !isNoToc && !isInsideNewBlock) {
-						currentChapter = {
-							title: titlePlain || `Chương ${chapters.length + 1}`,
-							html: '',
-							sources: ['File TXT'],
-							isChapter: true,
-							firstSourcePageNum: chapters.length + 1,
-							hasCustomTitle: true,
-							features: { preserveParagraphs, hasHeadings: true }
-						};
-						chapters.push(currentChapter);
+					if (headingBoxLineIndex === 0) {
+						if (atCount === 2 && !isNoToc && !isInsideNewBlock) {
+							currentChapter = {
+								title: titlePlain || `Chương ${chapters.length + 1}`,
+								html: '',
+								sources: ['File TXT'],
+								isChapter: true,
+								firstSourcePageNum: chapters.length + 1,
+								hasCustomTitle: true,
+								features: { preserveParagraphs, hasHeadings: true }
+							};
+							chapters.push(currentChapter);
+						} else {
+							const activeChapter = ensureChapterOpen();
+							activeChapter.features = { ...activeChapter.features, hasHeadings: true };
+							if (isInsideNewBlock && !isNoToc && !activeChapter.hasCustomTitle) {
+								activeChapter.title = titlePlain || `Chương ${chapters.length}`;
+								activeChapter.hasCustomTitle = true;
+							}
+						}
+						const activeChapter = ensureChapterOpen();
+						const longClass = titlePlain.length > HEADING_BOX_LONG_THRESHOLD ? ' hb-long' : '';
+						activeChapter.html += `<div class="heading-box hb-align-${align}${longClass}">\n  <table class="hb-top">\n    <tr>\n      <td class="hb-top-left"><div class="hb-line hb-line-left"><div class="hb-dot"></div></div></td>\n      <td class="hb-top-center"><h${headingLevel} class="${chapClass} heading-box-kicker${tocClass}">${titleFormatted}</h${headingLevel}></td>\n      <td class="hb-top-right"><div class="hb-line hb-line-right"><div class="hb-dot"></div></div></td>\n    </tr>\n  </table>\n`;
 					} else {
 						const activeChapter = ensureChapterOpen();
-						activeChapter.features = { ...activeChapter.features, hasHeadings: true };
-						if (isInsideNewBlock && !isNoToc && !activeChapter.hasCustomTitle) {
-							activeChapter.title = titlePlain || `Chương ${chapters.length}`;
-							activeChapter.hasCustomTitle = true;
+						if (headingBoxLineIndex === 1) {
+							activeChapter.html += `  <div class="hb-body">\n`;
 						}
+						activeChapter.html += `    <h${headingLevel} class="${chapClass} ${align}${tocClass} heading-box-title">${titleFormatted}</h${headingLevel}>\n`;
 					}
-					const activeChapter = ensureChapterOpen();
-					const longClass = titlePlain.length > HEADING_BOX_LONG_THRESHOLD ? ' hb-long' : '';
-					activeChapter.html += `<div class="heading-box hb-align-${align}${longClass}">\n  <table class="hb-top">\n    <tr>\n      <td class="hb-top-left"><div class="hb-line hb-line-left"><div class="hb-dot"></div></div></td>\n      <td class="hb-top-center"><h${headingLevel} class="${chapClass} heading-box-kicker${tocClass}">${titleFormatted}</h${headingLevel}></td>\n      <td class="hb-top-right"><div class="hb-line hb-line-right"><div class="hb-dot"></div></div></td>\n    </tr>\n  </table>\n`;
-				} else {
-					const activeChapter = ensureChapterOpen();
-					if (headingBoxLineIndex === 1) {
-						activeChapter.html += `  <div class="hb-body">\n`;
-					}
-					activeChapter.html += `    <h${headingLevel} class="${chapClass} ${align}${tocClass} heading-box-title">${titleFormatted}</h${headingLevel}>\n`;
+					headingBoxLineIndex++;
+					lineIdx++;
+					continue;
 				}
-				headingBoxLineIndex++;
-				lineIdx++;
-				continue;
-			}
-
-			// Fallback when validateSyntax is disabled: keep non-heading text well-formed
-			if (headingBoxLineIndex > 0) {
-				const activeChapter = ensureChapterOpen();
-				if (headingBoxLineIndex === 1) {
-					activeChapter.html += `  <div class="hb-body">\n`;
-				}
-				const formatted = applyInlineFormatting(
-					origLine.trim(),
-					customDefinitions,
-					footnoteContext
-				);
-				activeChapter.html += `    <p>${formatted}</p>\n`;
-				headingBoxLineIndex++;
-				lineIdx++;
-				continue;
+			} else {
+				// Non-heading line when validateSyntax is disabled:
+				// close [heading-box] and let the normal parser handle this line.
+				closeHeadingBox();
 			}
 		}
 

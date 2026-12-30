@@ -811,8 +811,13 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 
 		for (let id = 1; id <= 9; id++) {
 			const wrapCss = getWrapBoxCss(id);
+			expect(wrapCss).toContain('display: table;');
 			expect(wrapCss).toContain('width: auto;');
 			expect(wrapCss).toContain('max-width: 100%;');
+			expect(wrapCss).toContain('border-top-left-radius:');
+			expect(wrapCss).toContain('border-bottom-right-radius:');
+			expect(wrapCss).toContain('.wrap-box-outer .wrap-box .wrap-box-inner a {');
+			expect(wrapCss).toContain('color: inherit;');
 			expect(wrapCss).not.toContain('min-width:');
 
 			const css = prepareFinalCss(chapters, undefined, { ...fonts, wrapBoxId: id }, ornaments);
@@ -820,6 +825,12 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			expect(css).toContain(`.wrap-box-${id} .wrap-box-inner {`);
 			expect(findDescendingSpecificityErrors(css)).toEqual([]);
 		}
+
+		// Mẫu 9 keeps inner radius in the same corner direction as outer radius so dark box doesn't overlap dashed outer border
+		const css9 = getWrapBoxCss(9);
+		expect(css9).toContain('padding: 0.65em 1.2em;');
+		expect(css9).toContain('border-top-left-radius: 1.25em;');
+		expect(css9).toContain('border-top-right-radius: 0.25em;');
 
 		// Selecting wrapBoxId 7 omits other wrap-box-N rules
 		const css7 = prepareFinalCss(chapters, undefined, { ...fonts, wrapBoxId: 7 }, ornaments);

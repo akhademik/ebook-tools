@@ -3301,6 +3301,42 @@ Chú thích:
 							).isValid
 						).toBe(true);
 					});
+
+					it('should auto-close unclosed [wrap] and [heading-box] before plain prose, scene breaks, or next @@ chapter when validateSyntax is false', () => {
+						const txt = [
+							'[wrap]',
+							'@@ Chương A',
+							'@ Tiêu đề phụ A',
+							'Đoạn văn thường không bị nuốt vào wrap.',
+							'###',
+							'@@ Chương B',
+							'[heading-box]',
+							'@ Mục trong heading-box',
+							'Đoạn văn không bị nuốt vào heading-box.',
+							'@@ Chương C',
+							'Nội dung chương C.'
+						].join('\n');
+
+						const chapters = parseTxtToChapters(txt, { validateSyntax: false }, 'Sách');
+						expect(chapters.map((c) => c.title)).toEqual(['Chương A', 'Chương B', 'Chương C']);
+
+						// Chương A: box closed before prose and ###
+						expect(chapters[0].html).toContain('<div class="wrap-box-outer">');
+						expect(chapters[0].html).toContain(
+							'    </div>\n  </div>\n</div>\n<p>Đoạn văn thường không bị nuốt vào wrap.</p>\n<p class="scene-break-big" role="separator">• • •</p>'
+						);
+
+						// Chương B: heading-box closed before prose and before @@ Chương C
+						expect(chapters[1].html).toContain('<div class="heading-box hb-align-center">');
+						expect(chapters[1].html).toContain(
+							'  <div class="hb-body hb-body-empty"></div>\n</div>\n<p>Đoạn văn không bị nuốt vào heading-box.</p>'
+						);
+						expect(chapters[1].html).not.toContain('Chương C');
+
+						// Chương C: cleanly split into its own chapter
+						expect(chapters[2].html).toContain('<h1 class="main-chap center">Chương C</h1>');
+						expect(chapters[2].html).toContain('<p>Nội dung chương C.</p>');
+					});
 				});
 			});
 		});

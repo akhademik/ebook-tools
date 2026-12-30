@@ -6,8 +6,8 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-30 17:11
-- Đã hoàn thành: Bổ sung cú pháp `[wrap]...[/wrap]` bọc nội dung co giãn theo chiều dài chữ (chỉ hỗ trợ `@@`, `@`, `~`, `>` cùng đầy đủ biến thể `!`, `t`, `p`, `c`), bổ sung 9 mẫu khung bọc chuẩn EPUB trong `src/lib/epub-packer/templates/wrap-boxes.ts`, tích hợp bộ chọn `Mẫu Khung Bọc ([wrap])` & preview trực tiếp trong `EpubFontSettingsSection.svelte`, giữ nguyên hỗ trợ ornament cho `@@`/`@` và tự động Dropcap đoạn văn ngay dưới `[/wrap]`, hỗ trợ round-trip trong `epub-to-txt.ts`, cập nhật `EpubSyntaxModal.svelte` & `docs/txt-syntax-guide.html`. Pipeline cục bộ đạt chuẩn (572/572 unit tests trong 24 files pass; format, lint, check, knip, vite build pass). Playwright E2E chưa chạy được trong môi trường này do thiếu binary Chromium của Playwright.
+- Cập nhật lần cuối: 2026-12-30 20:19
+- Đã hoàn thành: Hoàn thiện `[wrap]...[/wrap]` và `[heading-box]...[/heading-box]` chuẩn e-reader (Kindle/Kobo/Apple Books): chuyển `.wrap-box` sang `display: table; margin: 0 auto;` để ôm gọn chữ trên Kindle, tách đầy đủ `border-*-radius` từng góc và giảm padding ngang xuống `1.2em`, chỉnh bo góc trong của Mẫu 9 cùng chiều với viền ngoài, thêm `color: inherit` cho link `{n}` trong `.wrap-box-inner a`, tự đóng `[wrap]`/`[heading-box]` trước văn bản thường hoặc `@@` khi tắt kiểm tra cú pháp, giữ lại `<p>` lọt trong hộp khi chuyển EPUB → TXT, thêm ghi chú khuyến nghị mẫu an toàn/E-Ink trên UI, xóa bản nháp `docs/wrap-box-preview.html`. Pipeline cục bộ đạt chuẩn (574/574 unit tests trong 24 files pass; format, lint, check, knip, vite build pass). Playwright E2E chưa chạy được trong môi trường này do thiếu binary Chromium của Playwright.
 - Đang dở: Không có
 - Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
 

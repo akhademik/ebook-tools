@@ -3,248 +3,215 @@ import type { WrapBoxTemplate } from '$lib/types';
 
 export const DEFAULT_WRAP_BOX_ID = 1;
 
+function buildCornerRadiusProps(radius: [string] | [string, string, string, string]): string[] {
+	const [tl, tr = tl, br = tl, bl = tr] = radius;
+	if (tl === tr && tl === br && tl === bl) {
+		return [
+			`-webkit-border-radius: ${tl};`,
+			`border-top-left-radius: ${tl};`,
+			`border-top-right-radius: ${tl};`,
+			`border-bottom-right-radius: ${tl};`,
+			`border-bottom-left-radius: ${tl};`,
+			`border-radius: ${tl};`
+		];
+	}
+	return [
+		`-webkit-border-top-left-radius: ${tl};`,
+		`-webkit-border-top-right-radius: ${tr};`,
+		`-webkit-border-bottom-right-radius: ${br};`,
+		`-webkit-border-bottom-left-radius: ${bl};`,
+		`border-top-left-radius: ${tl};`,
+		`border-top-right-radius: ${tr};`,
+		`border-bottom-right-radius: ${br};`,
+		`border-bottom-left-radius: ${bl};`,
+		`border-radius: ${tl} ${tr} ${br} ${bl};`
+	];
+}
+
+function buildOuterProps(
+	extraProps: string[],
+	radius: [string] | [string, string, string, string]
+): string {
+	return [
+		'display: table;',
+		'width: auto;',
+		'max-width: 100%;',
+		'margin: 0 auto;',
+		...extraProps,
+		...buildCornerRadiusProps(radius),
+		'box-sizing: border-box;'
+	].join('\n\t');
+}
+
+function buildInnerProps(
+	extraProps: string[],
+	radius: [string] | [string, string, string, string]
+): string {
+	return [
+		'width: auto;',
+		'max-width: 100%;',
+		...extraProps,
+		...buildCornerRadiusProps(radius),
+		'box-sizing: border-box;',
+		'overflow-wrap: break-word;',
+		'word-wrap: break-word;'
+	].join('\n\t');
+}
+
+const PLAIN_INNER_CSS =
+	'width: auto;\n\tmax-width: 100%;\n\tmargin: 0;\n\tpadding: 0;\n\tborder: 0;';
+
 export const WRAP_BOXES: WrapBoxTemplate[] = [
 	{
 		id: 1,
 		name: 'Mẫu 1',
 		className: 'wrap-box-1',
-		outerCss: [
-			'display: inline-block;',
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 3px;',
-			'border: 2px solid;',
-			'border-bottom-width: 5.5px;',
-			'-webkit-border-radius: 2.9em;',
-			'border-radius: 2.9em;',
-			'background: transparent;',
-			'box-sizing: border-box;'
-		].join('\n\t'),
-		innerCss: [
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 0.65em 2.15em;',
-			'border: 1.5px solid;',
-			'-webkit-border-radius: 2.6em;',
-			'border-radius: 2.6em;',
-			'background: transparent;',
-			'box-sizing: border-box;',
-			'overflow-wrap: break-word;',
-			'word-wrap: break-word;'
-		].join('\n\t')
+		outerCss: buildOuterProps(
+			[
+				'padding: 3px;',
+				'border: 2px solid;',
+				'border-bottom-width: 5.5px;',
+				'background: transparent;'
+			],
+			['1.65em']
+		),
+		innerCss: buildInnerProps(
+			['padding: 0.65em 1.2em;', 'border: 1.5px solid;', 'background: transparent;'],
+			['1.4em']
+		)
 	},
 	{
 		id: 2,
 		name: 'Mẫu 2',
 		className: 'wrap-box-2',
-		outerCss: [
-			'display: inline-block;',
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 0.68em 2.15em;',
-			'-webkit-border-radius: 2.8em;',
-			'border-radius: 2.8em;',
-			'background: transparent;',
-			'border: 2px dashed;',
-			'border-bottom: 4.5px solid;',
-			'box-sizing: border-box;',
-			'overflow-wrap: break-word;',
-			'word-wrap: break-word;'
-		].join('\n\t'),
-		innerCss: 'width: auto;\n\tmax-width: 100%;\n\tmargin: 0;\n\tpadding: 0;\n\tborder: 0;'
+		outerCss: buildOuterProps(
+			[
+				'padding: 0.68em 1.2em;',
+				'background: transparent;',
+				'border: 2px dashed;',
+				'border-bottom: 4.5px solid;',
+				'overflow-wrap: break-word;',
+				'word-wrap: break-word;'
+			],
+			['1.6em']
+		),
+		innerCss: PLAIN_INNER_CSS
 	},
 	{
 		id: 3,
 		name: 'Mẫu 3',
 		className: 'wrap-box-3',
-		outerCss: [
-			'display: inline-block;',
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 4px;',
-			'border: 2px solid;',
-			'-webkit-border-radius: 1.6em;',
-			'border-radius: 1.6em;',
-			'background-color: rgba(128, 128, 128, 0.09);',
-			'box-sizing: border-box;'
-		].join('\n\t'),
-		innerCss: [
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 0.65em 1.85em;',
-			'border: 1px solid;',
-			'-webkit-border-radius: 1.3em;',
-			'border-radius: 1.3em;',
-			'background: transparent;',
-			'box-sizing: border-box;',
-			'overflow-wrap: break-word;',
-			'word-wrap: break-word;'
-		].join('\n\t')
+		outerCss: buildOuterProps(
+			['padding: 4px;', 'border: 2px solid;', 'background-color: rgba(128, 128, 128, 0.09);'],
+			['1.35em']
+		),
+		innerCss: buildInnerProps(
+			['padding: 0.65em 1.2em;', 'border: 1px solid;', 'background: transparent;'],
+			['1.05em']
+		)
 	},
 	{
 		id: 4,
 		name: 'Mẫu 4',
 		className: 'wrap-box-4',
-		outerCss: [
-			'display: inline-block;',
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 3.5px;',
-			'border: 1.5px solid;',
-			'-webkit-border-radius: 2.2em 0.55em 2.2em 0.55em;',
-			'border-radius: 2.2em 0.55em 2.2em 0.55em;',
-			'background: transparent;',
-			'box-sizing: border-box;'
-		].join('\n\t'),
-		innerCss: [
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 0.65em 2em;',
-			'border: 1px solid;',
-			'-webkit-border-radius: 1.9em 0.35em 1.9em 0.35em;',
-			'border-radius: 1.9em 0.35em 1.9em 0.35em;',
-			'background-color: rgba(128, 128, 128, 0.09);',
-			'box-sizing: border-box;',
-			'overflow-wrap: break-word;',
-			'word-wrap: break-word;'
-		].join('\n\t')
+		outerCss: buildOuterProps(
+			['padding: 3.5px;', 'border: 1.5px solid;', 'background: transparent;'],
+			['1.55em', '0.45em', '1.55em', '0.45em']
+		),
+		innerCss: buildInnerProps(
+			[
+				'padding: 0.65em 1.2em;',
+				'border: 1px solid;',
+				'background-color: rgba(128, 128, 128, 0.09);'
+			],
+			['1.25em', '0.28em', '1.25em', '0.28em']
+		)
 	},
 	{
 		id: 5,
 		name: 'Mẫu 5',
 		className: 'wrap-box-5',
-		outerCss: [
-			'display: inline-block;',
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 3px;',
-			'border: 1.5px solid;',
-			'-webkit-border-radius: 2.3em 0.45em 2.3em 0.45em;',
-			'border-radius: 2.3em 0.45em 2.3em 0.45em;',
-			'background: transparent;',
-			'box-sizing: border-box;'
-		].join('\n\t'),
-		innerCss: [
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 0.65em 2.1em;',
-			'-webkit-border-radius: 2.05em 0.32em 2.05em 0.32em;',
-			'border-radius: 2.05em 0.32em 2.05em 0.32em;',
-			'background-color: #202020;',
-			'color: #ffffff;',
-			'box-sizing: border-box;',
-			'overflow-wrap: break-word;',
-			'word-wrap: break-word;'
-		].join('\n\t')
+		outerCss: buildOuterProps(
+			['padding: 3px;', 'border: 1.5px solid;', 'background: transparent;'],
+			['1.55em', '0.45em', '1.55em', '0.45em']
+		),
+		innerCss: buildInnerProps(
+			['padding: 0.65em 1.2em;', 'background-color: #202020;', 'color: #ffffff;'],
+			['1.3em', '0.28em', '1.3em', '0.28em']
+		)
 	},
 	{
 		id: 6,
 		name: 'Mẫu 6',
 		className: 'wrap-box-6',
-		outerCss: [
-			'display: inline-block;',
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 3px;',
-			'border: 1.5px solid;',
-			'-webkit-border-radius: 2.3em 0.45em 2.3em 0.45em;',
-			'border-radius: 2.3em 0.45em 2.3em 0.45em;',
-			'background: transparent;',
-			'box-sizing: border-box;'
-		].join('\n\t'),
-		innerCss: [
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 0.65em 2.1em;',
-			'-webkit-border-radius: 2.05em 0.32em 2.05em 0.32em;',
-			'border-radius: 2.05em 0.32em 2.05em 0.32em;',
-			'background-color: #202020;',
-			'background-image: linear-gradient(135deg, #161616 50%, #5a5a62 50%);',
-			'color: #ffffff;',
-			'box-sizing: border-box;',
-			'overflow-wrap: break-word;',
-			'word-wrap: break-word;'
-		].join('\n\t')
+		outerCss: buildOuterProps(
+			['padding: 3px;', 'border: 1.5px solid;', 'background: transparent;'],
+			['1.55em', '0.45em', '1.55em', '0.45em']
+		),
+		innerCss: buildInnerProps(
+			[
+				'padding: 0.65em 1.2em;',
+				'background-color: #202020;',
+				'background-image: linear-gradient(135deg, #161616 50%, #5a5a62 50%);',
+				'color: #ffffff;'
+			],
+			['1.3em', '0.28em', '1.3em', '0.28em']
+		)
 	},
 	{
 		id: 7,
 		name: 'Mẫu 7',
 		className: 'wrap-box-7',
-		outerCss: [
-			'display: inline-block;',
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 6px;',
-			'border: 3.5px solid #0a2240;',
-			'-webkit-border-radius: 2.3em 0.45em 2.3em 0.45em;',
-			'border-radius: 2.3em 0.45em 2.3em 0.45em;',
-			'background-color: #c8102e;',
-			'background-image: linear-gradient(90deg, #ffffff 50%, #c8102e 50%);',
-			'box-sizing: border-box;'
-		].join('\n\t'),
-		innerCss: [
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 0.65em 2.1em;',
-			'border: 2px solid #0a2240;',
-			'-webkit-border-radius: 1.9em 0.3em 1.9em 0.3em;',
-			'border-radius: 1.9em 0.3em 1.9em 0.3em;',
-			'background-color: #0a2240;',
-			'color: #ffffff;',
-			'box-sizing: border-box;',
-			'overflow-wrap: break-word;',
-			'word-wrap: break-word;'
-		].join('\n\t')
+		outerCss: buildOuterProps(
+			[
+				'padding: 6px;',
+				'border: 3.5px solid #0a2240;',
+				'background-color: #c8102e;',
+				'background-image: linear-gradient(90deg, #ffffff 50%, #c8102e 50%);'
+			],
+			['1.55em', '0.45em', '1.55em', '0.45em']
+		),
+		innerCss: buildInnerProps(
+			[
+				'padding: 0.65em 1.2em;',
+				'border: 2px solid #0a2240;',
+				'background-color: #0a2240;',
+				'color: #ffffff;'
+			],
+			['1.15em', '0.25em', '1.15em', '0.25em']
+		)
 	},
 	{
 		id: 8,
 		name: 'Mẫu 8',
 		className: 'wrap-box-8',
-		outerCss: [
-			'display: inline-block;',
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 0.68em 2.1em;',
-			'-webkit-border-radius: 0.35em 2.6em 0.35em 2.6em;',
-			'border-radius: 0.35em 2.6em 0.35em 2.6em;',
-			'background-color: rgba(128, 128, 128, 0.09);',
-			'border-left: 5px solid;',
-			'border-bottom: 5px solid;',
-			'border-top: 1.5px solid;',
-			'border-right: 1.5px solid;',
-			'box-sizing: border-box;',
-			'overflow-wrap: break-word;',
-			'word-wrap: break-word;'
-		].join('\n\t'),
-		innerCss: 'width: auto;\n\tmax-width: 100%;\n\tmargin: 0;\n\tpadding: 0;\n\tborder: 0;'
+		outerCss: buildOuterProps(
+			[
+				'padding: 0.68em 1.2em;',
+				'background-color: rgba(128, 128, 128, 0.09);',
+				'border-left: 5px solid;',
+				'border-bottom: 5px solid;',
+				'border-top: 1.5px solid;',
+				'border-right: 1.5px solid;',
+				'overflow-wrap: break-word;',
+				'word-wrap: break-word;'
+			],
+			['0.45em', '1.55em', '0.45em', '1.55em']
+		),
+		innerCss: PLAIN_INNER_CSS
 	},
 	{
 		id: 9,
 		name: 'Mẫu 9',
 		className: 'wrap-box-9',
-		outerCss: [
-			'display: inline-block;',
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 4px;',
-			'border: 2px dashed;',
-			'-webkit-border-radius: 2.1em 0.45em 2.1em 0.45em;',
-			'border-radius: 2.1em 0.45em 2.1em 0.45em;',
-			'background: transparent;',
-			'box-sizing: border-box;'
-		].join('\n\t'),
-		innerCss: [
-			'width: auto;',
-			'max-width: 100%;',
-			'padding: 0.65em 2.05em;',
-			'-webkit-border-radius: 0.4em 1.9em 0.4em 1.9em;',
-			'border-radius: 0.4em 1.9em 0.4em 1.9em;',
-			'background-color: #202020;',
-			'color: #ffffff;',
-			'box-sizing: border-box;',
-			'overflow-wrap: break-word;',
-			'word-wrap: break-word;'
-		].join('\n\t')
+		outerCss: buildOuterProps(
+			['padding: 4px;', 'border: 2px dashed;', 'background: transparent;'],
+			['1.55em', '0.45em', '1.55em', '0.45em']
+		),
+		innerCss: buildInnerProps(
+			['padding: 0.65em 1.2em;', 'background-color: #202020;', 'color: #ffffff;'],
+			['1.25em', '0.25em', '1.25em', '0.25em']
+		)
 	}
 ];
 
@@ -363,6 +330,10 @@ export function getWrapBoxCss(id?: number): string {
 		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner blockquote footer {',
 		'\tmargin-top: 0.35em;',
+		'}',
+		'',
+		'.wrap-box-outer .wrap-box .wrap-box-inner a {',
+		'\tcolor: inherit;',
 		'}'
 	].join('\n');
 }

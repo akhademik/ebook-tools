@@ -2050,5 +2050,27 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(extracted.text).toContain('\\[wrap]');
 			expect(validateTxtSyntax(extracted.text).isValid).toBe(true);
 		});
+
+		it('preserves swallowed <p> elements inside .wrap-box-inner and .hb-body when converting EPUB to TXT', async () => {
+			const { validateTxtSyntax } =
+				await import('../src/lib/epub-packer/parser/txt-syntax-validator');
+			const zip = new JSZip();
+			zip.file(
+				'OEBPS/content.opf',
+				`<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Swallowed P Test</dc:title><dc:creator>Author</dc:creator></metadata><manifest><item id="c1" href="text/ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>`
+			);
+			zip.file(
+				'OEBPS/text/ch1.xhtml',
+				`<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Ch1</title></head><body><div class="wrap-box-outer"><div class="wrap-box wrap-box-5"><div class="wrap-box-inner"><h1 class="main-chap center">Chương 1</h1><p class="has-dropcap"><span class="dropcap">Đ</span>oạn văn lọt trong wrap.</p><p>Đoạn tiếp theo.</p></div></div></div><div class="heading-box hb-align-center"><table class="hb-top"><tr><td class="hb-top-center"><h2 class="side-chap">Mục 1</h2></td></tr></table><div class="hb-body"><p class="has-dropcap"><span class="dropcap">N</span>ội dung lọt trong heading-box.</p></div></div></body></html>`
+			);
+			const extracted = await extractEpubToTxt(zip);
+			expect(extracted.text).toContain(
+				'[wrap]\n@@ Chương 1\n[/wrap]\n\nĐoạn văn lọt trong wrap.\nĐoạn tiếp theo.'
+			);
+			expect(extracted.text).toContain(
+				'[heading-box]\n@ Mục 1\n[/heading-box]\n\nNội dung lọt trong heading-box.'
+			);
+			expect(validateTxtSyntax(extracted.text).isValid).toBe(true);
+		});
 	});
 });
