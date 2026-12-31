@@ -2,7 +2,11 @@
 	import FontSelect from '$lib/components/FontSelect.svelte';
 	import { findFont } from '$lib/epub-packer/templates/fonts';
 	import { getLineBreakerTemplate, LINE_BREAKERS } from '$lib/epub-packer/templates/line-breakers';
-	import { getWrapBoxTemplate, WRAP_BOXES } from '$lib/epub-packer/templates/wrap-boxes';
+	import {
+		getWrapBoxTemplate,
+		ROUND_WRAP_BOX_IDS,
+		WRAP_BOXES
+	} from '$lib/epub-packer/templates/wrap-boxes';
 	import type { EpubState } from '../epub-state.svelte';
 
 	interface Props {
@@ -104,15 +108,6 @@
 						<option value={box.id}>{box.name}</option>
 					{/each}
 				</select>
-				{#if [5, 6, 7, 9].includes(epubState.fonts.wrapBoxId)}
-					<p class="mt-1 text-[11px] text-text-mute font-sans">
-						Mẫu 5, 6, 7, 9 dùng nền tối chữ trắng — nên thử trên máy đọc sách trước khi phát hành.
-					</p>
-				{:else}
-					<p class="mt-1 text-[11px] text-text-mute font-sans">
-						Khuyến nghị cho sách phát hành rộng: Mẫu 1, 2, 3, 4, 8 (mặc định: Mẫu 1).
-					</p>
-				{/if}
 			</div>
 		</div>
 
@@ -184,7 +179,9 @@
 									class="text-sm sm:text-base block"
 									style="font-family: {quoteAuthorFontInfo
 										? `"${quoteAuthorFontInfo.id}", "${quoteAuthorFontInfo.cssFamily}", "${quoteAuthorFontInfo.name}", sans-serif`
-										: `'Bookerly', serif`}; text-align: right;"
+										: `'Bookerly', serif`}; text-align: {ROUND_WRAP_BOX_IDS.has(selectedWrapBox.id)
+										? 'center'
+										: 'right'};"
 								>
 									— Leonardo da Vinci
 								</footer>

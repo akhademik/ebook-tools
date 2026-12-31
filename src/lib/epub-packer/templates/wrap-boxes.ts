@@ -2,6 +2,7 @@
 import type { WrapBoxTemplate } from '$lib/types';
 
 export const DEFAULT_WRAP_BOX_ID = 1;
+export const ROUND_WRAP_BOX_IDS = new Set([10, 11, 12, 13]);
 
 function buildCornerRadiusProps(radius: [string] | [string, string, string, string]): string[] {
 	const [tl, tr = tl, br = tl, bl = tr] = radius;
@@ -145,15 +146,15 @@ export const WRAP_BOXES: WrapBoxTemplate[] = [
 		name: 'Mẫu 6',
 		className: 'wrap-box-6',
 		outerCss: buildOuterProps(
-			['padding: 3px;', 'border: 1.5px solid;', 'background: transparent;'],
+			['padding: 3.5px;', 'border: 1.8px solid;', 'background: transparent;'],
 			['1.55em', '0.45em', '1.55em', '0.45em']
 		),
 		innerCss: buildInnerProps(
 			[
 				'padding: 0.65em 1.2em;',
-				'background-color: #202020;',
-				'background-image: linear-gradient(135deg, #161616 50%, #5a5a62 50%);',
-				'color: #ffffff;'
+				'border: 1.2px solid;',
+				'background-color: rgba(128, 128, 128, 0.08);',
+				'background-image: linear-gradient(135deg, rgba(128, 128, 128, 0.03) 50%, rgba(128, 128, 128, 0.14) 50%);'
 			],
 			['1.3em', '0.28em', '1.3em', '0.28em']
 		)
@@ -212,6 +213,66 @@ export const WRAP_BOXES: WrapBoxTemplate[] = [
 			['padding: 0.65em 1.2em;', 'background-color: #202020;', 'color: #ffffff;'],
 			['1.25em', '0.25em', '1.25em', '0.25em']
 		)
+	},
+	{
+		id: 10,
+		name: 'Mẫu 10',
+		className: 'wrap-box-10',
+		outerCss: buildOuterProps(
+			['padding: 4px;', 'border: 2px solid;', 'background: transparent;'],
+			['50%']
+		),
+		innerCss: buildInnerProps(
+			['padding: 2.4em 2.35em;', 'border: 1.5px solid;', 'background: transparent;'],
+			['50%']
+		)
+	},
+	{
+		id: 11,
+		name: 'Mẫu 11',
+		className: 'wrap-box-11',
+		outerCss: buildOuterProps(
+			['padding: 4px;', 'border: 1.5px solid;', 'background: transparent;'],
+			['50%']
+		),
+		innerCss: buildInnerProps(
+			[
+				'padding: 2.4em 2.35em;',
+				'border: 1.5px dashed;',
+				'background-color: rgba(128, 128, 128, 0.08);'
+			],
+			['50%']
+		)
+	},
+	{
+		id: 12,
+		name: 'Mẫu 12',
+		className: 'wrap-box-12',
+		outerCss: buildOuterProps(
+			['padding: 4px;', 'border: 2px solid;', 'background: transparent;'],
+			['50%', '50%', '1.1em', '1.1em']
+		),
+		innerCss: buildInnerProps(
+			[
+				'padding: 2.4em 2.1em;',
+				'border: 1.2px solid;',
+				'background-color: rgba(128, 128, 128, 0.06);'
+			],
+			['50%', '50%', '0.85em', '0.85em']
+		)
+	},
+	{
+		id: 13,
+		name: 'Mẫu 13',
+		className: 'wrap-box-13',
+		outerCss: buildOuterProps(
+			['padding: 6px;', 'border: 1.8px solid;', 'background: transparent;'],
+			['50%']
+		),
+		innerCss: buildInnerProps(
+			['padding: 2.4em 2.25em;', 'border: 0;', 'background-color: rgba(128, 128, 128, 0.12);'],
+			['50%']
+		)
 	}
 ];
 
@@ -227,10 +288,26 @@ const WRAP_BOX_DIV_REGEX =
 
 /**
  * Builds the shared layout + inner typography reset CSS + specific selected wrap-box style.
- * Selector specificities strictly exceed earlier base/headings/quotes/ornaments layers.
+ * Selector specificities strictly exceed earlier base/headings/quotes/ornaments/line-breaker layers.
  */
-export function getWrapBoxCss(id?: number): string {
+export function getWrapBoxCss(id?: number, lineBreakerIds?: number[]): string {
 	const tpl = getWrapBoxTemplate(id);
+	const lineBreakerRules = (lineBreakerIds ?? []).flatMap((lbId) => [
+		`.wrap-box-outer .wrap-box .wrap-box-inner .line-breaker-${lbId} {`,
+		'\twidth: 85%;',
+		'\tmargin: 0.55em auto;',
+		'}',
+		'',
+		`.wrap-box-outer .wrap-box .wrap-box-inner .line-breaker-${lbId}:first-child {`,
+		'\tmargin-top: 0;',
+		'}',
+		'',
+		`.wrap-box-outer .wrap-box .wrap-box-inner .line-breaker-${lbId}:last-child {`,
+		'\tmargin-bottom: 0;',
+		'}',
+		''
+	]);
+
 	return [
 		'.wrap-box-outer {',
 		'\twidth: 100%;',
@@ -249,6 +326,10 @@ export function getWrapBoxCss(id?: number): string {
 		`\t${tpl.innerCss}`,
 		'}',
 		'',
+		'.wrap-box-outer .wrap-box .wrap-box-inner {',
+		'\tword-break: break-word;',
+		'}',
+		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner .chapter-ornament {',
 		'\tmargin: 0.55em auto 0.25em auto;',
 		'}',
@@ -262,14 +343,22 @@ export function getWrapBoxCss(id?: number): string {
 		'\tmargin-top: 0;',
 		'}',
 		'',
+		'.wrap-box-outer .wrap-box .wrap-box-inner .chapter-ornament:last-child,',
+		'.wrap-box-outer .wrap-box .wrap-box-inner .subchapter-ornament:last-child {',
+		'\tmargin-bottom: 0;',
+		'}',
+		'',
+		...lineBreakerRules,
 		'.wrap-box-outer .wrap-box .wrap-box-inner h1.main-chap {',
 		'\tmargin: 0.35em 0 0;',
 		'\tline-height: 1.3;',
+		'\tcolor: inherit;',
 		'}',
 		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner h2.side-chap {',
 		'\tmargin: 0.35em 0 0;',
 		'\tline-height: 1.35;',
+		'\tcolor: inherit;',
 		'}',
 		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner h1.main-chap:first-child {',
@@ -303,6 +392,7 @@ export function getWrapBoxCss(id?: number): string {
 		'\tmax-width: 100%;',
 		'\tmargin: 0.55em 0 0;',
 		'\tpadding: 0;',
+		'\tcolor: inherit;',
 		'}',
 		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner blockquote.left {',
@@ -326,12 +416,22 @@ export function getWrapBoxCss(id?: number): string {
 		'\tpadding: 0;',
 		'\ttext-indent: 0;',
 		'\tline-height: 1.45;',
+		'\tcolor: inherit;',
 		'}',
 		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner blockquote footer {',
 		'\tmargin-top: 0.35em;',
+		'\tcolor: inherit;',
 		'}',
 		'',
+		...(ROUND_WRAP_BOX_IDS.has(tpl.id)
+			? [
+					`.wrap-box-outer .${tpl.className} .wrap-box-inner blockquote footer {`,
+					'\ttext-align: center;',
+					'}',
+					''
+				]
+			: []),
 		'.wrap-box-outer .wrap-box .wrap-box-inner a {',
 		'\tcolor: inherit;',
 		'}'

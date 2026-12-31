@@ -6,10 +6,10 @@
 
 ## Trạng thái hệ thống
 
-- Cập nhật lần cuối: 2026-12-30 20:19
-- Đã hoàn thành: Hoàn thiện `[wrap]...[/wrap]` và `[heading-box]...[/heading-box]` chuẩn e-reader (Kindle/Kobo/Apple Books): chuyển `.wrap-box` sang `display: table; margin: 0 auto;` để ôm gọn chữ trên Kindle, tách đầy đủ `border-*-radius` từng góc và giảm padding ngang xuống `1.2em`, chỉnh bo góc trong của Mẫu 9 cùng chiều với viền ngoài, thêm `color: inherit` cho link `{n}` trong `.wrap-box-inner a`, tự đóng `[wrap]`/`[heading-box]` trước văn bản thường hoặc `@@` khi tắt kiểm tra cú pháp, giữ lại `<p>` lọt trong hộp khi chuyển EPUB → TXT, thêm ghi chú khuyến nghị mẫu an toàn/E-Ink trên UI, xóa bản nháp `docs/wrap-box-preview.html`. Pipeline cục bộ đạt chuẩn (574/574 unit tests trong 24 files pass; format, lint, check, knip, vite build pass). Playwright E2E chưa chạy được trong môi trường này do thiếu binary Chromium của Playwright.
+- Cập nhật lần cuối: 2026-12-31 19:25
+- Đã hoàn thành: Tinh chỉnh `Mẫu 10–13` (`[wrap]` tròn/vòm) tăng padding trên/dưới `2.4em` và căn giữa `blockquote footer` tránh đè viền trên màn hình hẹp ~300px (kèm ghi chú chỉ dùng cho nội dung ngắn và fallback chữ nhật khi máy đọc không hỗ trợ `border-radius`); sửa `[orn-@@]`/`[orn-@]` đứng trước `[new]`/`[new:center]` ở đầu file để tự động bỏ qua không sinh trang `"Chương 1"` rỗng; gỡ bỏ file ghi chú tạm `TASK.MD` khỏi repo; cập nhật UI preview, tài liệu hướng dẫn và unit test. Pipeline cục bộ đạt chuẩn (577/577 unit tests trong 24 files pass; format, format:check, lint, check, knip, build, tsc test files pass; graphify 5350 nodes, 12110 edges, 287 communities, 0 import cycles). Playwright E2E chưa chạy được trong môi trường này do thiếu binary Chromium của Playwright.
 - Đang dở: Không có
-- Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk.
+- Biết trước còn thiếu / nợ kỹ thuật: Helper ZIP phụ thuộc API nội bộ của JSZip (`_data`, `internalStream`) — đã cô lập hoàn toàn trong `src/lib/utils/zip.ts` (P3). Lưu ý `internalStream` là lớp kiểm soát bổ sung trên đầu ra, không bảo đảm chống OOM tuyệt đối nếu JSZip cấp phát bộ nhớ nội bộ trước khi phát chunk. Tồn đọng nhỏ: cần kiểm chứng thêm `display: table` trên Kindle Previewer và trường hợp EPUB cũ có `<p>` lọt giữa các tiêu đề trong `[wrap]` khi chuyển EPUB → TXT (để xử lý sau).
 
 ---
 

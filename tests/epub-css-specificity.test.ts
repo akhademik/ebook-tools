@@ -215,8 +215,16 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			}
 		];
 		const ornaments: OrnamentsConfig = {
-			chapterOrnament: { file: new File([''], 'orn1.png'), previewUrl: 'blob:orn1' },
-			subchapterOrnament: { file: new File([''], 'orn2.png'), previewUrl: 'blob:orn2' }
+			chapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn1.png',
+				mimeType: 'image/png'
+			},
+			subchapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn2.png',
+				mimeType: 'image/png'
+			}
 		};
 
 		const css = getDynamicCss(chapters, ornaments);
@@ -239,7 +247,6 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			}
 		];
 		const fonts: EpubFontsConfig = {
-			bodyFont: 'Bookerly',
 			h1Font: 'absolute-regular',
 			h2Font: 'absolute-regular',
 			h2SubFont: 'Bookerly',
@@ -249,8 +256,16 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			jacketFont: 'default'
 		};
 		const ornaments: OrnamentsConfig = {
-			chapterOrnament: { file: new File([''], 'orn1.png'), previewUrl: 'blob:orn1' },
-			subchapterOrnament: { file: new File([''], 'orn2.png'), previewUrl: 'blob:orn2' }
+			chapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn1.png',
+				mimeType: 'image/png'
+			},
+			subchapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn2.png',
+				mimeType: 'image/png'
+			}
 		};
 
 		const finalCss = prepareFinalCss(chapters, undefined, fonts, ornaments);
@@ -283,7 +298,6 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			}
 		];
 		const fonts: EpubFontsConfig = {
-			bodyFont: 'Bookerly',
 			h1Font: 'default',
 			h2Font: 'Minh-Tu',
 			h2SubFont: 'default',
@@ -457,7 +471,7 @@ describe('EPUB 3 Accessibility & WAI-ARIA Calibre Compliance', () => {
 				html: '<h1 class="main-chap">Chương 1</h1>'
 			}
 		];
-		const navHtml = buildNavXhtml({ language: 'vi' }, chapters);
+		const navHtml = buildNavXhtml({ title: 'My Book', author: 'Author', language: 'vi' }, chapters);
 		expect(navHtml).toContain('<nav epub:type="toc" role="doc-toc" id="toc">');
 	});
 
@@ -526,6 +540,7 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			templateId: 1,
 			title: 'Title',
 			author: 'Author',
+			translator: '',
 			originalTitle: '',
 			publisher: '',
 			distributor: ''
@@ -766,8 +781,16 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			dropcapFont: 'Bookerly'
 		};
 		const ornaments: OrnamentsConfig = {
-			chapterOrnament: { fileName: 'orn1.png', mimeType: 'image/png', data: new Uint8Array([1]) },
-			subchapterOrnament: { fileName: 'orn2.png', mimeType: 'image/png', data: new Uint8Array([1]) }
+			chapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn1.png',
+				mimeType: 'image/png'
+			},
+			subchapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn2.png',
+				mimeType: 'image/png'
+			}
 		};
 
 		const css = prepareFinalCss(chapters, undefined, fonts, ornaments);
@@ -809,13 +832,15 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			}
 		};
 
-		for (let id = 1; id <= 9; id++) {
+		for (let id = 1; id <= 13; id++) {
 			const wrapCss = getWrapBoxCss(id);
 			expect(wrapCss).toContain('display: table;');
 			expect(wrapCss).toContain('width: auto;');
 			expect(wrapCss).toContain('max-width: 100%;');
 			expect(wrapCss).toContain('border-top-left-radius:');
 			expect(wrapCss).toContain('border-bottom-right-radius:');
+			expect(wrapCss).toContain('.wrap-box-outer .wrap-box .wrap-box-inner {');
+			expect(wrapCss).toContain('word-break: break-word;');
 			expect(wrapCss).toContain('.wrap-box-outer .wrap-box .wrap-box-inner a {');
 			expect(wrapCss).toContain('color: inherit;');
 			expect(wrapCss).not.toContain('min-width:');
@@ -826,6 +851,25 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			expect(findDescendingSpecificityErrors(css)).toEqual([]);
 		}
 
+		// Mẫu 6 uses adaptive high-contrast diagonal tint instead of muddy dark gray + white text
+		const css6 = getWrapBoxCss(6);
+		expect(css6).toContain('background-color: rgba(128, 128, 128, 0.08);');
+		expect(css6).not.toContain('#5a5a62');
+		expect(css6).not.toContain('color: #ffffff;');
+
+		// Mẫu 10-13 render round (50%) and arch (50% 50% 1.1em 1.1em) wrap templates with larger top/bottom padding and centered footer
+		for (const roundId of [10, 11, 12, 13]) {
+			const roundCss = getWrapBoxCss(roundId);
+			expect(roundCss).toContain('padding: 2.4em ');
+			expect(roundCss).toContain(
+				`.wrap-box-outer .wrap-box-${roundId} .wrap-box-inner blockquote footer {\n\ttext-align: center;\n}`
+			);
+		}
+		expect(getWrapBoxCss(10)).toContain('border-radius: 50%;');
+		expect(getWrapBoxCss(11)).toContain('border: 1.5px dashed;');
+		expect(getWrapBoxCss(12)).toContain('border-radius: 50% 50% 1.1em 1.1em;');
+		expect(getWrapBoxCss(13)).toContain('background-color: rgba(128, 128, 128, 0.12);');
+
 		// Mẫu 9 keeps inner radius in the same corner direction as outer radius so dark box doesn't overlap dashed outer border
 		const css9 = getWrapBoxCss(9);
 		expect(css9).toContain('padding: 0.65em 1.2em;');
@@ -835,6 +879,28 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		// Selecting wrapBoxId 7 omits other wrap-box-N rules
 		const css7 = prepareFinalCss(chapters, undefined, { ...fonts, wrapBoxId: 7 }, ornaments);
 		expect(css7).not.toContain('.wrap-box-1 {');
-		expect(css7).not.toContain('.wrap-box-9 {');
+		expect(css7).not.toContain('.wrap-box-13 {');
+
+		// Wrap box with line-breaker inside emits tailored .line-breaker-N rules with ascending specificity
+		const wrapWithBreaker: EpubChapterItem[] = [
+			{
+				xmlId: 'ch1',
+				fileName: 'chap_01',
+				title: 'Chương 1',
+				html: '<div class="wrap-box-outer"><div class="wrap-box wrap-box-1"><div class="wrap-box-inner"><h1 class="main-chap center">Chương 1</h1><div class="line-breaker-3" aria-hidden="true"><svg viewBox="0 0 320 26"></svg></div></div></div></div>',
+				features: { hasHeadings: true }
+			}
+		];
+		const wrapBreakerCss = prepareFinalCss(
+			wrapWithBreaker,
+			undefined,
+			{ ...fonts, wrapBoxId: 2, lineBreakerId: 11 },
+			ornaments
+		);
+		expect(wrapBreakerCss).toContain(
+			'.wrap-box-outer .wrap-box .wrap-box-inner .line-breaker-11 {'
+		);
+		expect(wrapBreakerCss).not.toContain('.line-breaker-3');
+		expect(findDescendingSpecificityErrors(wrapBreakerCss)).toEqual([]);
 	});
 });

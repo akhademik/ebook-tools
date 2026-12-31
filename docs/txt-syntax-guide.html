@@ -1463,8 +1463,8 @@ Trân trọng.
 							<span class="cp-card-title">3.3b Khung Bọc Co Giãn ([wrap])</span>
 							<div class="cp-badges">
 								<span class="badge b-ok">Ôm theo chiều dài nội dung</span>
-								<span class="badge b-info">Chỉ chứa @@, @, ~, &gt;</span>
-								<span class="badge b-accent">Hỗ trợ Ornament &amp; Tự Dropcap</span>
+								<span class="badge b-info">Chứa @@, @, ~, &gt;, ___, [orn-@@], [orn-@]</span>
+								<span class="badge b-accent">Mẫu 10–13 (tròn/vòm): chỉ dùng nội dung ngắn</span>
 							</div>
 						</div>
 						<div class="cp-grid">
@@ -1474,6 +1474,9 @@ Trân trọng.
 									<pre class="txt-code"><code><span class="txt-syn">[wrap]</span>
 <span class="txt-syn">@@p</span> CHƯƠNG 3
 <span class="txt-syn">@t</span> Những Ngày Mưa Rơi Trên Đồi
+<span class="txt-syn">___</span>
+<span class="txt-syn">~</span> Thời gian trôi qua như dòng nước êm.
+<span class="txt-syn">&gt;</span> — Ebook Forge
 <span class="txt-syn">[/wrap]</span>
 Tiếng mưa rơi tí tách trên mái hiên cũ như nhắc lại bao kỷ niệm xưa.</code></pre>
 								</div>
@@ -1513,6 +1516,30 @@ Tiếng mưa rơi tí tách trên mái hiên cũ như nhắc lại bao kỷ ni�
 												>
 													Những Ngày Mưa Rơi Trên Đồi
 												</h2>
+												<div
+													class="line-breaker"
+													aria-hidden="true"
+													style="width: 85%; margin: 0.45em auto"
+												>
+													<svg
+														xmlns="http://www.w3.org/2000/svg"
+														viewBox="0 0 320 28"
+														fill="none"
+														stroke="currentColor"
+														stroke-width="1.2"
+													>
+														<line x1="0" y1="14" x2="112" y2="14" />
+														<path
+															d="M112 14 C126 14, 130 4, 142 4 C152 4, 154 24, 144 24 C136 24, 138 10, 152 10 C160 10, 160 18, 168 18 C182 18, 184 4, 176 4 C166 4, 168 24, 178 24 C190 24, 194 14, 208 14"
+														/>
+														<circle cx="160" cy="14" r="2" fill="currentColor" />
+														<line x1="208" y1="14" x2="320" y2="14" />
+													</svg>
+												</div>
+												<blockquote class="center" style="margin: 0; width: 100%">
+													<p style="margin: 0">Thời gian trôi qua như dòng nước êm.</p>
+													<footer class="center">— Ebook Forge</footer>
+												</blockquote>
 											</div>
 										</div>
 									</div>
@@ -1657,6 +1684,130 @@ Ví dụ tên mở rộng hợp lệ:
 						</div>
 					</div>
 
+					<!-- 4.2b [orn-@@] & [orn-@] -->
+					<div class="cp-card">
+						<div class="cp-card-head">
+							<span class="cp-card-title">4.2b Chèn hoa văn thủ công ([orn-@@] &amp; [orn-@])</span>
+							<div class="cp-badges">
+								<span class="badge b-ok">Đứng riêng 1 dòng</span>
+								<span class="badge b-info">Chỉ dùng ở ngoài hoặc trong [wrap]</span>
+								<span class="badge b-accent">Mặc định giữa · Hậu tố t (trái), p (phải)</span>
+							</div>
+						</div>
+						<div class="cp-grid">
+							<div class="cp-col-code">
+								<div class="cp-col-label">Code TXT</div>
+								<div class="code-block">
+									<pre class="txt-code"><code>Đoạn văn bản thông thường.
+<span class="txt-syn">[orn-@@]</span>
+<span class="txt-syn">[orn-@@t]</span>
+<span class="txt-syn">[orn-@@p]</span>
+Đoạn văn ngay sau hoa văn (không tự Dropcap).
+
+<span class="txt-syn">[wrap]</span>
+<span class="txt-syn">[orn-@t]</span>
+<span class="txt-syn">~</span> Lời tựa mở đầu khung bọc.
+<span class="txt-syn">[/wrap]</span></code></pre>
+								</div>
+							</div>
+							<div class="cp-col-preview">
+								<div class="cp-col-label">Preview hiển thị (EPUB)</div>
+								<div class="epub-preview">
+									<p>Đoạn văn bản thông thường.</p>
+									<div style="text-align: center; margin: 0.45em auto 0.25em">
+										<svg
+											width="96"
+											height="20"
+											viewBox="0 0 96 20"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="1.2"
+											aria-hidden="true"
+										>
+											<path d="M6 10 C18 3, 28 3, 38 10 C28 17, 18 17, 6 10 Z" />
+											<circle cx="48" cy="10" r="3.5" fill="currentColor" />
+											<path d="M90 10 C78 3, 68 3, 58 10 C68 17, 78 17, 90 10 Z" />
+										</svg>
+										<div style="font-size: 0.72em; color: #586e75">
+											<code>[orn-@@]</code> (giữa)
+										</div>
+									</div>
+									<div style="text-align: left; margin: 0.2em 0">
+										<svg
+											width="68"
+											height="14"
+											viewBox="0 0 96 20"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="1.2"
+											aria-hidden="true"
+										>
+											<path d="M6 10 C18 3, 28 3, 38 10 C28 17, 18 17, 6 10 Z" />
+											<circle cx="48" cy="10" r="3.5" fill="currentColor" />
+											<path d="M90 10 C78 3, 68 3, 58 10 C68 17, 78 17, 90 10 Z" />
+										</svg>
+									</div>
+									<div style="text-align: right; margin: 0.2em 0 0.45em">
+										<svg
+											width="68"
+											height="14"
+											viewBox="0 0 96 20"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="1.2"
+											aria-hidden="true"
+										>
+											<path d="M6 10 C18 3, 28 3, 38 10 C28 17, 18 17, 6 10 Z" />
+											<circle cx="48" cy="10" r="3.5" fill="currentColor" />
+											<path d="M90 10 C78 3, 68 3, 58 10 C68 17, 78 17, 90 10 Z" />
+										</svg>
+									</div>
+									<p>Đoạn văn ngay sau hoa văn (không tự Dropcap).</p>
+									<div style="text-align: center; margin: 0.55em 0 0">
+										<div
+											style="
+												display: table;
+												width: auto;
+												max-width: 100%;
+												margin: 0 auto;
+												padding: 3.5px;
+												border: 1.5px solid currentColor;
+												border-radius: 1.55em 0.45em 1.55em 0.45em;
+											"
+										>
+											<div
+												style="
+													padding: 0.55em 1.1em;
+													border: 1px solid currentColor;
+													border-radius: 1.25em 0.28em 1.25em 0.28em;
+													background: rgba(128, 128, 128, 0.09);
+												"
+											>
+												<div style="text-align: left; margin: 0 0 0.3em">
+													<svg
+														width="68"
+														height="16"
+														viewBox="0 0 68 16"
+														fill="none"
+														stroke="currentColor"
+														stroke-width="1.2"
+														aria-hidden="true"
+													>
+														<path d="M8 8 Q20 2, 34 8 Q48 14, 60 8" />
+														<circle cx="34" cy="8" r="2.2" fill="currentColor" />
+													</svg>
+												</div>
+												<blockquote class="center" style="margin: 0; width: 100%">
+													<p style="margin: 0">Lời tựa mở đầu khung bọc.</p>
+												</blockquote>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
 					<!-- 4.3 {n} Footnotes -->
 					<div class="cp-card">
 						<div class="cp-card-head">
@@ -1718,6 +1869,7 @@ Ví dụ tên mở rộng hợp lệ:
 <span class="txt-esc">\___</span> Dòng này in ra đúng chữ ___, không đổi thành hoa văn.
 <span class="txt-esc">\[heading-box]</span> Hiển thị nguyên thẻ ngoặc vuông.
 <span class="txt-esc">\[wrap]</span> Hiển thị nguyên thẻ wrap.
+<span class="txt-esc">\[orn-@@]</span> Hiển thị nguyên thẻ hoa văn.
 <span class="txt-esc">\!D</span> Hiển thị nguyên chữ !D ở đầu dòng.</code></pre>
 								</div>
 							</div>
@@ -1728,6 +1880,7 @@ Ví dụ tên mở rộng hợp lệ:
 									<p>___ Dòng này in ra đúng chữ ___, không đổi thành hoa văn.</p>
 									<p>[heading-box] Hiển thị nguyên thẻ ngoặc vuông.</p>
 									<p>[wrap] Hiển thị nguyên thẻ wrap.</p>
+									<p>[orn-@@] Hiển thị nguyên thẻ hoa văn.</p>
 									<p>!D Hiển thị nguyên chữ !D ở đầu dòng.</p>
 								</div>
 							</div>
@@ -1894,15 +2047,20 @@ Ví dụ tên mở rộng hợp lệ:
 						<tr>
 							<td><code>[wrap] ... [/wrap]</code></td>
 							<td>
-								Khung bọc nội dung co giãn theo chiều dài chữ (chọn 1 trong 9 mẫu trong mục Phông
-								chữ).
+								Khung bọc nội dung co giãn theo chiều dài chữ (chọn 1 trong 13 mẫu trong mục Phông
+								chữ). Mẫu 10–13 (tròn/vòm) chỉ dành cho nội dung ngắn; trên máy đọc không hỗ trợ bo
+								góc, khung sẽ thành hình chữ nhật.
 							</td>
 							<td>
 								<strong>Chỉ</strong> chứa
 								<code>@@</code>/<code>@@!</code>/<code>@</code>/<code>@!</code>, <code>~</code>,
-								<code>&gt;</code> (kèm <code>t</code>/<code>p</code>/<code>c</code>;
-								<code>@@</code> chỉ ở dòng 1). Hỗ trợ ornament cho <code>@@</code>/<code>@</code> và
-								tự Dropcap đoạn ngay dưới <code>[/wrap]</code>.
+								<code>&gt;</code> (kèm <code>t</code>/<code>p</code>/<code>c</code>),
+								<code>___</code> (ăn theo Mẫu Line Breaker) và <code>[orn-@@]</code>/<code
+									>[orn-@]</code
+								>
+								(chỉ tiêu đề đầu được dùng <code>@@</code>). Không tự gắn ornament cho
+								<code>@@</code>/<code>@</code> bên trong và tự Dropcap đoạn ngay dưới
+								<code>[/wrap]</code>.
 							</td>
 						</tr>
 						<tr>
@@ -1939,6 +2097,24 @@ Ví dụ tên mở rộng hợp lệ:
 							<td>
 								Tự bỏ qua các chuỗi kỹ thuật như phân số <code>1/2</code>, ngày tháng,
 								<code>a_b</code>, URL.
+							</td>
+						</tr>
+						<tr>
+							<td>
+								<code>[orn-@@]</code> / <code>[orn-@@t]</code> / <code>[orn-@@p]</code><br />
+								<code>[orn-@]</code> / <code>[orn-@t]</code> / <code>[orn-@p]</code>
+							</td>
+							<td>
+								Chèn thủ công hoa văn của <code>@@</code> (<code>[orn-@@]</code>) hoặc
+								<code>@</code> (<code>[orn-@]</code>) tại bất kỳ điểm nào. Mặc định không hậu tố căn
+								giữa; thêm <code>t</code> căn trái, thêm <code>p</code> căn phải.
+							</td>
+							<td>
+								Đứng riêng 1 dòng; <strong>chỉ</strong> dùng ở cấp chương, trong
+								<code>[new]</code>/<code>[new:center]</code> hoặc trong <code>[wrap]</code> (cấm
+								trong <code>[heading-box]</code>, <code>[letter-box]</code>, <code>[letter]</code>,
+								<code>[poem]</code>). Ngoài <code>[wrap]</code>, nếu đặt ngay trên
+								<code>@@</code>/<code>@</code> sẽ tự bỏ qua để dùng hoa văn đi kèm tiêu đề.
 							</td>
 						</tr>
 						<tr>
@@ -2120,14 +2296,19 @@ Một câu thơ lồng trong hộp
 <span class="txt-syn">[wrap]</span>
 <span class="txt-syn">@!p</span> Khung Bọc Co Giãn Căn Phải
 <span class="txt-syn">@!t</span> Dòng phụ căn trái bọc cùng trích dẫn
+<span class="txt-syn">___</span>
+<span class="txt-syn">[orn-@]</span>
 <span class="txt-syn">~</span> Từng câu chữ được ôm trọn vừa khít.
 <span class="txt-syn">&gt;p</span> — Ebook Forge
 <span class="txt-syn">[/wrap]</span>
 Đoạn văn ngay dưới [/wrap] tự động bật Dropcap ở chữ cái đầu tiên.
+<span class="txt-syn">[orn-@@]</span>
+Đoạn văn ngay sau [orn-@@] chèn hoa văn chương thủ công, không tự Dropcap.
 <span class="txt-esc">\@@</span> Dòng này dùng ký tự thoát nên hiển thị nguyên chữ @@ mà không tách chương.
 <span class="txt-esc">\___</span> Dòng này dùng ký tự thoát nên hiện nguyên chữ ___.
 <span class="txt-esc">\[heading-box]</span> Thoát thẻ hộp tiêu đề để hiển thị nguyên văn.
 <span class="txt-esc">\[wrap]</span> Thoát thẻ khung bọc để hiển thị nguyên văn.
+<span class="txt-esc">\[orn-@@]</span> Thoát thẻ hoa văn để hiển thị nguyên văn.
 <span class="txt-esc">\!D</span> Hiển thị nguyên chữ !D ở đầu dòng.
 
 <span class="txt-syn">Chú thích:</span>
@@ -2380,7 +2561,41 @@ Một câu thơ lồng trong hộp
 											<h2 class="side-chap left" style="margin: 0.3em 0 0; font-size: 0.92em">
 												Dòng phụ căn trái bọc cùng trích dẫn
 											</h2>
-											<blockquote class="center" style="margin: 0.45em 0 0; width: 100%">
+											<div
+												class="line-breaker"
+												aria-hidden="true"
+												style="width: 85%; margin: 0.4em auto"
+											>
+												<svg
+													xmlns="http://www.w3.org/2000/svg"
+													viewBox="0 0 320 28"
+													fill="none"
+													stroke="currentColor"
+													stroke-width="1.2"
+												>
+													<line x1="0" y1="14" x2="112" y2="14" />
+													<path
+														d="M112 14 C126 14, 130 4, 142 4 C152 4, 154 24, 144 24 C136 24, 138 10, 152 10 C160 10, 160 18, 168 18 C182 18, 184 4, 176 4 C166 4, 168 24, 178 24 C190 24, 194 14, 208 14"
+													/>
+													<circle cx="160" cy="14" r="2" fill="currentColor" />
+													<line x1="208" y1="14" x2="320" y2="14" />
+												</svg>
+											</div>
+											<div style="text-align: center; margin: 0.2em 0 0.3em">
+												<svg
+													width="68"
+													height="16"
+													viewBox="0 0 68 16"
+													fill="none"
+													stroke="currentColor"
+													stroke-width="1.2"
+													aria-hidden="true"
+												>
+													<path d="M8 8 Q20 2, 34 8 Q48 14, 60 8" />
+													<circle cx="34" cy="8" r="2.2" fill="currentColor" />
+												</svg>
+											</div>
+											<blockquote class="center" style="margin: 0.3em 0 0; width: 100%">
 												<p style="margin: 0">Từng câu chữ được ôm trọn vừa khít.</p>
 												<footer class="right">— Ebook Forge</footer>
 											</blockquote>
@@ -2391,10 +2606,27 @@ Một câu thơ lồng trong hộp
 									<span class="dropcap">Đ</span>oạn văn ngay dưới [/wrap] tự động bật Dropcap ở chữ
 									cái đầu tiên.
 								</p>
+								<div style="text-align: center; margin: 0.45em auto">
+									<svg
+										width="96"
+										height="20"
+										viewBox="0 0 96 20"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="1.2"
+										aria-hidden="true"
+									>
+										<path d="M6 10 C18 3, 28 3, 38 10 C28 17, 18 17, 6 10 Z" />
+										<circle cx="48" cy="10" r="3.5" fill="currentColor" />
+										<path d="M90 10 C78 3, 68 3, 58 10 C68 17, 78 17, 90 10 Z" />
+									</svg>
+								</div>
+								<p>Đoạn văn ngay sau [orn-@@] chèn hoa văn chương thủ công, không tự Dropcap.</p>
 								<p>@@ Dòng này dùng ký tự thoát nên hiển thị nguyên chữ @@ mà không tách chương.</p>
 								<p>___ Dòng này dùng ký tự thoát nên hiện nguyên chữ ___.</p>
 								<p>[heading-box] Thoát thẻ hộp tiêu đề để hiển thị nguyên văn.</p>
 								<p>[wrap] Thoát thẻ khung bọc để hiển thị nguyên văn.</p>
+								<p>[orn-@@] Thoát thẻ hoa văn để hiển thị nguyên văn.</p>
 								<p>!D Hiển thị nguyên chữ !D ở đầu dòng.</p>
 
 								<div class="notes-sep">

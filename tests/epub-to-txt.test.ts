@@ -1250,7 +1250,9 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 				'Nội dung đoạn văn.'
 			].join('\n');
 
-			const chapters = parseTxtToChapters(rawTxt);
+			const { assignSequentialChapterIds } =
+				await import('../src/lib/epub-packer/parser/epub-chapter-utils');
+			const chapters = assignSequentialChapterIds(parseTxtToChapters(rawTxt));
 			const blob = await buildEpubBlob(
 				{ title: 'No-TOC Roundtrip', author: 'Tester' },
 				chapters,
@@ -1919,7 +1921,11 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 ["A] nh ơi trong thư.
 [/letter]`;
 
-			const chapters = parseTxtToChapters(rawTxt, {}, 'Dropcap Roundtrip');
+			const { assignSequentialChapterIds } =
+				await import('../src/lib/epub-packer/parser/epub-chapter-utils');
+			const chapters = assignSequentialChapterIds(
+				parseTxtToChapters(rawTxt, {}, 'Dropcap Roundtrip')
+			);
 			const blob = await buildEpubBlob(
 				{ title: 'Dropcap Roundtrip', author: 'Tester' },
 				chapters,
@@ -1939,6 +1945,9 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			const { parseTxtToChapters, validateTxtSyntax } =
 				await import('../src/lib/epub-packer/parser/txt-parser');
 			const { buildEpubBlob } = await import('../src/lib/epub-packer/epub-packer');
+
+			const { assignSequentialChapterIds } =
+				await import('../src/lib/epub-packer/parser/epub-chapter-utils');
 
 			const rawTxt = `[new:center]
 [heading-box]
@@ -1960,7 +1969,9 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 \\[heading-box]`;
 
 			expect(validateTxtSyntax(rawTxt).isValid).toBe(true);
-			const chapters = parseTxtToChapters(rawTxt, {}, 'Heading Box Roundtrip');
+			const chapters = assignSequentialChapterIds(
+				parseTxtToChapters(rawTxt, {}, 'Heading Box Roundtrip')
+			);
 			const blob = await buildEpubBlob(
 				{ title: 'Heading Box Roundtrip', author: 'Tester' },
 				chapters,
@@ -2004,6 +2015,9 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 				await import('../src/lib/epub-packer/parser/txt-parser');
 			const { buildEpubBlob } = await import('../src/lib/epub-packer/epub-packer');
 
+			const { assignSequentialChapterIds } =
+				await import('../src/lib/epub-packer/parser/epub-chapter-utils');
+
 			const rawTxt = `[new:center]
 [wrap]
 @@ PHẦN I
@@ -2021,7 +2035,9 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 \\[wrap]`;
 
 			expect(validateTxtSyntax(rawTxt).isValid).toBe(true);
-			const chapters = parseTxtToChapters(rawTxt, { wrapBoxId: 4 }, 'Wrap Box Roundtrip');
+			const chapters = assignSequentialChapterIds(
+				parseTxtToChapters(rawTxt, { wrapBoxId: 4 }, 'Wrap Box Roundtrip')
+			);
 			const blob = await buildEpubBlob(
 				{ title: 'Wrap Box Roundtrip', author: 'Tester' },
 				chapters,
@@ -2070,6 +2086,77 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(extracted.text).toContain(
 				'[heading-box]\n@ Mục 1\n[/heading-box]\n\nNội dung lọt trong heading-box.'
 			);
+			expect(validateTxtSyntax(extracted.text).isValid).toBe(true);
+		});
+
+		it('round-trips [wrap] with ___ and [orn-@@]/[orn-@], preserves manual ornaments outside blocks, and escapes literal [orn-@@]/[orn-@]', async () => {
+			const { parseTxtToChapters, validateTxtSyntax } =
+				await import('../src/lib/epub-packer/parser/txt-parser');
+			const { buildChapterXhtml } =
+				await import('../src/lib/epub-packer/xml-builders/chapter-builder');
+			const { assignSequentialChapterIds } =
+				await import('../src/lib/epub-packer/parser/epub-chapter-utils');
+
+			const srcTxt = [
+				'[wrap]',
+				'@@ Chương 1',
+				'___',
+				'[orn-@t]',
+				'~ Lời tựa',
+				'> Tác giả',
+				'[/wrap]',
+				'Đoạn mở đầu chương 1.',
+				'[orn-@@]',
+				'[orn-@@p]',
+				'Đoạn văn bình thường sau hoa văn.',
+				'\\[orn-@@]',
+				'\\[orn-@@t]',
+				'\\[orn-@p]'
+			].join('\n');
+
+			const chapters = assignSequentialChapterIds(
+				parseTxtToChapters(srcTxt, { lineBreakerId: 9, wrapBoxId: 3 }, 'Sách')
+			);
+			const meta = {
+				title: 'Orn Roundtrip',
+				author: 'Tác giả',
+				language: 'vi',
+				publisher: '',
+				identifier: 'urn:uuid:orn-roundtrip'
+			};
+			const ornaments = {
+				chapterOrnament: {
+					blob: new Blob([new Uint8Array([1])]),
+					fileName: 'chap.png',
+					mimeType: 'image/png',
+					align: 'center' as const
+				},
+				subchapterOrnament: {
+					blob: new Blob([new Uint8Array([1])]),
+					fileName: 'sub.png',
+					mimeType: 'image/png',
+					align: 'center' as const
+				}
+			};
+			const xhtml = buildChapterXhtml(meta, chapters[0], false, '', ornaments, 9, 3);
+
+			const zip = new JSZip();
+			zip.file(
+				'OEBPS/content.opf',
+				`<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Orn Roundtrip</dc:title><dc:creator>Tác giả</dc:creator></metadata><manifest><item id="c1" href="text/ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>`
+			);
+			zip.file('OEBPS/text/ch1.xhtml', xhtml);
+
+			const extracted = await extractEpubToTxt(zip);
+			expect(extracted.text).toContain(
+				'[wrap]\n@@ Chương 1\n___\n[orn-@t]\n~ Lời tựa\n> Tác giả\n[/wrap]'
+			);
+			expect(extracted.text).toContain(
+				'Đoạn mở đầu chương 1.\n\n[orn-@@]\n\n[orn-@@p]\n\nĐoạn văn bình thường sau hoa văn.'
+			);
+			expect(extracted.text).toContain('\\[orn-@@]');
+			expect(extracted.text).toContain('\\[orn-@@t]');
+			expect(extracted.text).toContain('\\[orn-@p]');
 			expect(validateTxtSyntax(extracted.text).isValid).toBe(true);
 		});
 	});

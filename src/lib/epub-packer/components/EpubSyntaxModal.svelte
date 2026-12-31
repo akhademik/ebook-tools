@@ -309,15 +309,20 @@
 										dáng chọn tại mục Phông chữ &amp; Trang trí).
 									</span>
 									<span class="text-xs text-text-mute block mt-0.5">
-										• <strong>Chỉ chứa tiêu đề &amp; trích dẫn:</strong> Hỗ trợ <code>@@</code>,
-										<code>@@!</code>, <code>@</code>, <code>@!</code>, <code>~</code>,
-										<code>&gt;</code> (kèm <code>t</code>, <code>p</code>, <code>c</code>); chỉ dòng
-										đầu mới được dùng <code>@@</code> cắt chương; hỗ trợ ornament bình thường cho
-										<code>@@</code>/<code>@</code> và tự động Dropcap đoạn văn ngay dưới
-										<code>[/wrap]</code>.<br />
+										• <strong>Chỉ chứa tiêu đề, trích dẫn &amp; trang trí:</strong> Hỗ trợ
+										<code>@@</code>, <code>@@!</code>, <code>@</code>, <code>@!</code>,
+										<code>~</code>, <code>&gt;</code> (kèm <code>t</code>, <code>p</code>,
+										<code>c</code>), đường kẻ <code>___</code> (tự đổi theo Mẫu Line Breaker) và
+										<code>[orn-@@]</code> / <code>[orn-@]</code>; chỉ tiêu đề đầu mới được dùng
+										<code>@@</code> cắt chương; không tự chèn ornament cho <code>@@</code>/<code
+											>@</code
+										>
+										bên trong và tự động Dropcap đoạn văn ngay dưới <code>[/wrap]</code>.<br />
 										• <strong>Quy tắc lồng khối:</strong> Có thể đặt ở cấp gốc hoặc trong
 										<code>[new]</code> / <code>[new:center]</code>; không lồng với các khối hộp
-										khác.
+										khác.<br />
+										• <strong>Lưu ý mẫu tròn/vòm (Mẫu 10–13):</strong> Chỉ dành cho nội dung ngắn; trên
+										máy đọc không hỗ trợ bo góc, khung sẽ hiển thị thành hình chữ nhật.
 									</span>
 								</td>
 							</tr>
@@ -414,6 +419,32 @@
 											>@@</code
 										>, <code>@</code>) hoặc đường kẻ (<code>___</code>). Cú pháp <code>!D </code>
 										bắt buộc phải đứng ở đầu đoạn và theo sau là ít nhất một khoảng trắng.</span
+									>
+								</td>
+							</tr>
+							<tr>
+								<td class="py-3 px-3 whitespace-nowrap">
+									<code
+										class="bg-brand-bg px-1.5 py-0.5 rounded border border-border-color text-accent-color"
+										>[orn-@@] / [orn-@@t] / [orn-@@p]</code
+									><br />
+									<code
+										class="bg-brand-bg px-1.5 py-0.5 rounded border border-border-color text-accent-color mt-1 inline-block"
+										>[orn-@] / [orn-@t] / [orn-@p]</code
+									>
+								</td>
+								<td class="py-3 px-3">
+									<span class="text-xs text-text-mute"
+										>Chèn thủ công hoa văn (ornament) đứng riêng 1 dòng; chỉ dùng ở cấp chương /
+										<code>[new]</code> / <code>[new:center]</code> hoặc bên trong
+										<code>[wrap]</code> (không dùng trong <code>[heading-box]</code>,
+										<code>[letter-box]</code>, <code>[letter]</code>, <code>[poem]</code>).
+										<code>[orn-@@]</code> ăn theo hình của <code>@@</code>, <code>[orn-@]</code> ăn
+										theo hình của <code>@</code>; mặc định không hậu tố căn giữa, thêm
+										<code>t</code>
+										căn trái, thêm <code>p</code> căn phải. Ngoài <code>[wrap]</code>, nếu đặt ngay
+										phía trên <code>@@</code> hoặc <code>@</code> thì thẻ tự bỏ qua để dùng hoa văn gắn
+										theo tiêu đề.</span
 									>
 								</td>
 							</tr>

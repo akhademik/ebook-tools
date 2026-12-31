@@ -948,6 +948,13 @@ function convertWrapBoxDom(el: DomElementNode, ctx?: InlineRenderContext): Extra
 	for (const child of innerEl.children) {
 		if (child.type !== 'element') continue;
 		if (hasAnyClass(child, ['chapter-ornament', 'subchapter-ornament'])) {
+			if (hasClass(child, 'orn-manual')) {
+				lines.push(formatManualOrnamentTag(child));
+			}
+			continue;
+		}
+		if (isLineBreakerElement(child)) {
+			lines.push('___');
 			continue;
 		}
 		if (child.tag === 'h1' || child.tag === 'h2') {
@@ -1338,7 +1345,13 @@ function renderTableRowDom(tr: DomElementNode, ctx?: InlineRenderContext): strin
 }
 
 const TXT_SYNTAX_LINE_COLLISION_RE =
-	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|heading-box|wrap|info)\]$)/iu;
+	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[orn-@{1,2}(?:t|p)?\]$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|heading-box|wrap|info)\]$)/iu;
+
+function formatManualOrnamentTag(node: DomElementNode): string {
+	const base = hasClass(node, 'chapter-ornament') ? 'orn-@@' : 'orn-@';
+	const suffix = hasClass(node, 'left') ? 't' : hasClass(node, 'right') ? 'p' : '';
+	return `[${base}${suffix}]`;
+}
 
 function escapeProseTxtSyntaxLines(text: string): string {
 	if (!text) return '';
@@ -1465,7 +1478,8 @@ function renderNodesToSegments(
 	dropcapState: DropcapTrackState = {
 		afterAutoDropcapTrigger: false,
 		disableAutoDropcap: false
-	}
+	},
+	allowManualOrnament = true
 ): void {
 	let inlineBuffer: DomNode[] = [];
 	const shouldEscapeProse = Boolean(ctx?.docPath);
@@ -1496,6 +1510,14 @@ function renderNodesToSegments(
 			continue;
 		}
 		if (tag === 'div' && hasAnyClass(node, ['chapter-ornament', 'subchapter-ornament'])) {
+			if (allowManualOrnament && hasClass(node, 'orn-manual')) {
+				flushInlineBuffer();
+				dropcapState.afterAutoDropcapTrigger = false;
+				outSegments.push({
+					kind: 'block',
+					text: formatManualOrnamentTag(node)
+				});
+			}
 			continue;
 		}
 
@@ -1561,7 +1583,7 @@ function renderNodesToSegments(
 		if (tag === 'div' && hasClass(node, 'letter-box')) {
 			flushInlineBuffer();
 			dropcapState.afterAutoDropcapTrigger = false;
-			const inner = renderNodesToTxt(node.children, ctx, false, true);
+			const inner = renderNodesToTxt(node.children, ctx, false, true, false);
 			if (inner) {
 				outSegments.push({
 					kind: 'block',
@@ -1750,7 +1772,14 @@ function renderNodesToSegments(
 			flushInlineBuffer();
 			dropcapState.afterAutoDropcapTrigger = false;
 			if (hasAnyBlockChild(node)) {
-				renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker, dropcapState);
+				renderNodesToSegments(
+					node.children,
+					outSegments,
+					ctx,
+					allowLineBreaker,
+					dropcapState,
+					allowManualOrnament
+				);
 			} else {
 				const rawLiText = renderInlineFromElement(node, false, ctx);
 				const liText = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawLiText) : rawLiText;
@@ -1770,7 +1799,14 @@ function renderNodesToSegments(
 		// 13. Other block containers (div, section, article, ul, ol, table, aside, etc.)
 		if (BLOCK_LEVEL_TAGS.has(tag) || tag === 'html' || tag === 'body') {
 			flushInlineBuffer();
-			renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker, dropcapState);
+			renderNodesToSegments(
+				node.children,
+				outSegments,
+				ctx,
+				allowLineBreaker,
+				dropcapState,
+				allowManualOrnament
+			);
 			continue;
 		}
 
@@ -1785,13 +1821,21 @@ function renderNodesToTxt(
 	nodes: DomNode[],
 	ctx?: InlineRenderContext,
 	allowLineBreaker = true,
-	disableAutoDropcap = false
+	disableAutoDropcap = false,
+	allowManualOrnament = true
 ): string {
 	const segments: OutputSegment[] = [];
-	renderNodesToSegments(nodes, segments, ctx, allowLineBreaker, {
-		afterAutoDropcapTrigger: false,
-		disableAutoDropcap
-	});
+	renderNodesToSegments(
+		nodes,
+		segments,
+		ctx,
+		allowLineBreaker,
+		{
+			afterAutoDropcapTrigger: false,
+			disableAutoDropcap
+		},
+		allowManualOrnament
+	);
 	return normalizeAndJoinSegments(segments);
 }
 

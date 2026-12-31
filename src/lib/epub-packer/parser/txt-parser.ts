@@ -4,6 +4,7 @@ import {
 	escapeXml,
 	isValidIllustrationTagKey,
 	matchIllustrationTagLine,
+	matchManualOrnamentTagLine,
 	unescapeXml
 } from '$lib/utils';
 import type {
@@ -421,6 +422,44 @@ function tryRenderLineBreakerLine(
 	return renderLineBreakerHtml(lineBreakerId, indent);
 }
 
+function tryRenderManualOrnamentLine(stripped: string, indent: string): string | null {
+	const parsed = matchManualOrnamentTagLine(stripped);
+	if (!parsed) return null;
+	const cls = parsed.kind === 'chapter' ? 'chapter-ornament' : 'subchapter-ornament';
+	return `${indent}<div class="${cls} ${parsed.align} orn-manual"></div>\n`;
+}
+
+/**
+ * Outside `[wrap]`, `[orn-...]` placed immediately above `@@` or `@` (ignoring blank lines
+ * and consecutive `[orn-...]` lines), or at the top of the book before the first `[wrap]`,
+ * `[heading-box]`, `[new]`, or `[new:center]`, should be ignored so only the heading's own
+ * ornament is used and no blank intro page is created.
+ */
+function shouldIgnoreManualOrnamentAboveHeading(
+	preprocessedLines: Array<{ text: string; lineNum: number }>,
+	startIdx: number,
+	hasOpenChapter: boolean,
+	isInsideNewBlock: boolean
+): boolean {
+	for (let k = startIdx + 1; k < preprocessedLines.length; k++) {
+		const nextTrimmed = preprocessedLines[k].text.trim();
+		if (!nextTrimmed) continue;
+		if (matchManualOrnamentTagLine(nextTrimmed) !== null) continue;
+		if (/^@{1,2}(?:t|p)?\s+.+$/.test(nextTrimmed)) {
+			return true;
+		}
+		if (
+			!hasOpenChapter &&
+			!isInsideNewBlock &&
+			/^\[(?:wrap|heading-box|new(?::center)?)\]$/i.test(nextTrimmed)
+		) {
+			return true;
+		}
+		return false;
+	}
+	return false;
+}
+
 function formatAuthorFooterTag(
 	authorMatch: RegExpMatchArray,
 	customDefinitions: CustomDefinition[],
@@ -806,9 +845,13 @@ export function parseTxtToChapters(
 		headingBoxLineIndex = 0;
 	};
 	const closeWrapBox = () => {
-		if (wrapBoxLineIndex > 0 && currentChapter) {
+		if (wrapBoxLineIndex === 0 && pendingWrapPrefixHtml.length > 0) {
+			const activeChapter = ensureChapterOpen();
+			activeChapter.html += `<div class="wrap-box-outer">\n  <div class="wrap-box ${wrapBoxTemplate.className}">\n    <div class="wrap-box-inner">\n${pendingWrapPrefixHtml.join('')}    </div>\n  </div>\n</div>\n`;
+		} else if (wrapBoxLineIndex > 0 && currentChapter) {
 			currentChapter.html += `    </div>\n  </div>\n</div>\n`;
 		}
+		pendingWrapPrefixHtml = [];
 		isInsideWrapBox = false;
 		wrapBoxLineIndex = 0;
 	};
@@ -819,6 +862,7 @@ export function parseTxtToChapters(
 	let headingBoxLineIndex = 0;
 	let isInsideWrapBox = false;
 	let wrapBoxLineIndex = 0;
+	let pendingWrapPrefixHtml: string[] = [];
 	let isInsideNewBlock = false;
 	let isInsideNewCenterBlock = false;
 	let isInsideInfoBlock = false;
@@ -875,8 +919,25 @@ export function parseTxtToChapters(
 				}
 				const activeChapter = ensureChapterOpen();
 				activeChapter.html += `<div class="wrap-box-outer">\n  <div class="wrap-box ${wrapBoxTemplate.className}">\n    <div class="wrap-box-inner">\n`;
+				if (pendingWrapPrefixHtml.length > 0) {
+					activeChapter.html += pendingWrapPrefixHtml.join('');
+					pendingWrapPrefixHtml = [];
+				}
 				return activeChapter;
 			};
+
+			const wrapDecorHtml =
+				tryRenderLineBreakerLine(stripped, options.lineBreakerId, '      ') ??
+				tryRenderManualOrnamentLine(stripped, '      ');
+			if (wrapDecorHtml !== null) {
+				if (wrapBoxLineIndex === 0) {
+					pendingWrapPrefixHtml.push(wrapDecorHtml);
+				} else {
+					ensureChapterOpen().html += wrapDecorHtml;
+				}
+				lineIdx++;
+				continue;
+			}
 
 			const wrapHeadingMatch = stripped.match(/^(@{1,2})(!)?(t|p)?\s+(.+)$/);
 			if (wrapHeadingMatch) {
@@ -1135,6 +1196,11 @@ export function parseTxtToChapters(
 				continue;
 			}
 
+			if (matchManualOrnamentTagLine(stripped) !== null) {
+				lineIdx++;
+				continue;
+			}
+
 			const quoteMatch = stripped.match(/^~(t|p)?\s+(.+)$/);
 			if (quoteMatch) {
 				const activeChapter = ensureChapterOpen();
@@ -1260,6 +1326,7 @@ export function parseTxtToChapters(
 		if (/^\[wrap\]$/i.test(stripped)) {
 			isInsideWrapBox = true;
 			wrapBoxLineIndex = 0;
+			pendingWrapPrefixHtml = [];
 			lineIdx++;
 			continue;
 		}
@@ -1403,6 +1470,23 @@ export function parseTxtToChapters(
 			if (illustResult.html) {
 				const activeChapter = ensureChapterOpen();
 				activeChapter.html += illustResult.html;
+			}
+			lineIdx++;
+			continue;
+		}
+
+		const manualOrnHtml = tryRenderManualOrnamentLine(stripped, '');
+		if (manualOrnHtml !== null) {
+			if (
+				!isInsideLetterBox &&
+				!shouldIgnoreManualOrnamentAboveHeading(
+					preprocessedLines,
+					lineIdx,
+					currentChapter !== null,
+					isInsideNewBlock
+				)
+			) {
+				ensureChapterOpen().html += manualOrnHtml;
 			}
 			lineIdx++;
 			continue;
