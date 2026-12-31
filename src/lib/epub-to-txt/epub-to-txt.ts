@@ -856,12 +856,6 @@ function convertHeadingBoxDom(el: DomElementNode, ctx?: InlineRenderContext): Ex
 					const hPrefix = isHeadingExcludedFromToc(child.rawAttrs, child, ctx) ? '@!' : '@';
 					const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
 					if (title) lines.push(`${hPrefix} ${title}`);
-				} else if (
-					child.tag === 'div' &&
-					hasClass(child, 'orn-manual') &&
-					hasAnyClass(child, ['chapter-ornament', 'subchapter-ornament'])
-				) {
-					lines.push(formatManualOrnamentTag(child));
 				} else {
 					trailingNodes.push(child);
 				}
@@ -1120,13 +1114,6 @@ function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 				}
 				continue;
 			}
-			if (child.tag === 'div' && hasAnyClass(child, ['chapter-ornament', 'subchapter-ornament'])) {
-				flushInline();
-				if (hasClass(child, 'orn-manual')) {
-					outLines.push(formatManualOrnamentTag(child));
-				}
-				continue;
-			}
 			if (child.tag === 'div' && hasClass(child, 'stanza')) {
 				flushInline();
 				const stanzaLines: string[] = [];
@@ -1230,16 +1217,6 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 				continue;
 			}
 			if (child.tag === 'script' || child.tag === 'style' || child.tag === 'noscript') {
-				continue;
-			}
-			if (child.tag === 'div' && hasAnyClass(child, ['chapter-ornament', 'subchapter-ornament'])) {
-				flushInline();
-				if (hasClass(child, 'orn-manual')) {
-					items.push({
-						kind: 'block',
-						text: formatManualOrnamentTag(child)
-					});
-				}
 				continue;
 			}
 			if (child.tag === 'div' && hasClass(child, 'poem')) {
@@ -1501,7 +1478,8 @@ function renderNodesToSegments(
 	dropcapState: DropcapTrackState = {
 		afterAutoDropcapTrigger: false,
 		disableAutoDropcap: false
-	}
+	},
+	allowManualOrnament = true
 ): void {
 	let inlineBuffer: DomNode[] = [];
 	const shouldEscapeProse = Boolean(ctx?.docPath);
@@ -1532,7 +1510,7 @@ function renderNodesToSegments(
 			continue;
 		}
 		if (tag === 'div' && hasAnyClass(node, ['chapter-ornament', 'subchapter-ornament'])) {
-			if (hasClass(node, 'orn-manual')) {
+			if (allowManualOrnament && hasClass(node, 'orn-manual')) {
 				flushInlineBuffer();
 				dropcapState.afterAutoDropcapTrigger = false;
 				outSegments.push({
@@ -1605,7 +1583,7 @@ function renderNodesToSegments(
 		if (tag === 'div' && hasClass(node, 'letter-box')) {
 			flushInlineBuffer();
 			dropcapState.afterAutoDropcapTrigger = false;
-			const inner = renderNodesToTxt(node.children, ctx, false, true);
+			const inner = renderNodesToTxt(node.children, ctx, false, true, false);
 			if (inner) {
 				outSegments.push({
 					kind: 'block',
@@ -1794,7 +1772,14 @@ function renderNodesToSegments(
 			flushInlineBuffer();
 			dropcapState.afterAutoDropcapTrigger = false;
 			if (hasAnyBlockChild(node)) {
-				renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker, dropcapState);
+				renderNodesToSegments(
+					node.children,
+					outSegments,
+					ctx,
+					allowLineBreaker,
+					dropcapState,
+					allowManualOrnament
+				);
 			} else {
 				const rawLiText = renderInlineFromElement(node, false, ctx);
 				const liText = shouldEscapeProse ? escapeProseTxtSyntaxLines(rawLiText) : rawLiText;
@@ -1814,7 +1799,14 @@ function renderNodesToSegments(
 		// 13. Other block containers (div, section, article, ul, ol, table, aside, etc.)
 		if (BLOCK_LEVEL_TAGS.has(tag) || tag === 'html' || tag === 'body') {
 			flushInlineBuffer();
-			renderNodesToSegments(node.children, outSegments, ctx, allowLineBreaker, dropcapState);
+			renderNodesToSegments(
+				node.children,
+				outSegments,
+				ctx,
+				allowLineBreaker,
+				dropcapState,
+				allowManualOrnament
+			);
 			continue;
 		}
 
@@ -1829,13 +1821,21 @@ function renderNodesToTxt(
 	nodes: DomNode[],
 	ctx?: InlineRenderContext,
 	allowLineBreaker = true,
-	disableAutoDropcap = false
+	disableAutoDropcap = false,
+	allowManualOrnament = true
 ): string {
 	const segments: OutputSegment[] = [];
-	renderNodesToSegments(nodes, segments, ctx, allowLineBreaker, {
-		afterAutoDropcapTrigger: false,
-		disableAutoDropcap
-	});
+	renderNodesToSegments(
+		nodes,
+		segments,
+		ctx,
+		allowLineBreaker,
+		{
+			afterAutoDropcapTrigger: false,
+			disableAutoDropcap
+		},
+		allowManualOrnament
+	);
 	return normalizeAndJoinSegments(segments);
 }
 

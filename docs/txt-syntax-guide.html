@@ -1690,7 +1690,7 @@ Ví dụ tên mở rộng hợp lệ:
 							<span class="cp-card-title">4.2b Chèn hoa văn thủ công ([orn-@@] &amp; [orn-@])</span>
 							<div class="cp-badges">
 								<span class="badge b-ok">Đứng riêng 1 dòng</span>
-								<span class="badge b-info">Dùng được ở mọi vị trí</span>
+								<span class="badge b-info">Chỉ dùng ở ngoài hoặc trong [wrap]</span>
 								<span class="badge b-accent">Mặc định giữa · Hậu tố t (trái), p (phải)</span>
 							</div>
 						</div>
@@ -2047,7 +2047,7 @@ Ví dụ tên mở rộng hợp lệ:
 						<tr>
 							<td><code>[wrap] ... [/wrap]</code></td>
 							<td>
-								Khung bọc nội dung co giãn theo chiều dài chữ (chọn 1 trong 9 mẫu trong mục Phông
+								Khung bọc nội dung co giãn theo chiều dài chữ (chọn 1 trong 13 mẫu trong mục Phông
 								chữ).
 							</td>
 							<td>
@@ -2109,9 +2109,11 @@ Ví dụ tên mở rộng hợp lệ:
 								giữa; thêm <code>t</code> căn trái, thêm <code>p</code> căn phải.
 							</td>
 							<td>
-								Đứng riêng 1 dòng; dùng được ở mọi khối (cấp chương, <code>[new]</code>,
-								<code>[wrap]</code>, <code>[letter-box]</code>, <code>[letter]</code>,
-								<code>[poem]</code>, và từ dòng thứ 2 trong <code>[heading-box]</code>).
+								Đứng riêng 1 dòng; <strong>chỉ</strong> dùng ở cấp chương, trong
+								<code>[new]</code>/<code>[new:center]</code> hoặc trong <code>[wrap]</code> (cấm
+								trong <code>[heading-box]</code>, <code>[letter-box]</code>, <code>[letter]</code>,
+								<code>[poem]</code>). Ngoài <code>[wrap]</code>, nếu đặt ngay trên
+								<code>@@</code>/<code>@</code> sẽ tự bỏ qua để dùng hoa văn đi kèm tiêu đề.
 							</td>
 						</tr>
 						<tr>

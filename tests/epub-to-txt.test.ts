@@ -2089,7 +2089,7 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			expect(validateTxtSyntax(extracted.text).isValid).toBe(true);
 		});
 
-		it('round-trips [wrap] with ___ and [orn-@@]/[orn-@], preserves manual ornaments everywhere, and escapes literal [orn-@@]/[orn-@]', async () => {
+		it('round-trips [wrap] with ___ and [orn-@@]/[orn-@], preserves manual ornaments outside blocks, and escapes literal [orn-@@]/[orn-@]', async () => {
 			const { parseTxtToChapters, validateTxtSyntax } =
 				await import('../src/lib/epub-packer/parser/txt-parser');
 			const { buildChapterXhtml } =
@@ -2109,13 +2109,6 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 				'[orn-@@]',
 				'[orn-@@p]',
 				'Đoạn văn bình thường sau hoa văn.',
-				'[letter-box]',
-				'[orn-@@t]',
-				'[poem]',
-				'[orn-@p]',
-				'Dòng thơ',
-				'[/poem]',
-				'[/letter-box]',
 				'\\[orn-@@]',
 				'\\[orn-@@t]',
 				'\\[orn-@p]'
@@ -2160,9 +2153,6 @@ describe('EPUB to TXT Converter & Reverse Engine Rules', () => {
 			);
 			expect(extracted.text).toContain(
 				'Đoạn mở đầu chương 1.\n\n[orn-@@]\n\n[orn-@@p]\n\nĐoạn văn bình thường sau hoa văn.'
-			);
-			expect(extracted.text).toContain(
-				'[letter-box]\n[orn-@@t]\n\n[poem]\n[orn-@p]\nDòng thơ\n[/poem]\n[/letter-box]'
 			);
 			expect(extracted.text).toContain('\\[orn-@@]');
 			expect(extracted.text).toContain('\\[orn-@@t]');

@@ -429,6 +429,32 @@ function tryRenderManualOrnamentLine(stripped: string, indent: string): string |
 	return `${indent}<div class="${cls} ${parsed.align} orn-manual"></div>\n`;
 }
 
+/**
+ * Outside `[wrap]`, `[orn-...]` placed immediately above `@@` or `@` (ignoring blank lines
+ * and consecutive `[orn-...]` lines), or at the top of the book before the first `[wrap]`/`[heading-box]`,
+ * should be ignored so only the heading's own ornament is used and no blank intro page is created.
+ */
+function shouldIgnoreManualOrnamentAboveHeading(
+	preprocessedLines: Array<{ text: string; lineNum: number }>,
+	startIdx: number,
+	hasOpenChapter: boolean,
+	isInsideNewBlock: boolean
+): boolean {
+	for (let k = startIdx + 1; k < preprocessedLines.length; k++) {
+		const nextTrimmed = preprocessedLines[k].text.trim();
+		if (!nextTrimmed) continue;
+		if (matchManualOrnamentTagLine(nextTrimmed) !== null) continue;
+		if (/^@{1,2}(?:t|p)?\s+.+$/.test(nextTrimmed)) {
+			return true;
+		}
+		if (!hasOpenChapter && !isInsideNewBlock && /^\[(?:wrap|heading-box)\]$/i.test(nextTrimmed)) {
+			return true;
+		}
+		return false;
+	}
+	return false;
+}
+
 function formatAuthorFooterTag(
 	authorMatch: RegExpMatchArray,
 	customDefinitions: CustomDefinition[],
@@ -1002,15 +1028,6 @@ export function parseTxtToChapters(
 				continue;
 			}
 
-			const manualOrnHtml =
-				headingBoxLineIndex >= 1 ? tryRenderManualOrnamentLine(stripped, '    ') : null;
-			if (manualOrnHtml !== null) {
-				ensureChapterOpen().html += manualOrnHtml;
-				headingBoxLineIndex++;
-				lineIdx++;
-				continue;
-			}
-
 			const boxHeadingMatch = stripped.match(/^(@{1,2})(!)?(t|p)?\s+(.+)$/);
 			if (boxHeadingMatch) {
 				const atCount = boxHeadingMatch[1].length;
@@ -1174,9 +1191,7 @@ export function parseTxtToChapters(
 				continue;
 			}
 
-			const blockManualOrnHtml = tryRenderManualOrnamentLine(stripped, '  ');
-			if (blockManualOrnHtml !== null) {
-				ensureChapterOpen().html += blockManualOrnHtml;
+			if (matchManualOrnamentTagLine(stripped) !== null) {
 				lineIdx++;
 				continue;
 			}
@@ -1457,7 +1472,17 @@ export function parseTxtToChapters(
 
 		const manualOrnHtml = tryRenderManualOrnamentLine(stripped, '');
 		if (manualOrnHtml !== null) {
-			ensureChapterOpen().html += manualOrnHtml;
+			if (
+				!isInsideLetterBox &&
+				!shouldIgnoreManualOrnamentAboveHeading(
+					preprocessedLines,
+					lineIdx,
+					currentChapter !== null,
+					isInsideNewBlock
+				)
+			) {
+				ensureChapterOpen().html += manualOrnHtml;
+			}
 			lineIdx++;
 			continue;
 		}

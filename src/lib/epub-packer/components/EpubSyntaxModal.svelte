@@ -433,13 +433,16 @@
 								</td>
 								<td class="py-3 px-3">
 									<span class="text-xs text-text-mute"
-										>Chèn thủ công hoa văn (ornament) tại bất kỳ vị trí nào (đứng riêng 1 dòng; dùng
-										được ở cấp chương, trong <code>[new]</code>, <code>[wrap]</code>,
-										<code>[letter-box]</code>, <code>[letter]</code>, <code>[poem]</code>, hoặc từ
-										dòng thứ 2 trong <code>[heading-box]</code>). <code>[orn-@@]</code> ăn theo hình
-										của <code>@@</code>, <code>[orn-@]</code> ăn theo hình của <code>@</code>; mặc
-										định không hậu tố căn giữa, thêm <code>t</code> căn trái, thêm <code>p</code> căn
-										phải.</span
+										>Chèn thủ công hoa văn (ornament) đứng riêng 1 dòng; chỉ dùng ở cấp chương /
+										<code>[new]</code> / <code>[new:center]</code> hoặc bên trong
+										<code>[wrap]</code> (không dùng trong <code>[heading-box]</code>,
+										<code>[letter-box]</code>, <code>[letter]</code>, <code>[poem]</code>).
+										<code>[orn-@@]</code> ăn theo hình của <code>@@</code>, <code>[orn-@]</code> ăn
+										theo hình của <code>@</code>; mặc định không hậu tố căn giữa, thêm
+										<code>t</code>
+										căn trái, thêm <code>p</code> căn phải. Ngoài <code>[wrap]</code>, nếu đặt ngay
+										phía trên <code>@@</code> hoặc <code>@</code> thì thẻ tự bỏ qua để dùng hoa văn gắn
+										theo tiêu đề.</span
 									>
 								</td>
 							</tr>

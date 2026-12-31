@@ -3236,6 +3236,10 @@ Chú thích:
 							}
 						};
 
+						// Dynamically switch lineBreakerId to 11 and wrapBoxId to 12 at pack time
+						const xhtml12 = buildChapterXhtml(meta, chapters[0], false, '', ornaments, 11, 12);
+						expect(xhtml12).toContain('<div class="wrap-box wrap-box-12">');
+
 						// Dynamically switch lineBreakerId to 11 and wrapBoxId to 7 at pack time
 						const xhtml = buildChapterXhtml(meta, chapters[0], false, '', ornaments, 11, 7);
 
@@ -3338,8 +3342,9 @@ Chú thích:
 						).toBe(true);
 					});
 
-					it('should support [orn-@@] and [orn-@] (with default center, t=left, p=right) anywhere, hydrate with ornament config, strip when unconfigured, avoid double ornament before @@/@, and respect escapes', () => {
+					it('should allow [orn-@@] and [orn-@] (center default, t=left, p=right) outside blocks and in [wrap], reject in [heading-box]/[letter]/[poem]/[letter-box], and ignore above @@/@ outside [wrap]', () => {
 						const txt = [
+							'[orn-@@]',
 							'@@ Chương Đầu',
 							'Đoạn mở đầu.',
 							'[orn-@@]',
@@ -3349,40 +3354,56 @@ Chú thích:
 							'[orn-@]',
 							'[orn-@t]',
 							'[orn-@p]',
-							'@@ Chương Tiếp',
-							'[letter-box]',
-							'[orn-@@t]',
-							'[letter]',
-							'[orn-@p]',
-							'[poem]',
+							'Đoạn sau ornament.',
 							'[orn-@@]',
-							'Câu thơ đầu',
-							'[/poem]',
-							'[/letter]',
-							'[/letter-box]',
-							'[heading-box]',
-							'@! Khung Tiêu Đề',
-							'[orn-@]',
-							'[/heading-box]',
+							'@@ Chương Tiếp',
+							'[new]',
+							'[orn-@@p]',
+							'@@ Chương Trong New',
+							'[orn-@t]',
+							'@ Mục Trong New',
 							'\\[orn-@@]',
 							'\\[orn-@@t]',
-							'\\[orn-@p]'
+							'\\[orn-@p]',
+							'[/new]'
 						].join('\n');
 
 						expect(validateTxtSyntax(txt)).toMatchObject({ isValid: true, errors: [] });
-						// Reject [orn-@@] / [orn-@@t] as line 1 of [heading-box] or after Chú thích:
+
+						// Disallow [orn-...] inside [heading-box], [letter], [poem], [letter-box], and after Chú thích:
+						expect(
+							validateTxtSyntax('[heading-box]\n@@ Nhãn\n[orn-@]\n@ Tiêu đề\n[/heading-box]')
+								.isValid
+						).toBe(false);
 						expect(validateTxtSyntax('[heading-box]\n[orn-@@]\n@@ A\n[/heading-box]').isValid).toBe(
 							false
 						);
-						expect(validateTxtSyntax('[heading-box]\n[orn-@t]\n@@ A\n[/heading-box]').isValid).toBe(
+						expect(validateTxtSyntax('[letter]\n[orn-@]\nThư\n[/letter]').isValid).toBe(false);
+						expect(validateTxtSyntax('[poem]\n[orn-@@]\nThơ\n[/poem]').isValid).toBe(false);
+						expect(validateTxtSyntax('[letter-box]\n[orn-@t]\nHộp\n[/letter-box]').isValid).toBe(
 							false
 						);
 						expect(validateTxtSyntax('Đoạn{1}\n\nChú thích:\n{1} Giải\n[orn-@@p]').isValid).toBe(
 							false
 						);
 
+						// Even when validateSyntax is false, [orn-@] in [heading-box] no longer produces mismatched </div>
+						const fallbackHeadingBoxChaps = parseTxtToChapters(
+							'[heading-box]\n@@ Nhãn\n[orn-@]\n@ Tiêu đề\n[/heading-box]\nNội dung.',
+							{ validateSyntax: false },
+							'Sách'
+						);
+						expect(fallbackHeadingBoxChaps).toHaveLength(1);
+						expect(fallbackHeadingBoxChaps[0].html).not.toContain('orn-manual');
+
 						const chapters = assignSequentialChapterIds(parseTxtToChapters(txt, {}, 'Sách'));
-						expect(chapters).toHaveLength(2);
+						// Top-level [orn-@@] before first @@ is ignored -> does not create blank "Chương 1"
+						expect(chapters).toHaveLength(3);
+						expect(chapters.map((c) => c.title)).toEqual([
+							'Chương Đầu',
+							'Chương Tiếp',
+							'Chương Trong New'
+						]);
 
 						const meta = {
 							title: 'Manual Orn Book',
@@ -3407,7 +3428,9 @@ Chú thích:
 						};
 
 						const ch1Xhtml = buildChapterXhtml(meta, chapters[0], false, '', ornaments);
-						// No suffix defaults to center even if global ornament align is left/right
+						// Only 1 auto ornament for @@ Chương Đầu (top-level [orn-@@] was ignored) + 6 standalone manual ornaments
+						expect((ch1Xhtml.match(/class="chapter-ornament/g) || []).length).toBe(4);
+						expect((ch1Xhtml.match(/class="subchapter-ornament/g) || []).length).toBe(3);
 						expect(ch1Xhtml).toContain(
 							'<div class="chapter-ornament center orn-manual">\n  <img src="../images/chap.png" alt=""/>\n</div>'
 						);
@@ -3429,33 +3452,21 @@ Chú thích:
 						// Paragraph after standalone [orn-@@] does NOT auto-dropcap
 						expect(ch1Xhtml).toContain('<p>Đoạn giữa chương không tự dropcap.</p>');
 
-						// Escaped literal lines remain prose
-						const ch2Xhtml = buildChapterXhtml(meta, chapters[1], false, '', ornaments);
-						expect(ch2Xhtml).toContain('<p>[orn-@@]</p>');
-						expect(ch2Xhtml).toContain('<p>[orn-@@t]</p>');
-						expect(ch2Xhtml).toContain('<p>[orn-@p]</p>');
-						expect((ch2Xhtml.match(/class="chapter-ornament/g) || []).length).toBe(3); // 1 auto for @@ + 2 manual inside letter-box & poem
-						expect((ch2Xhtml.match(/class="subchapter-ornament/g) || []).length).toBe(2); // letter + heading-box
+						// [orn-@@] / [orn-@] above @@ / @ in [new] are ignored so only heading's own ornament renders
+						const ch3Xhtml = buildChapterXhtml(meta, chapters[2], false, '', ornaments);
+						expect(ch3Xhtml).not.toContain('orn-manual');
+						expect(ch3Xhtml).toContain('<div class="chapter-ornament left">');
+						expect(ch3Xhtml).toContain('<div class="subchapter-ornament right">');
+						expect((ch3Xhtml.match(/class="chapter-ornament/g) || []).length).toBe(1);
+						expect((ch3Xhtml.match(/class="subchapter-ornament/g) || []).length).toBe(1);
+						expect(ch3Xhtml).toContain('<p>[orn-@@]</p>');
+						expect(ch3Xhtml).toContain('<p>[orn-@@t]</p>');
+						expect(ch3Xhtml).toContain('<p>[orn-@p]</p>');
 
 						// When ornaments are NOT configured, manual ornament slots are stripped cleanly
 						const strippedXhtml = buildChapterXhtml(meta, chapters[0], false, '', null);
 						expect(strippedXhtml).not.toContain('orn-manual');
 						expect(strippedXhtml).not.toContain('chapter-ornament');
-
-						// Placing [orn-@@] immediately before @@ does not stack a duplicate auto-ornament
-						const preHeadingTxt = '[orn-@@]\n@@ Chương Đơn\nNội dung.';
-						const preChaps = assignSequentialChapterIds(
-							parseTxtToChapters(preHeadingTxt, {}, 'Sách')
-						);
-						// [orn-@@] before @@ belongs to intro or before heading; test inside [new] before @@
-						const sameChapTxt = '[new]\n[orn-@@p]\n@@ Chương Trong New\nNội dung.\n[/new]';
-						const sameChaps = assignSequentialChapterIds(
-							parseTxtToChapters(sameChapTxt, {}, 'Sách')
-						);
-						const sameXhtml = buildChapterXhtml(meta, sameChaps[0], false, '', ornaments);
-						expect((sameXhtml.match(/class="chapter-ornament/g) || []).length).toBe(1);
-						expect(sameXhtml).toContain('<div class="chapter-ornament right orn-manual">');
-						expect(preChaps.length).toBe(2);
 					});
 
 					it('should auto-close unclosed [wrap] and [heading-box] before plain prose, scene breaks, or next @@ chapter when validateSyntax is false', () => {

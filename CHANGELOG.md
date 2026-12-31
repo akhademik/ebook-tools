@@ -4,6 +4,40 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-31 (Thêm 4 Mẫu `[wrap]` Tròn/Vòm `Mẫu 10–13` & Chỉnh Tương Phản `Mẫu 6` Cho Máy Đọc Sách)
+
+- Thêm/sửa:
+  - **Mẫu khung bọc `[wrap]` (`src/lib/epub-packer/templates/wrap-boxes.ts`)**:
+    - Tích hợp 4 mẫu bo tròn & cổng vòm từ bản preview (`Mẫu 10`–`Mẫu 13` ứng với mẫu A, B, D, I, đặt tên đơn giản `Mẫu 10`..`Mẫu 13`) nâng tổng số mẫu lên 13 mẫu.
+    - Điều chỉnh `Mẫu 6` (`wrap-box-6`): thay nền tối xám đục `#202020` / `#5a5a62` + chữ `#ffffff` bằng nền sắc độ chéo sáng thích ứng (`rgba(128, 128, 128, 0.03)` / `0.14`, fallback `rgba(128, 128, 128, 0.08)`) kèm viền trong `1.2px solid` và dùng màu mực gốc của máy đọc sách để hiển thị sắc nét trên mọi chế độ (Sáng / Sepia / Tối / E-ink).
+    - Bổ sung `color: inherit;` vào các rule phần tử con bên trong `.wrap-box-outer .wrap-box .wrap-box-inner` (`h1.main-chap`, `h2.side-chap`, `blockquote`, `blockquote p`, `blockquote footer`) để theme mặc định của máy đọc sách không ghi đè làm chìm màu chữ nội dung bên trong khung bọc (nhất là ở `Mẫu 5, 7, 9`).
+  - **UI & Tài liệu (`src/lib/epub-packer/components/EpubFontSettingsSection.svelte`, `docs/txt-syntax-guide.html`)**:
+    - Gỡ bỏ dòng ghi chú khuyến nghị/cảnh báo bên dưới ô chọn `Mẫu Khung Bọc ([wrap])` để giao diện gọn đồng nhất với ô chọn `Mẫu Line Breaker`; cập nhật mô tả `13 mẫu` trong bảng mục 5 của `docs/txt-syntax-guide.html`.
+  - **Kiểm thử (`tests/epub-css-specificity.test.ts`, `tests/epub-parser.test.ts`)**:
+    - Mở rộng kiểm thử CSS specificity và chọn động sang toàn bộ `1..13` mẫu, xác nhận `Mẫu 6` không còn `#5a5a62`/`#ffffff` và giữ nguyên cấu trúc non-descending specificity.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | check ✅ (0 errors, 0 warnings) | test ✅ (577/577 pass, 24 files) | knip ✅ | build ✅ | tsc test files ✅ | e2e ⚠️ (thiếu binary Chromium của Playwright) | graphify: 5350 nodes, 12109 edges, 279 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/templates/wrap-boxes.ts`, `src/lib/epub-packer/components/EpubFontSettingsSection.svelte`, `docs/txt-syntax-guide.html`, `tests/epub-css-specificity.test.ts`, `tests/epub-parser.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-31 (Giới Hạn Phạm Vi `[orn-@@]`/`[orn-@]`, Tự Bỏ Qua Trên `@@`/`@` Ngoài `[wrap]` & Cập Nhật Preview Wrap Tròn)
+
+- Thêm/sửa:
+  - **Giới hạn phạm vi đặt ornament thủ công (`src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/templates/css-template/heading-combinators.css`)**:
+    - Chỉ cho phép `[orn-@@]`/`[orn-@]` (`t`/`p`) nằm ở cấp chương (`[new]`/`[new:center]`/gốc) và bên trong `[wrap]...[/wrap]`.
+    - Từ chối ngay khi validate (và bỏ qua an toàn khi `validateSyntax: false`) nếu đặt `[orn-...]` bên trong `[heading-box]`, `[letter]`, `[poem]`, `[letter-box]` hoặc sau `Chú thích:` — giải quyết triệt để lỗi đóng thiếu `</div>` ở `.hb-body` trong `[heading-box]` và gỡ CSS `.heading-box .hb-body` dư thừa.
+  - **Tự động bỏ qua `[orn-...]` nằm trên `@@`/`@` ngoài `[wrap]` (`src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`)**:
+    - Bổ sung `shouldIgnoreManualOrnamentAboveHeading()` để bỏ qua hoàn toàn `[orn-...]` nằm ngay trên `@@`/`@` ngoài `[wrap]` hoặc ở đầu file trước `[wrap]`/`[heading-box]` đầu tiên (không phát sinh `<div class="... orn-manual">`, không sinh trang `"Chương 1"` rỗng, chỉ giữ nguyên ornament đi kèm của `@@`/`@`), đồng thời dọn bỏ logic `hasPrecedingOrnament()` không còn cần thiết trong `chapter-builder.ts`.
+  - **EPUB → TXT, Tài liệu & Preview (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`, `docs/wrap-box-round-preview.html`)**:
+    - Bỏ convert `.orn-manual` bên trong `[heading-box]`, `[poem]`, `[letter]` và `[letter-box]` (giữ nguyên cấp chương và `[wrap]`); cập nhật bảng mô tả cú pháp trong `EpubSyntaxModal.svelte` và `docs/txt-syntax-guide.html` (card `4.2b` + mục 5).
+    - Cập nhật `docs/wrap-box-round-preview.html`: giữ lại mẫu A, B và thay 8 mẫu còn lại bằng các biến thể hình khối mới (C–J: Halo, Arch, Inverted Weight, 3D Edge, Asymmetric Leaf, Dashed+Solid Base, Soft Inset, Inverted Bowl) để người dùng chọn trước khi tích hợp.
+  - **Kiểm thử (`tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Bổ sung kiểm thử reject `[orn-...]` trong `[heading-box]`/`[letter]`/`[poem]`/`[letter-box]`/`Chú thích:`, kiểm tra an toàn fallback khi `validateSyntax: false`, bỏ qua `[orn-...]` ở đầu file và ngay trên `@@`/`@` ngoài `[wrap]`, cùng đồng bộ round-trip EPUB → TXT.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | check ✅ (0 errors, 0 warnings) | test ✅ (577/577 pass, 24 files) | knip ✅ | build ✅ | tsc test files ✅ | e2e ⚠️ (thiếu binary Chromium của Playwright) | graphify: 5348 nodes, 12106 edges, 271 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-packer/templates/css-template/heading-combinators.css`, `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`, `docs/wrap-box-round-preview.html`, `tests/epub-parser.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-31 (Bỏ Auto-Ornament & Hỗ Trợ `___` Trong `[wrap]`, Thêm Tag Chèn Hoa Văn `[orn-@@]` & `[orn-@]`)
 
 - Thêm/sửa:

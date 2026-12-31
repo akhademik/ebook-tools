@@ -743,26 +743,12 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 		}
 
 		if (activeHeadingBox) {
-			const isManualOrnament = matchManualOrnamentTagLine(stripped) !== null;
-			if (isManualOrnament) {
-				if ((activeHeadingBox.headingLineCount ?? 0) === 0) {
-					errors.push({
-						lineNum,
-						lineContent: rawLine,
-						tag: stripped,
-						message: `Dòng ${lineNum}: Dòng đầu tiên bên trong [heading-box] (mở tại dòng ${activeHeadingBox.lineNum}) bắt buộc phải là tiêu đề '@@' hoặc '@' để làm nhãn trên viền hộp.`
-					});
-				} else {
-					activeHeadingBox.headingLineCount = (activeHeadingBox.headingLineCount ?? 0) + 1;
-				}
-				continue;
-			}
 			if (!headingSyntaxMatch) {
 				errors.push({
 					lineNum,
 					lineContent: rawLine,
 					tag: '[heading-box]',
-					message: `Dòng ${lineNum}: Bên trong [heading-box] (mở tại dòng ${activeHeadingBox.lineNum}) chỉ được phép chứa các dòng tiêu đề '@@' hoặc '@' (hỗ trợ !, t, p) và '[orn-@@]' / '[orn-@]' (từ dòng thứ 2 trở đi), không được chứa văn bản thường hoặc cú pháp khác.`
+					message: `Dòng ${lineNum}: Bên trong [heading-box] (mở tại dòng ${activeHeadingBox.lineNum}) chỉ được phép chứa các dòng tiêu đề '@@' hoặc '@' (hỗ trợ !, t, p), không được chứa văn bản thường hoặc cú pháp khác.`
 				});
 			} else {
 				const atCount = headingSyntaxMatch[1].length;
@@ -781,6 +767,21 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 		}
 
 		if (matchManualOrnamentTagLine(stripped) !== null) {
+			const disallowedBlock = blockStack.findLast(
+				(b) =>
+					b.tag === 'letter' ||
+					b.tag === 'poem' ||
+					b.tag === 'letter-box' ||
+					b.tag === 'heading-box'
+			);
+			if (disallowedBlock) {
+				errors.push({
+					lineNum,
+					lineContent: rawLine,
+					tag: stripped,
+					message: `Dòng ${lineNum}: Thẻ '${stripped}' không được phép sử dụng bên trong khối [${disallowedBlock.tag}] (mở tại dòng ${disallowedBlock.lineNum}). Chỉ được phép đặt bên ngoài hoặc bên trong [wrap].`
+				});
+			}
 			continue;
 		}
 

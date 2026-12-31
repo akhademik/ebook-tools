@@ -145,15 +145,15 @@ export const WRAP_BOXES: WrapBoxTemplate[] = [
 		name: 'Mẫu 6',
 		className: 'wrap-box-6',
 		outerCss: buildOuterProps(
-			['padding: 3px;', 'border: 1.5px solid;', 'background: transparent;'],
+			['padding: 3.5px;', 'border: 1.8px solid;', 'background: transparent;'],
 			['1.55em', '0.45em', '1.55em', '0.45em']
 		),
 		innerCss: buildInnerProps(
 			[
 				'padding: 0.65em 1.2em;',
-				'background-color: #202020;',
-				'background-image: linear-gradient(135deg, #161616 50%, #5a5a62 50%);',
-				'color: #ffffff;'
+				'border: 1.2px solid;',
+				'background-color: rgba(128, 128, 128, 0.08);',
+				'background-image: linear-gradient(135deg, rgba(128, 128, 128, 0.03) 50%, rgba(128, 128, 128, 0.14) 50%);'
 			],
 			['1.3em', '0.28em', '1.3em', '0.28em']
 		)
@@ -211,6 +211,66 @@ export const WRAP_BOXES: WrapBoxTemplate[] = [
 		innerCss: buildInnerProps(
 			['padding: 0.65em 1.2em;', 'background-color: #202020;', 'color: #ffffff;'],
 			['1.25em', '0.25em', '1.25em', '0.25em']
+		)
+	},
+	{
+		id: 10,
+		name: 'Mẫu 10',
+		className: 'wrap-box-10',
+		outerCss: buildOuterProps(
+			['padding: 4px;', 'border: 2px solid;', 'background: transparent;'],
+			['50%']
+		),
+		innerCss: buildInnerProps(
+			['padding: 1.25em 2.35em;', 'border: 1.5px solid;', 'background: transparent;'],
+			['50%']
+		)
+	},
+	{
+		id: 11,
+		name: 'Mẫu 11',
+		className: 'wrap-box-11',
+		outerCss: buildOuterProps(
+			['padding: 4px;', 'border: 1.5px solid;', 'background: transparent;'],
+			['50%']
+		),
+		innerCss: buildInnerProps(
+			[
+				'padding: 1.25em 2.35em;',
+				'border: 1.5px dashed;',
+				'background-color: rgba(128, 128, 128, 0.08);'
+			],
+			['50%']
+		)
+	},
+	{
+		id: 12,
+		name: 'Mẫu 12',
+		className: 'wrap-box-12',
+		outerCss: buildOuterProps(
+			['padding: 4px;', 'border: 2px solid;', 'background: transparent;'],
+			['50%', '50%', '1.1em', '1.1em']
+		),
+		innerCss: buildInnerProps(
+			[
+				'padding: 1.1em 2.1em 0.85em;',
+				'border: 1.2px solid;',
+				'background-color: rgba(128, 128, 128, 0.06);'
+			],
+			['50%', '50%', '0.85em', '0.85em']
+		)
+	},
+	{
+		id: 13,
+		name: 'Mẫu 13',
+		className: 'wrap-box-13',
+		outerCss: buildOuterProps(
+			['padding: 6px;', 'border: 1.8px solid;', 'background: transparent;'],
+			['50%']
+		),
+		innerCss: buildInnerProps(
+			['padding: 1.15em 2.25em;', 'border: 0;', 'background-color: rgba(128, 128, 128, 0.12);'],
+			['50%']
 		)
 	}
 ];
@@ -291,11 +351,13 @@ export function getWrapBoxCss(id?: number, lineBreakerIds?: number[]): string {
 		'.wrap-box-outer .wrap-box .wrap-box-inner h1.main-chap {',
 		'\tmargin: 0.35em 0 0;',
 		'\tline-height: 1.3;',
+		'\tcolor: inherit;',
 		'}',
 		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner h2.side-chap {',
 		'\tmargin: 0.35em 0 0;',
 		'\tline-height: 1.35;',
+		'\tcolor: inherit;',
 		'}',
 		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner h1.main-chap:first-child {',
@@ -329,6 +391,7 @@ export function getWrapBoxCss(id?: number, lineBreakerIds?: number[]): string {
 		'\tmax-width: 100%;',
 		'\tmargin: 0.55em 0 0;',
 		'\tpadding: 0;',
+		'\tcolor: inherit;',
 		'}',
 		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner blockquote.left {',
@@ -352,10 +415,12 @@ export function getWrapBoxCss(id?: number, lineBreakerIds?: number[]): string {
 		'\tpadding: 0;',
 		'\ttext-indent: 0;',
 		'\tline-height: 1.45;',
+		'\tcolor: inherit;',
 		'}',
 		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner blockquote footer {',
 		'\tmargin-top: 0.35em;',
+		'\tcolor: inherit;',
 		'}',
 		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner a {',

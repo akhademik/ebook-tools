@@ -832,7 +832,7 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			}
 		};
 
-		for (let id = 1; id <= 9; id++) {
+		for (let id = 1; id <= 13; id++) {
 			const wrapCss = getWrapBoxCss(id);
 			expect(wrapCss).toContain('display: table;');
 			expect(wrapCss).toContain('width: auto;');
@@ -851,6 +851,18 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			expect(findDescendingSpecificityErrors(css)).toEqual([]);
 		}
 
+		// Mẫu 6 uses adaptive high-contrast diagonal tint instead of muddy dark gray + white text
+		const css6 = getWrapBoxCss(6);
+		expect(css6).toContain('background-color: rgba(128, 128, 128, 0.08);');
+		expect(css6).not.toContain('#5a5a62');
+		expect(css6).not.toContain('color: #ffffff;');
+
+		// Mẫu 10-13 render round (50%) and arch (50% 50% 1.1em 1.1em) wrap templates
+		expect(getWrapBoxCss(10)).toContain('border-radius: 50%;');
+		expect(getWrapBoxCss(11)).toContain('border: 1.5px dashed;');
+		expect(getWrapBoxCss(12)).toContain('border-radius: 50% 50% 1.1em 1.1em;');
+		expect(getWrapBoxCss(13)).toContain('background-color: rgba(128, 128, 128, 0.12);');
+
 		// Mẫu 9 keeps inner radius in the same corner direction as outer radius so dark box doesn't overlap dashed outer border
 		const css9 = getWrapBoxCss(9);
 		expect(css9).toContain('padding: 0.65em 1.2em;');
@@ -860,7 +872,7 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		// Selecting wrapBoxId 7 omits other wrap-box-N rules
 		const css7 = prepareFinalCss(chapters, undefined, { ...fonts, wrapBoxId: 7 }, ornaments);
 		expect(css7).not.toContain('.wrap-box-1 {');
-		expect(css7).not.toContain('.wrap-box-9 {');
+		expect(css7).not.toContain('.wrap-box-13 {');
 
 		// Wrap box with line-breaker inside emits tailored .line-breaker-N rules with ascending specificity
 		const wrapWithBreaker: EpubChapterItem[] = [

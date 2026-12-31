@@ -8,23 +8,8 @@ function normalizeOrnamentAlign(align?: OrnamentAlign): OrnamentAlign {
 	return align === 'left' || align === 'right' ? align : 'center';
 }
 
-function hasPrecedingOrnament(
-	content: string,
-	headingStartOffset: number,
-	ornamentClass: 'chapter-ornament' | 'subchapter-ornament'
-): boolean {
-	const tail = content.slice(Math.max(0, headingStartOffset - 500), headingStartOffset).trimEnd();
-	if (!tail.endsWith('</div>')) return false;
-	const lastOpenDiv = tail.lastIndexOf('<div');
-	if (lastOpenDiv === -1) return false;
-	return new RegExp(`^<div\\b[^>]*\\bclass=["'][^"']*\\b${ornamentClass}\\b`, 'i').test(
-		tail.slice(lastOpenDiv)
-	);
-}
-
 /**
- * Injects an ornament wrapper before matching heading tags unless excluded by class
- * or already immediately preceded by a matching ornament block.
+ * Injects an ornament wrapper before matching heading tags unless excluded by class.
  */
 function injectHeadingOrnament(
 	content: string,
@@ -37,13 +22,10 @@ function injectHeadingOrnament(
 	const imgPath = `../images/${escapeXml(ornament.fileName)}`;
 	const alignClass = normalizeOrnamentAlign(ornament.align);
 	const headingRegex = new RegExp(`(<${headingTag}\\b[^>]*>[\\s\\S]*?<\\/${headingTag}>)`, 'gi');
-	return content.replace(headingRegex, (match, _group, offset: number) => {
+	return content.replace(headingRegex, (match) => {
 		const classMatch = match.match(/class=["']([^"']*)["']/i);
 		const classes = classMatch ? classMatch[1].split(/\s+/) : [];
 		if (excludedClasses.some((cls) => classes.includes(cls))) {
-			return match;
-		}
-		if (hasPrecedingOrnament(content, offset, ornamentClass)) {
 			return match;
 		}
 		return (

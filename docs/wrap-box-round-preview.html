@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="vi">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Preview Các Mẫu [wrap] Hình Tròn / Vòm / Huy Chương — Ebook Forge</title>
+		<style>
+			:root {
+				--bg: #fdf6e3;
+				--panel: #eee8d5;
+				--paper: #fffdf7;
+				--ink: #073642;
+				--muted: #586e75;
+				--border: #d9d1bb;
+				--accent: #1d6fa8;
+			}
+
+			body[data-theme='light'] {
+				--bg: #f3f4f6;
+				--panel: #ffffff;
+				--paper: #ffffff;
+				--ink: #111827;
+				--muted: #6b7280;
+				--border: #e5e7eb;
+				--accent: #1d6fa8;
+			}
+
+			body[data-theme='sepia'] {
+				--bg: #fdf6e3;
+				--panel: #eee8d5;
+				--paper: #fbf5e6;
+				--ink: #2b2620;
+				--muted: #6b5f52;
+				--border: #d9d1bb;
+				--accent: #9a5b13;
+			}
+
+			body[data-theme='dark'] {
+				--bg: #002b36;
+				--panel: #073642;
+				--paper: #00222b;
+				--ink: #eee8d5;
+				--muted: #93a1a1;
+				--border: #1b4653;
+				--accent: #35b6ab;
+			}
+
+			body[data-theme='eink'] {
+				--bg: #e5e5e5;
+				--panel: #f2f2f2;
+				--paper: #fafafa;
+				--ink: #111111;
+				--muted: #555555;
+				--border: #c8c8c8;
+				--accent: #111111;
+				filter: grayscale(100%);
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				margin: 0;
+				padding: 0;
+				background: var(--bg);
+				color: var(--ink);
+				font-family:
+					'Bookerly', 'Palatino Linotype', 'Noto Serif', Georgia, 'Times New Roman', serif;
+				line-height: 1.55;
+				transition:
+					background-color 0.2s ease,
+					color 0.2s ease;
+			}
+
+			.toolbar {
+				position: sticky;
+				top: 0;
+				z-index: 20;
+				background: var(--panel);
+				border-bottom: 1px solid var(--border);
+				padding: 12px 20px;
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px;
+				font-family: 'Inter', system-ui, sans-serif;
+			}
+
+			.toolbar h1 {
+				margin: 0;
+				font-size: 16px;
+				font-weight: 700;
+			}
+
+			.toolbar p {
+				margin: 2px 0 0;
+				font-size: 12px;
+				color: var(--muted);
+			}
+
+			.controls {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				align-items: center;
+			}
+
+			.btn-group {
+				display: inline-flex;
+				border: 1px solid var(--border);
+				border-radius: 10px;
+				overflow: hidden;
+				background: var(--paper);
+			}
+
+			.btn-group button {
+				border: 0;
+				background: transparent;
+				color: var(--ink);
+				padding: 6px 12px;
+				font-size: 12px;
+				font-weight: 600;
+				cursor: pointer;
+				font-family: inherit;
+			}
+
+			.btn-group button + button {
+				border-left: 1px solid var(--border);
+			}
+
+			.btn-group button.active {
+				background: var(--accent);
+				color: #ffffff;
+			}
+
+			.container {
+				max-width: 1200px;
+				margin: 0 auto;
+				padding: 24px 20px 60px;
+			}
+
+			.note-banner {
+				background: var(--panel);
+				border: 1px solid var(--border);
+				border-radius: 14px;
+				padding: 14px 18px;
+				margin-bottom: 22px;
+				font-family: 'Inter', system-ui, sans-serif;
+				font-size: 13px;
+				color: var(--muted);
+			}
+
+			.note-banner strong {
+				color: var(--ink);
+			}
+
+			.grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+				gap: 20px;
+			}
+
+			@media (max-width: 540px) {
+				.grid {
+					grid-template-columns: 1fr;
+				}
+			}
+
+			.card {
+				background: var(--paper);
+				border: 1px solid var(--border);
+				border-radius: 16px;
+				overflow: hidden;
+				display: flex;
+				flex-direction: column;
+			}
+
+			.card-head {
+				padding: 12px 16px;
+				background: var(--panel);
+				border-bottom: 1px solid var(--border);
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				font-family: 'Inter', system-ui, sans-serif;
+			}
+
+			.card-title {
+				font-size: 14px;
+				font-weight: 700;
+			}
+
+			.badge {
+				font-size: 11px;
+				font-weight: 600;
+				padding: 3px 8px;
+				border-radius: 999px;
+				border: 1px solid var(--border);
+				color: var(--muted);
+				background: var(--paper);
+			}
+
+			.badge-keep {
+				color: var(--accent);
+				border-color: var(--accent);
+			}
+
+			.card-body {
+				padding: 20px 18px;
+				flex: 1;
+			}
+
+			.card-desc {
+				margin: 0 0 14px;
+				font-family: 'Inter', system-ui, sans-serif;
+				font-size: 12.5px;
+				color: var(--muted);
+			}
+
+			/* Shared wrap-box EPUB rules */
+			.wrap-box-outer {
+				width: 100%;
+				margin: 0.6em 0;
+				text-align: center;
+				box-sizing: border-box;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner {
+				word-break: break-word;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner h1.main-chap {
+				margin: 0.3em 0 0;
+				font-size: 1.25em;
+				line-height: 1.3;
+				font-weight: 700;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner h2.side-chap {
+				margin: 0.3em 0 0;
+				font-size: 1.02em;
+				line-height: 1.35;
+				font-weight: 600;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner h1.main-chap:first-child,
+			.wrap-box-outer .wrap-box .wrap-box-inner h2.side-chap:first-child {
+				margin-top: 0;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner .line-breaker-1 {
+				width: 85%;
+				margin: 0.45em auto;
+				text-align: center;
+				line-height: 0;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner .line-breaker-1 svg {
+				width: 100%;
+				height: auto;
+				max-height: 22px;
+				display: block;
+				margin: 0 auto;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner .orn-sample {
+				text-align: center;
+				margin: 0 0 0.25em;
+				line-height: 0;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner blockquote {
+				display: block;
+				width: auto;
+				max-width: 100%;
+				margin: 0.45em 0 0;
+				padding: 0;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner blockquote:first-child {
+				margin-top: 0;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner blockquote p {
+				margin: 0;
+				padding: 0;
+				text-indent: 0;
+				line-height: 1.45;
+				font-style: italic;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner blockquote footer {
+				margin-top: 0.3em;
+				font-size: 0.9em;
+				font-style: normal;
+				text-align: right;
+			}
+
+			.wrap-box-outer .wrap-box .wrap-box-inner a {
+				color: inherit;
+			}
+
+			/* === MẪU GIỮ LẠI (A, B) + 8 MẪU MỚI KHÁC BIỆT HOÀN TOÀN (C..J) === */
+
+			/* Mẫu Tròn A (Giữ lại): Viền Đôi Huy Chương */
+			.round-a {
+				display: table;
+				width: auto;
+				max-width: 100%;
+				margin: 0 auto;
+				padding: 4px;
+				border: 2px solid;
+				background: transparent;
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+			.round-a .wrap-box-inner {
+				width: auto;
+				max-width: 100%;
+				padding: 1.25em 2.35em;
+				border: 1.5px solid;
+				background: transparent;
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+
+			/* Mẫu Tròn B (Giữ lại): Khâu Nét Đứt Huy Chương */
+			.round-b {
+				display: table;
+				width: auto;
+				max-width: 100%;
+				margin: 0 auto;
+				padding: 4px;
+				border: 1.5px solid;
+				background: transparent;
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+			.round-b .wrap-box-inner {
+				width: auto;
+				max-width: 100%;
+				padding: 1.25em 2.35em;
+				border: 1.5px dashed;
+				background-color: rgba(128, 128, 128, 0.08);
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+
+			/* Mẫu Tròn C (Mới): Vòng Hào Quang Mềm (Halo Outer + Crisp Inner) */
+			.round-c {
+				display: table;
+				width: auto;
+				max-width: 100%;
+				margin: 0 auto;
+				padding: 7px;
+				border: 0;
+				background-color: rgba(128, 128, 128, 0.14);
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+			.round-c .wrap-box-inner {
+				width: auto;
+				max-width: 100%;
+				padding: 1.2em 2.3em;
+				border: 1.8px solid;
+				background: transparent;
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+
+			/* Mẫu Tròn D (Mới): Cổng Vòm Cổ Điển (Arch 50% đỉnh / 1.1em đáy) */
+			.round-d {
+				display: table;
+				width: auto;
+				max-width: 100%;
+				margin: 0 auto;
+				padding: 4px;
+				border: 2px solid;
+				background: transparent;
+				-webkit-border-top-left-radius: 50%;
+				-webkit-border-top-right-radius: 50%;
+				-webkit-border-bottom-right-radius: 1.1em;
+				-webkit-border-bottom-left-radius: 1.1em;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 1.1em;
+				border-bottom-left-radius: 1.1em;
+				border-radius: 50% 50% 1.1em 1.1em;
+				box-sizing: border-box;
+			}
+			.round-d .wrap-box-inner {
+				width: auto;
+				max-width: 100%;
+				padding: 1.1em 2.1em 0.85em;
+				border: 1.2px solid;
+				background-color: rgba(128, 128, 128, 0.06);
+				-webkit-border-top-left-radius: 50%;
+				-webkit-border-top-right-radius: 50%;
+				-webkit-border-bottom-right-radius: 0.85em;
+				-webkit-border-bottom-left-radius: 0.85em;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 0.85em;
+				border-bottom-left-radius: 0.85em;
+				border-radius: 50% 50% 0.85em 0.85em;
+				box-sizing: border-box;
+			}
+
+			/* Mẫu Tròn E (Mới): Đĩa Mảnh Ngoài — Đậm Trong (Inverted Weight Ring) */
+			.round-e {
+				display: table;
+				width: auto;
+				max-width: 100%;
+				margin: 0 auto;
+				padding: 5px;
+				border: 1px solid;
+				background: transparent;
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+			.round-e .wrap-box-inner {
+				width: auto;
+				max-width: 100%;
+				padding: 1.2em 2.3em;
+				border: 2.8px solid;
+				background: transparent;
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+
+			/* Mẫu Tròn F (Mới): Huy Hiệu Bóng Đổ 3D Nhẹ (Bottom-Right Thick Edge) */
+			.round-f {
+				display: table;
+				width: auto;
+				max-width: 100%;
+				margin: 0 auto;
+				padding: 1.25em 2.35em;
+				background-color: rgba(128, 128, 128, 0.07);
+				border-top: 1.5px solid;
+				border-left: 1.5px solid;
+				border-right: 4px solid;
+				border-bottom: 5px solid;
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+			.round-f .wrap-box-inner {
+				width: auto;
+				max-width: 100%;
+				margin: 0;
+				padding: 0;
+				border: 0;
+			}
+
+			/* Mẫu Tròn G (Mới): Lá Oval Chéo Bất Đối Xứng (60% / 22%) */
+			.round-g {
+				display: table;
+				width: auto;
+				max-width: 100%;
+				margin: 0 auto;
+				padding: 4px;
+				border: 1.8px solid;
+				background: transparent;
+				-webkit-border-top-left-radius: 60%;
+				-webkit-border-top-right-radius: 22%;
+				-webkit-border-bottom-right-radius: 60%;
+				-webkit-border-bottom-left-radius: 22%;
+				border-top-left-radius: 60%;
+				border-top-right-radius: 22%;
+				border-bottom-right-radius: 60%;
+				border-bottom-left-radius: 22%;
+				border-radius: 60% 22% 60% 22%;
+				box-sizing: border-box;
+			}
+			.round-g .wrap-box-inner {
+				width: auto;
+				max-width: 100%;
+				padding: 1.15em 2.2em;
+				border: 1.2px solid;
+				background-color: rgba(128, 128, 128, 0.08);
+				-webkit-border-top-left-radius: 58%;
+				-webkit-border-top-right-radius: 18%;
+				-webkit-border-bottom-right-radius: 58%;
+				-webkit-border-bottom-left-radius: 18%;
+				border-top-left-radius: 58%;
+				border-top-right-radius: 18%;
+				border-bottom-right-radius: 58%;
+				border-bottom-left-radius: 18%;
+				border-radius: 58% 18% 58% 18%;
+				box-sizing: border-box;
+			}
+
+			/* Mẫu Tròn H (Mới): Oval Nét Đứt + Đáy Liền Nhấn (Bản Tròn Mẫu 2) */
+			.round-h {
+				display: table;
+				width: auto;
+				max-width: 100%;
+				margin: 0 auto;
+				padding: 1.25em 2.35em;
+				background-color: rgba(128, 128, 128, 0.06);
+				border: 2px dashed;
+				border-bottom: 4.5px solid;
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+			.round-h .wrap-box-inner {
+				width: auto;
+				max-width: 100%;
+				margin: 0;
+				padding: 0;
+				border: 0;
+			}
+
+			/* Mẫu Tròn I (Mới): Viên Ngọc Đôi Tối Giản (Single Crisp + Soft Inset) */
+			.round-i {
+				display: table;
+				width: auto;
+				max-width: 100%;
+				margin: 0 auto;
+				padding: 6px;
+				border: 1.8px solid;
+				background: transparent;
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+			.round-i .wrap-box-inner {
+				width: auto;
+				max-width: 100%;
+				padding: 1.15em 2.25em;
+				border: 0;
+				background-color: rgba(128, 128, 128, 0.12);
+				-webkit-border-radius: 50%;
+				border-top-left-radius: 50%;
+				border-top-right-radius: 50%;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 50%;
+				box-sizing: border-box;
+			}
+
+			/* Mẫu Tròn J (Mới): Bát Úp Thanh Lịch (Đỉnh phẳng 1.2em / Đáy tròn 50%) */
+			.round-j {
+				display: table;
+				width: auto;
+				max-width: 100%;
+				margin: 0 auto;
+				padding: 4px;
+				border: 1.5px solid;
+				border-bottom-width: 3.5px;
+				background: transparent;
+				-webkit-border-top-left-radius: 1.2em;
+				-webkit-border-top-right-radius: 1.2em;
+				-webkit-border-bottom-right-radius: 50%;
+				-webkit-border-bottom-left-radius: 50%;
+				border-top-left-radius: 1.2em;
+				border-top-right-radius: 1.2em;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 1.2em 1.2em 50% 50%;
+				box-sizing: border-box;
+			}
+			.round-j .wrap-box-inner {
+				width: auto;
+				max-width: 100%;
+				padding: 0.9em 2.1em 1.15em;
+				border: 1.2px solid;
+				background: transparent;
+				-webkit-border-top-left-radius: 0.95em;
+				-webkit-border-top-right-radius: 0.95em;
+				-webkit-border-bottom-right-radius: 50%;
+				-webkit-border-bottom-left-radius: 50%;
+				border-top-left-radius: 0.95em;
+				border-top-right-radius: 0.95em;
+				border-bottom-right-radius: 50%;
+				border-bottom-left-radius: 50%;
+				border-radius: 0.95em 0.95em 50% 50%;
+				box-sizing: border-box;
+			}
+		</style>
+	</head>
+	<body data-theme="sepia">
+		<header class="toolbar">
+			<div>
+				<h1>Preview Các Mẫu [wrap] Hình Tròn / Vòm / Huy Chương (Mới)</h1>
+				<p>
+					Giữ lại Mẫu A &amp; B và thay mới hoàn toàn 8 mẫu (C–J) theo nhiều dáng hình khác nhau
+				</p>
+			</div>
+			<div class="controls">
+				<div class="btn-group" id="theme-controls">
+					<button type="button" data-theme="sepia" class="active">Sepia</button>
+					<button type="button" data-theme="light">Light</button>
+					<button type="button" data-theme="dark">Dark</button>
+					<button type="button" data-theme="eink">E-Ink</button>
+				</div>
+				<div class="btn-group" id="content-controls">
+					<button type="button" data-mode="short" class="active">Ngắn (Tròn)</button>
+					<button type="button" data-mode="rich">Đầy đủ (Tiêu đề + ___ + Quote)</button>
+					<button type="button" data-mode="long">Chuỗi dài 70 ký tự</button>
+				</div>
+			</div>
+		</header>
+
+		<main class="container">
+			<div class="note-banner">
+				<strong>Lần này bỏ hẳn <code>dotted</code> và <code>double</code>:</strong> Thay bằng các
+				biến thể <strong>hào quang (C)</strong>, <strong>cổng vòm (D)</strong>,
+				<strong>đậm-mảnh đảo chiều (E)</strong>, <strong>bóng nổi 3D (F)</strong>,
+				<strong>lá oval chéo (G)</strong>, <strong>nét đứt đáy liền (H)</strong>,
+				<strong>nhân xám mềm không viền trong (I)</strong> và <strong>bát úp ngược (J)</strong>.
+			</div>
+
+			<div class="grid" id="preview-grid"></div>
+		</main>
+
+		<script>
+			const SAMPLES = [
+				{
+					id: 'A',
+					title: 'Mẫu Tròn A — Viền Đôi Huy Chương',
+					badge: 'Giữ lại · 50%',
+					keep: true,
+					className: 'round-a',
+					desc: 'Hai vòng đồng tâm nét ngoài 2px + nét trong 1.5px, nền trong suốt.'
+				},
+				{
+					id: 'B',
+					title: 'Mẫu Tròn B — Khâu Nét Đứt Huy Chương',
+					badge: 'Giữ lại · 50%',
+					keep: true,
+					className: 'round-b',
+					desc: 'Vòng ngoài liền nét 1.5px, vòng trong nét đứt 1.5px kèm nền xám nhẹ 8%.'
+				},
+				{
+					id: 'C',
+					title: 'Mẫu Tròn C — Vòng Hào Quang Mềm',
+					badge: 'Mới · Halo 50%',
+					className: 'round-c',
+					desc: 'Vòng ngoài là lớp nền xám mờ 14% không viền bao quanh vòng tròn nét liền sắc nét bên trong.'
+				},
+				{
+					id: 'D',
+					title: 'Mẫu Tròn D — Cổng Vòm Cổ Điển',
+					badge: 'Mới · Arch 50%/1.1em',
+					className: 'round-d',
+					desc: 'Đỉnh vòm tròn 50% mềm mại, chân đáy bo nhẹ 1.1em giống bia cổng vòm sách cổ.'
+				},
+				{
+					id: 'E',
+					title: 'Mẫu Tròn E — Đậm Trong · Mảnh Ngoài',
+					badge: 'Mới · 50%',
+					className: 'round-e',
+					desc: 'Đảo chiều độ dày của Mẫu A: vòng ngoài nét mảnh 1px tạo khung thoáng, vòng trong đậm 2.8px.'
+				},
+				{
+					id: 'F',
+					title: 'Mẫu Tròn F — Huy Hiệu Bóng Nổi 3D',
+					badge: 'Mới · 50%',
+					className: 'round-f',
+					desc: 'Một lớp 50% nhấn dày cạnh phải (4px) và đáy (5px) kèm nền nhẹ 7%, tạo khối nổi nhẹ.'
+				},
+				{
+					id: 'G',
+					title: 'Mẫu Tròn G — Lá Oval Chéo Bất Đối Xứng',
+					badge: 'Mới · 60% / 22%',
+					className: 'round-g',
+					desc: 'Hai góc chéo bo sâu 60% và hai góc còn lại bo 22% như chiếc lá oval thanh thoát.'
+				},
+				{
+					id: 'H',
+					title: 'Mẫu Tròn H — Oval Nét Đứt · Đáy Liền Nhấn',
+					badge: 'Mới · 50%',
+					className: 'round-h',
+					desc: 'Bản oval của Mẫu 2: vòng tròn nét đứt 2px kèm đáy liền nhấn đậm 4.5px và nền 6%.'
+				},
+				{
+					id: 'I',
+					title: 'Mẫu Tròn I — Viền Đơn · Nhân Nền Xám Mềm',
+					badge: 'Mới · 50%',
+					className: 'round-i',
+					desc: 'Vòng ngoài liền nét 1.8px ôm lấy lõi nền xám nhẹ 12% không viền, khoảng thở rộng 6px.'
+				},
+				{
+					id: 'J',
+					title: 'Mẫu Tròn J — Khung Đỉnh Nhẹ · Đáy Tròn',
+					badge: 'Mới · 1.2em/50%',
+					className: 'round-j',
+					desc: 'Đỉnh bo nhẹ 1.2em dễ đọc tiêu đề dài, phần đáy ôm cong 50% nhấn viền 3.5px.'
+				}
+			];
+
+			const LINE_BREAKER_SVG =
+				'<div class="line-breaker-1" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28" fill="none" stroke="currentColor" stroke-width="1.2"><line x1="0" y1="14" x2="112" y2="14"/><path d="M112 14 C126 14, 130 4, 142 4 C152 4, 154 24, 144 24 C136 24, 138 10, 152 10 C160 10, 160 18, 168 18 C182 18, 184 4, 176 4 C166 4, 168 24, 178 24 C190 24, 194 14, 208 14"/><circle cx="160" cy="14" r="2" fill="currentColor"/><line x1="208" y1="14" x2="320" y2="14"/></svg></div>';
+
+			const ORN_SVG =
+				'<div class="orn-sample" aria-hidden="true"><svg width="64" height="16" viewBox="0 0 68 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 8 Q20 2, 34 8 Q48 14, 60 8"/><circle cx="34" cy="8" r="2.2" fill="currentColor"/></svg></div>';
+
+			const CONTENTS = {
+				short: `${ORN_SVG}<h1 class="main-chap">CHƯƠNG I</h1><h2 class="side-chap">Khởi Đầu</h2>`,
+				rich: `<h1 class="main-chap">CHƯƠNG III · MÙA THU</h1>${LINE_BREAKER_SVG}<h2 class="side-chap">Những Ngày Mưa Rơi Trên Đồi</h2><blockquote><p>“Sự giản dị chính là đỉnh cao của nét tinh tế.” <a href="#fn1"><sup>1</sup></a></p><footer>— Leonardo da Vinci</footer></blockquote>`,
+				long: `<h2 class="side-chap">Chuỗi kiểm tra chống tràn 70 ký tự</h2><blockquote><p>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</p></blockquote>`
+			};
+
+			const grid = document.getElementById('preview-grid');
+			let currentMode = 'short';
+
+			function render() {
+				grid.innerHTML = SAMPLES.map(
+					(item) => `
+					<article class="card">
+						<div class="card-head">
+							<span class="card-title">${item.title}</span>
+							<span class="badge${item.keep ? ' badge-keep' : ''}">${item.badge}</span>
+						</div>
+						<div class="card-body">
+							<p class="card-desc">${item.desc}</p>
+							<div class="wrap-box-outer">
+								<div class="wrap-box ${item.className}">
+									<div class="wrap-box-inner">${CONTENTS[currentMode]}</div>
+								</div>
+							</div>
+						</div>
+					</article>
+				`
+				).join('');
+			}
+
+			document.getElementById('theme-controls').addEventListener('click', (e) => {
+				const btn = e.target.closest('button[data-theme]');
+				if (!btn) return;
+				document.body.setAttribute('data-theme', btn.dataset.theme);
+				document
+					.querySelectorAll('#theme-controls button')
+					.forEach((b) => b.classList.toggle('active', b === btn));
+			});
+
+			document.getElementById('content-controls').addEventListener('click', (e) => {
+				const btn = e.target.closest('button[data-mode]');
+				if (!btn) return;
+				currentMode = btn.dataset.mode;
+				document
+					.querySelectorAll('#content-controls button')
+					.forEach((b) => b.classList.toggle('active', b === btn));
+				render();
+			});
+
+			render();
+		</script>
+	</body>
+</html>

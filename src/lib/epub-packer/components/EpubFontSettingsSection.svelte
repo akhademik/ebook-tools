@@ -104,15 +104,6 @@
 						<option value={box.id}>{box.name}</option>
 					{/each}
 				</select>
-				{#if [5, 6, 7, 9].includes(epubState.fonts.wrapBoxId)}
-					<p class="mt-1 text-[11px] text-text-mute font-sans">
-						Mẫu 5, 6, 7, 9 dùng nền tối chữ trắng — nên thử trên máy đọc sách trước khi phát hành.
-					</p>
-				{:else}
-					<p class="mt-1 text-[11px] text-text-mute font-sans">
-						Khuyến nghị cho sách phát hành rộng: Mẫu 1, 2, 3, 4, 8 (mặc định: Mẫu 1).
-					</p>
-				{/if}
 			</div>
 		</div>
 
