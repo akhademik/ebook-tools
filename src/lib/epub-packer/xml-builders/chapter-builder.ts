@@ -8,8 +8,23 @@ function normalizeOrnamentAlign(align?: OrnamentAlign): OrnamentAlign {
 	return align === 'left' || align === 'right' ? align : 'center';
 }
 
+function hasPrecedingOrnament(
+	content: string,
+	headingStartOffset: number,
+	ornamentClass: 'chapter-ornament' | 'subchapter-ornament'
+): boolean {
+	const tail = content.slice(Math.max(0, headingStartOffset - 500), headingStartOffset).trimEnd();
+	if (!tail.endsWith('</div>')) return false;
+	const lastOpenDiv = tail.lastIndexOf('<div');
+	if (lastOpenDiv === -1) return false;
+	return new RegExp(`^<div\\b[^>]*\\bclass=["'][^"']*\\b${ornamentClass}\\b`, 'i').test(
+		tail.slice(lastOpenDiv)
+	);
+}
+
 /**
- * Injects an ornament wrapper before matching heading tags unless excluded by class.
+ * Injects an ornament wrapper before matching heading tags unless excluded by class
+ * or already immediately preceded by a matching ornament block.
  */
 function injectHeadingOrnament(
 	content: string,
@@ -19,13 +34,16 @@ function injectHeadingOrnament(
 	excludedClasses: string[]
 ): string {
 	if (!ornament?.fileName) return content;
-	const imgPath = `../images/${ornament.fileName}`;
+	const imgPath = `../images/${escapeXml(ornament.fileName)}`;
 	const alignClass = normalizeOrnamentAlign(ornament.align);
 	const headingRegex = new RegExp(`(<${headingTag}\\b[^>]*>[\\s\\S]*?<\\/${headingTag}>)`, 'gi');
-	return content.replace(headingRegex, (match) => {
+	return content.replace(headingRegex, (match, _group, offset: number) => {
 		const classMatch = match.match(/class=["']([^"']*)["']/i);
 		const classes = classMatch ? classMatch[1].split(/\s+/) : [];
 		if (excludedClasses.some((cls) => classes.includes(cls))) {
+			return match;
+		}
+		if (hasPrecedingOrnament(content, offset, ornamentClass)) {
 			return match;
 		}
 		return (
@@ -35,22 +53,58 @@ function injectHeadingOrnament(
 	});
 }
 
-function protectSpecialBlocks(html: string): { processedHtml: string; protectedBlocks: string[] } {
-	const protectedBlocks: string[] = [];
-	const OPEN_TAG_REGEX =
-		/<((?:div|section))\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box|heading-box-wrap|wrap-box-outer|wrap-box|center-page)(?![\w-])[^"']*["'][^>]*>|<((?:blockquote|aside))\b[^>]*>/gi;
+/**
+ * Hydrates `[orn-@@]` / `[orn-@]` (and `t`/`p` alignment variants) manual ornament placeholder divs
+ * with the configured ornament image, preserving each tag's explicit alignment (defaulting to center),
+ * or removes them cleanly if no matching ornament image is configured.
+ */
+function hydrateManualOrnaments(content: string, ornaments: OrnamentsConfig | null): string {
+	const MANUAL_ORNAMENT_REGEX =
+		/([ \t]*)<div\b[^>]*\bclass=["']([^"']*\born-manual\b[^"']*)["'][^>]*>\s*<\/div>[ \t]*\n?/gi;
+	if (!/\born-manual\b/i.test(content)) return content;
 
+	return content.replace(MANUAL_ORNAMENT_REGEX, (match, indent: string, rawClasses: string) => {
+		const classTokens = rawClasses.trim().toLowerCase().split(/\s+/);
+		const isChapter = classTokens.includes('chapter-ornament');
+		const isSubchapter = classTokens.includes('subchapter-ornament');
+		if (!isChapter && !isSubchapter) {
+			return match;
+		}
+		const ornament = isChapter ? ornaments?.chapterOrnament : ornaments?.subchapterOrnament;
+		if (!ornament?.fileName) {
+			return '';
+		}
+		const cls = isChapter ? 'chapter-ornament' : 'subchapter-ornament';
+		const imgPath = `../images/${escapeXml(ornament.fileName)}`;
+		const alignClass: OrnamentAlign = classTokens.includes('left')
+			? 'left'
+			: classTokens.includes('right')
+				? 'right'
+				: 'center';
+		return `${indent}<div class="${cls} ${alignClass} orn-manual">\n${indent}  <img src="${imgPath}" alt=""/>\n${indent}</div>\n`;
+	});
+}
+
+/**
+ * Extracts balanced HTML containers matching `openTagRegex` into placeholder tokens.
+ */
+function extractBalancedBlocks(
+	html: string,
+	openTagRegex: RegExp,
+	makePlaceholder: (index: number, openTag: string) => string,
+	singleTagName?: string
+): { processedHtml: string; protectedBlocks: string[] } {
+	const protectedBlocks: string[] = [];
 	let out = '';
 	let lastIndex = 0;
 	let match: RegExpExecArray | null;
 
-	while ((match = OPEN_TAG_REGEX.exec(html)) !== null) {
+	while ((match = openTagRegex.exec(html)) !== null) {
 		const startIndex = match.index;
-		const openTagEnd = OPEN_TAG_REGEX.lastIndex;
-		const tagName = (match[1] || match[2]).toLowerCase();
+		const openTagEnd = openTagRegex.lastIndex;
+		const tagName = (singleTagName || match[1] || match[2]).toLowerCase();
 		out += html.slice(lastIndex, startIndex);
 
-		// Find balanced closing tag </tagName>
 		let depth = 1;
 		const tagRegex = new RegExp(`<\\/?${tagName}\\b[^>]*>`, 'gi');
 		tagRegex.lastIndex = openTagEnd;
@@ -63,7 +117,7 @@ function protectSpecialBlocks(html: string): { processedHtml: string; protectedB
 				if (depth === 0) {
 					closeEnd = tagRegex.lastIndex;
 					lastIndex = closeEnd;
-					OPEN_TAG_REGEX.lastIndex = closeEnd;
+					openTagRegex.lastIndex = closeEnd;
 					break;
 				}
 			} else if (!nextMatch[0].endsWith('/>')) {
@@ -75,7 +129,7 @@ function protectSpecialBlocks(html: string): { processedHtml: string; protectedB
 			const block = html.slice(startIndex, closeEnd);
 			const idx = protectedBlocks.length;
 			protectedBlocks.push(block);
-			out += `___PROTECTED_BLOCK_${idx}___`;
+			out += makePlaceholder(idx, match[0]);
 		} else {
 			out += html.slice(startIndex, openTagEnd);
 			lastIndex = openTagEnd;
@@ -83,6 +137,12 @@ function protectSpecialBlocks(html: string): { processedHtml: string; protectedB
 	}
 	out += html.slice(lastIndex);
 	return { processedHtml: out, protectedBlocks };
+}
+
+function protectSpecialBlocks(html: string): { processedHtml: string; protectedBlocks: string[] } {
+	const OPEN_TAG_REGEX =
+		/<((?:div|section))\b[^>]*\bclass=["'][^"']*(?<![\w-])(?:poem|letter|letter-box|heading-box|heading-box-wrap|wrap-box-outer|wrap-box|center-page)(?![\w-])[^"']*["'][^>]*>|<((?:blockquote|aside))\b[^>]*>/gi;
+	return extractBalancedBlocks(html, OPEN_TAG_REGEX, (idx) => `___PROTECTED_BLOCK_${idx}___`);
 }
 
 export function mergeBrokenParagraphs(html: string): string {
@@ -340,12 +400,19 @@ export function buildChapterXhtml(
 	const isSpecialPage = chapter.fileName === 'jacket' || chapter.fileName === 'cover';
 	if (!isSpecialPage) {
 		content = classifyChapterHeadings(content);
-		content = injectHeadingOrnament(content, 'h1', 'chapter-ornament', ornaments?.chapterOrnament, [
-			'break-main-chap',
-			'no-toc',
-			'heading-box-kicker',
-			'heading-box-title'
-		]);
+		const wrapProtected = extractBalancedBlocks(
+			content,
+			/<div\b[^>]*\bclass=["'][^"']*(?<![\w-])wrap-box-outer(?![\w-])[^"']*["'][^>]*>/gi,
+			(idx) => `<!--PROTECTED_WRAP_BOX_${idx}-->`,
+			'div'
+		);
+		content = injectHeadingOrnament(
+			wrapProtected.processedHtml,
+			'h1',
+			'chapter-ornament',
+			ornaments?.chapterOrnament,
+			['break-main-chap', 'no-toc', 'heading-box-kicker', 'heading-box-title']
+		);
 		content = injectHeadingOrnament(
 			content,
 			'h2',
@@ -353,6 +420,10 @@ export function buildChapterXhtml(
 			ornaments?.subchapterOrnament,
 			['no-toc', 'heading-box-kicker', 'heading-box-title']
 		);
+		content = content.replace(/<!--PROTECTED_WRAP_BOX_(\d+)-->/g, (_m, idx) => {
+			return wrapProtected.protectedBlocks[Number(idx)];
+		});
+		content = hydrateManualOrnaments(content, ornaments);
 
 		// Automatically add dropcap to the first paragraph immediately following h1, h2, line-breaker, heading-box, or wrap-box
 		// (unless chapter is center-page, or paragraph has no-dropcap or already has dropcap/has-dropcap)

@@ -309,12 +309,15 @@
 										dáng chọn tại mục Phông chữ &amp; Trang trí).
 									</span>
 									<span class="text-xs text-text-mute block mt-0.5">
-										• <strong>Chỉ chứa tiêu đề &amp; trích dẫn:</strong> Hỗ trợ <code>@@</code>,
-										<code>@@!</code>, <code>@</code>, <code>@!</code>, <code>~</code>,
-										<code>&gt;</code> (kèm <code>t</code>, <code>p</code>, <code>c</code>); chỉ dòng
-										đầu mới được dùng <code>@@</code> cắt chương; hỗ trợ ornament bình thường cho
-										<code>@@</code>/<code>@</code> và tự động Dropcap đoạn văn ngay dưới
-										<code>[/wrap]</code>.<br />
+										• <strong>Chỉ chứa tiêu đề, trích dẫn &amp; trang trí:</strong> Hỗ trợ
+										<code>@@</code>, <code>@@!</code>, <code>@</code>, <code>@!</code>,
+										<code>~</code>, <code>&gt;</code> (kèm <code>t</code>, <code>p</code>,
+										<code>c</code>), đường kẻ <code>___</code> (tự đổi theo Mẫu Line Breaker) và
+										<code>[orn-@@]</code> / <code>[orn-@]</code>; chỉ tiêu đề đầu mới được dùng
+										<code>@@</code> cắt chương; không tự chèn ornament cho <code>@@</code>/<code
+											>@</code
+										>
+										bên trong và tự động Dropcap đoạn văn ngay dưới <code>[/wrap]</code>.<br />
 										• <strong>Quy tắc lồng khối:</strong> Có thể đặt ở cấp gốc hoặc trong
 										<code>[new]</code> / <code>[new:center]</code>; không lồng với các khối hộp
 										khác.
@@ -414,6 +417,29 @@
 											>@@</code
 										>, <code>@</code>) hoặc đường kẻ (<code>___</code>). Cú pháp <code>!D </code>
 										bắt buộc phải đứng ở đầu đoạn và theo sau là ít nhất một khoảng trắng.</span
+									>
+								</td>
+							</tr>
+							<tr>
+								<td class="py-3 px-3 whitespace-nowrap">
+									<code
+										class="bg-brand-bg px-1.5 py-0.5 rounded border border-border-color text-accent-color"
+										>[orn-@@] / [orn-@@t] / [orn-@@p]</code
+									><br />
+									<code
+										class="bg-brand-bg px-1.5 py-0.5 rounded border border-border-color text-accent-color mt-1 inline-block"
+										>[orn-@] / [orn-@t] / [orn-@p]</code
+									>
+								</td>
+								<td class="py-3 px-3">
+									<span class="text-xs text-text-mute"
+										>Chèn thủ công hoa văn (ornament) tại bất kỳ vị trí nào (đứng riêng 1 dòng; dùng
+										được ở cấp chương, trong <code>[new]</code>, <code>[wrap]</code>,
+										<code>[letter-box]</code>, <code>[letter]</code>, <code>[poem]</code>, hoặc từ
+										dòng thứ 2 trong <code>[heading-box]</code>). <code>[orn-@@]</code> ăn theo hình
+										của <code>@@</code>, <code>[orn-@]</code> ăn theo hình của <code>@</code>; mặc
+										định không hậu tố căn giữa, thêm <code>t</code> căn trái, thêm <code>p</code> căn
+										phải.</span
 									>
 								</td>
 							</tr>

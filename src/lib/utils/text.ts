@@ -379,3 +379,20 @@ export function matchIllustrationTagLine(strippedLine: string): string | null {
 	if (!match) return null;
 	return isValidIllustrationTagKey(match[1]) ? match[1] : null;
 }
+
+const MANUAL_ORNAMENT_TAG_RE = /^\[orn-(@{1,2})([tp])?\]$/i;
+
+/**
+ * Matches a standalone manual ornament tag (`[orn-@@]`, `[orn-@@t]`, `[orn-@@p]`, `[orn-@]`,
+ * `[orn-@t]`, `[orn-@p]`) on a trimmed TXT line. Defaults to `'center'` when no suffix is given.
+ */
+export function matchManualOrnamentTagLine(
+	strippedLine: string
+): { kind: 'chapter' | 'subchapter'; align: 'left' | 'center' | 'right' } | null {
+	const match = strippedLine.trim().match(MANUAL_ORNAMENT_TAG_RE);
+	if (!match) return null;
+	const kind = match[1] === '@@' ? 'chapter' : 'subchapter';
+	const suffix = match[2]?.toLowerCase();
+	const align = suffix === 't' ? 'left' : suffix === 'p' ? 'right' : 'center';
+	return { kind, align };
+}

@@ -4,6 +4,37 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-31 (Bỏ Auto-Ornament & Hỗ Trợ `___` Trong `[wrap]`, Thêm Tag Chèn Hoa Văn `[orn-@@]` & `[orn-@]`)
+
+- Thêm/sửa:
+  - **Cú pháp & Helper (`src/lib/utils/text.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`)**:
+    - Hỗ trợ 2 thẻ `[orn-@@]` (hoa văn cấp 1 / `@@`) và `[orn-@]` (hoa văn cấp 2 / `@`) cùng hậu tố căn lề (`[orn-@@]` / `[orn-@]` mặc định căn giữa, `t` căn trái, `p` căn phải: `[orn-@@t]`, `[orn-@@p]`, `[orn-@t]`, `[orn-@p]`) dùng được ở mọi vị trí (cấp chương, `[new]`/`[new:center]`, `[wrap]`, `[letter-box]`, `[letter]`, `[poem]`, và từ dòng thứ 2 trong `[heading-box]`), đồng thời hỗ trợ thoát `\[orn-@@]` / `\[orn-@]` (và `t`/`p`).
+    - Cho phép dùng `___` và `[orn-@@]`/`[orn-@]` bên trong `[wrap]` (kể cả đứng trước `@@` cắt chương đầu tiên trong hộp), giữ nguyên khả năng đổi mẫu `lineBreakerId` động.
+  - **XHTML Builder & CSS (`src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-packer/templates/wrap-boxes.ts`, `src/lib/epub-packer/builders/stylesheet-builder.ts`, `src/lib/epub-packer/templates/css-template/heading-combinators.css`)**:
+    - Bảo vệ `.wrap-box-outer` khi gọi `injectHeadingOrnament()` để bỏ tự động chèn ornament cho `@@`/`@` bên trong `[wrap]`.
+    - Hydrate placeholder `.orn-manual` theo ảnh ornament tương ứng và giữ đúng căn lề của từng thẻ (`center` mặc định, `left` cho `t`, `right` cho `p`; tự xóa sạch nếu chưa tải ảnh ornament), đồng thời tránh chèn trùng auto-ornament khi `[orn-@@]`/`[orn-@]` đứng ngay trước `@@`/`@`.
+    - Bổ sung CSS riêng cho `.line-breaker-{id}` và `.chapter-ornament:last-child` bên trong `.wrap-box-inner` (và `.heading-box .hb-body` trong `heading-combinators.css`), bảo toàn non-descending CSS specificity.
+  - **EPUB → TXT, UI & Tài liệu (`src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`)**:
+    - Chuyển ngược `.orn-manual` (bảo toàn hậu tố `t`/`p`) và `line-breaker` bên trong `[wrap]`, `[heading-box]`, `[letter]`, `[poem]`, `[letter-box]` và cấp chương về `[orn-@@]`/`[orn-@]` (`t`/`p`) và `___`, escape prose `[orn-@@]`/`[orn-@]` (`t`/`p`), đồng bộ hướng dẫn cú pháp (cập nhật card `3.3b` `[wrap]`, thêm card `4.2b` `[orn-@@]` & `[orn-@]`, cập nhật thoát `\[orn-@@]` và file mẫu `#full-sample-code` + preview).
+  - **Kiểm thử (`tests/epub-parser.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-to-txt.test.ts`)**:
+    - Cập nhật test `[wrap]`, bổ sung unit test validate, render, hydrate/strip ornament, căn lề `t`/`p`/mặc định `center`, CSS specificity, round-trip `TXT → EPUB → TXT`, và sửa sạch các lỗi TypeScript cũ trong cả 3 file test (`epub-css-specificity.test.ts`, `epub-to-txt.test.ts`, `epub-parser.test.ts`).
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | check ✅ (0 errors, 0 warnings) | test ✅ (577/577 pass, 24 files) | knip ✅ | build ✅ | e2e ⚠️ (thiếu binary Chromium của Playwright) | graphify: 5348 nodes, 12109 edges, 273 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/lib/utils/text.ts`, `src/lib/epub-packer/parser/txt-syntax-validator.ts`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/xml-builders/chapter-builder.ts`, `src/lib/epub-packer/templates/wrap-boxes.ts`, `src/lib/epub-packer/templates/css-template/heading-combinators.css`, `src/lib/epub-packer/builders/stylesheet-builder.ts`, `src/lib/epub-to-txt/epub-to-txt.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`, `tests/epub-parser.test.ts`, `tests/epub-css-specificity.test.ts`, `tests/epub-to-txt.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-31 (Sửa Lỗi Chuỗi Dài Tràn Khung `[wrap]` Với `word-break: break-word`)
+
+- Thêm/sửa:
+  - **CSS Templates (`src/lib/epub-packer/templates/wrap-boxes.ts`)**:
+    - Thêm `.wrap-box-outer .wrap-box .wrap-box-inner { word-break: break-word; }` trong `getWrapBoxCss()` ngay sau `.${tpl.className} .wrap-box-inner` để ngắt chuỗi dài không khoảng trắng/dấu gạch khi container dùng `display: table`, áp dụng đồng bộ cho cả 9 mẫu khung bọc và giữ nguyên thứ tự CSS specificity tăng dần.
+  - **Kiểm thử (`tests/epub-css-specificity.test.ts`)**:
+    - Bổ sung assertion xác nhận `getWrapBoxCss()` xuất rule `.wrap-box-outer .wrap-box .wrap-box-inner` kèm `word-break: break-word;` cho toàn bộ 9 mẫu.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | check ✅ (0 errors, 0 warnings) | test ✅ (574/574 pass, 24 files) | knip ✅ | build ✅ | e2e ⚠️ (thiếu binary Chromium của Playwright) | graphify: 5339 nodes, 12068 edges, 275 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/templates/wrap-boxes.ts`, `tests/epub-css-specificity.test.ts`, `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-30 (Bổ Sung Cú Pháp `[wrap]...[/wrap]`, 9 Mẫu Khung Bọc EPUB, Bộ Chọn & Preview Trực Tiếp)
 
 - Thêm/sửa:

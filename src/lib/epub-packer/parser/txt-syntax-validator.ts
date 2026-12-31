@@ -1,5 +1,5 @@
 // src/lib/epub-packer/parser/txt-syntax-validator.ts
-import { matchIllustrationTagLine } from '$lib/utils';
+import { matchIllustrationTagLine, matchManualOrnamentTagLine } from '$lib/utils';
 import type { TxtSyntaxError, TxtSyntaxWarning, TxtSyntaxValidationResult } from '$lib/types';
 
 interface OpenBlockInfo {
@@ -9,6 +9,7 @@ interface OpenBlockInfo {
 	lineContent: string;
 	headingLineCount?: number;
 	wrapLineCount?: number;
+	hasNonDecorativeWrapLine?: boolean;
 	headingBoxCount?: number;
 	firstHeadingBoxLineNum?: number;
 	hasHeadingOutsideBox?: boolean;
@@ -160,7 +161,11 @@ function inspectFootnoteSection(lines: string[]): FootnoteSectionInspection {
 
 	for (let j = footnoteIdx + 1; j < lines.length; j++) {
 		const afterLine = lines[j].trim();
-		if (/^@@/i.test(afterLine) || /^\[(new|new:center|info|heading-box|wrap)\]$/i.test(afterLine)) {
+		if (
+			/^@@/i.test(afterLine) ||
+			/^\[(new|new:center|info|heading-box|wrap)\]$/i.test(afterLine) ||
+			matchManualOrnamentTagLine(afterLine) !== null
+		) {
 			errors.push({
 				lineNum: j + 1,
 				lineContent: lines[j],
@@ -189,8 +194,12 @@ export function findFootnoteSectionIndex(lines: string[]): number {
  */
 function checkInlineFormatting(line: string, lineNum: number, warnings: TxtSyntaxWarning[]): void {
 	const trimmed = line.trim();
-	// Ignore scene breaks: *, **, ***, • • •, #, ##, ###, ___ and standalone [hinh-...] tags
-	if (/^(\*{1,5}|#{1,3}|•(\s*•)+|-{3,}|_{3})$/.test(trimmed) || matchIllustrationTagLine(trimmed)) {
+	// Ignore scene breaks: *, **, ***, • • •, #, ##, ###, ___ and standalone [hinh-...], [orn-@@], [orn-@] tags
+	if (
+		/^(\*{1,5}|#{1,3}|•(\s*•)+|-{3,}|_{3})$/.test(trimmed) ||
+		matchIllustrationTagLine(trimmed) ||
+		matchManualOrnamentTagLine(trimmed) !== null
+	) {
 		return;
 	}
 
@@ -537,7 +546,7 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 				lineNum,
 				lineContent: rawLine,
 				...(tag === 'heading-box' ? { headingLineCount: 0 } : {}),
-				...(tag === 'wrap' ? { wrapLineCount: 0 } : {})
+				...(tag === 'wrap' ? { wrapLineCount: 0, hasNonDecorativeWrapLine: false } : {})
 			});
 			continue;
 		}
@@ -622,7 +631,7 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 						lineNum,
 						lineContent: rawLine,
 						tag: '[/wrap]',
-						message: `Dòng ${lineNum}: Khối [wrap] (mở tại dòng ${closedBlock.lineNum}) đang rỗng, cần ít nhất một dòng '@@', '@', '~' hoặc '>' bên trong.`
+						message: `Dòng ${lineNum}: Khối [wrap] (mở tại dòng ${closedBlock.lineNum}) đang rỗng, cần ít nhất một dòng '@@', '@', '~', '>', '___', '[orn-@@]' hoặc '[orn-@]' (hỗ trợ t, p) bên trong.`
 					});
 				}
 				blockStack.splice(topIndex, 1);
@@ -681,26 +690,35 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 		if (activeWrapBox) {
 			const quoteSyntaxMatch = stripped.match(/^~(t|p)?\s+(.+)$/);
 			const authorSyntaxMatch = stripped.match(/^>(t|p|c)?\s+(.+)$/);
-			if (!headingSyntaxMatch && !quoteSyntaxMatch && !authorSyntaxMatch) {
+			const isLineBreaker = stripped === '___';
+			const isManualOrnament = matchManualOrnamentTagLine(stripped) !== null;
+			if (
+				!headingSyntaxMatch &&
+				!quoteSyntaxMatch &&
+				!authorSyntaxMatch &&
+				!isLineBreaker &&
+				!isManualOrnament
+			) {
 				errors.push({
 					lineNum,
 					lineContent: rawLine,
 					tag: '[wrap]',
-					message: `Dòng ${lineNum}: Bên trong [wrap] (mở tại dòng ${activeWrapBox.lineNum}) chỉ được phép chứa các thẻ '@@', '@', '~', '>' (hỗ trợ !, t, p, c), không được chứa văn bản thường hoặc cú pháp khác.`
+					message: `Dòng ${lineNum}: Bên trong [wrap] (mở tại dòng ${activeWrapBox.lineNum}) chỉ được phép chứa các thẻ '@@', '@', '~', '>', '___', '[orn-@@]', '[orn-@]' (hỗ trợ !, t, p, c), không được chứa văn bản thường hoặc cú pháp khác.`
 				});
 			} else {
 				activeWrapBox.wrapLineCount = (activeWrapBox.wrapLineCount ?? 0) + 1;
 				if (headingSyntaxMatch) {
 					const atCount = headingSyntaxMatch[1].length;
 					const isNoToc = headingSyntaxMatch[2] === '!';
-					if (activeWrapBox.wrapLineCount >= 2 && atCount === 2 && !isNoToc) {
+					if (activeWrapBox.hasNonDecorativeWrapLine && atCount === 2 && !isNoToc) {
 						errors.push({
 							lineNum,
 							lineContent: rawLine,
 							tag: '@@',
-							message: `Dòng ${lineNum}: Trong [wrap] (mở tại dòng ${activeWrapBox.lineNum}), chỉ dòng đầu tiên mới được dùng '@@' phân chương; từ dòng thứ 2 trở đi vui lòng dùng '@@!', '@' hoặc '@!'.`
+							message: `Dòng ${lineNum}: Trong [wrap] (mở tại dòng ${activeWrapBox.lineNum}), chỉ tiêu đề đầu tiên (trước các dòng tiêu đề/trích dẫn khác) mới được dùng '@@' phân chương; phía sau vui lòng dùng '@@!', '@' hoặc '@!'.`
 						});
 					}
+					activeWrapBox.hasNonDecorativeWrapLine = true;
 					const activeNewBlock = blockStack.findLast(
 						(b) => b.tag === 'new' || b.tag === 'new:center'
 					);
@@ -717,18 +735,34 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 							activeNewBlock.firstHeadingOutsideBoxLineNum = lineNum;
 						}
 					}
+				} else if (quoteSyntaxMatch || authorSyntaxMatch) {
+					activeWrapBox.hasNonDecorativeWrapLine = true;
 				}
 			}
 			continue;
 		}
 
 		if (activeHeadingBox) {
+			const isManualOrnament = matchManualOrnamentTagLine(stripped) !== null;
+			if (isManualOrnament) {
+				if ((activeHeadingBox.headingLineCount ?? 0) === 0) {
+					errors.push({
+						lineNum,
+						lineContent: rawLine,
+						tag: stripped,
+						message: `Dòng ${lineNum}: Dòng đầu tiên bên trong [heading-box] (mở tại dòng ${activeHeadingBox.lineNum}) bắt buộc phải là tiêu đề '@@' hoặc '@' để làm nhãn trên viền hộp.`
+					});
+				} else {
+					activeHeadingBox.headingLineCount = (activeHeadingBox.headingLineCount ?? 0) + 1;
+				}
+				continue;
+			}
 			if (!headingSyntaxMatch) {
 				errors.push({
 					lineNum,
 					lineContent: rawLine,
 					tag: '[heading-box]',
-					message: `Dòng ${lineNum}: Bên trong [heading-box] (mở tại dòng ${activeHeadingBox.lineNum}) chỉ được phép chứa các dòng tiêu đề '@@' hoặc '@' (hỗ trợ !, t, p), không được chứa văn bản thường hoặc cú pháp khác.`
+					message: `Dòng ${lineNum}: Bên trong [heading-box] (mở tại dòng ${activeHeadingBox.lineNum}) chỉ được phép chứa các dòng tiêu đề '@@' hoặc '@' (hỗ trợ !, t, p) và '[orn-@@]' / '[orn-@]' (từ dòng thứ 2 trở đi), không được chứa văn bản thường hoặc cú pháp khác.`
 				});
 			} else {
 				const atCount = headingSyntaxMatch[1].length;
@@ -743,6 +777,10 @@ export function validateTxtSyntax(rawText: string): TxtSyntaxValidationResult {
 					});
 				}
 			}
+			continue;
+		}
+
+		if (matchManualOrnamentTagLine(stripped) !== null) {
 			continue;
 		}
 

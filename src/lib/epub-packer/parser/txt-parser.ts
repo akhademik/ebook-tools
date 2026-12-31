@@ -4,6 +4,7 @@ import {
 	escapeXml,
 	isValidIllustrationTagKey,
 	matchIllustrationTagLine,
+	matchManualOrnamentTagLine,
 	unescapeXml
 } from '$lib/utils';
 import type {
@@ -421,6 +422,13 @@ function tryRenderLineBreakerLine(
 	return renderLineBreakerHtml(lineBreakerId, indent);
 }
 
+function tryRenderManualOrnamentLine(stripped: string, indent: string): string | null {
+	const parsed = matchManualOrnamentTagLine(stripped);
+	if (!parsed) return null;
+	const cls = parsed.kind === 'chapter' ? 'chapter-ornament' : 'subchapter-ornament';
+	return `${indent}<div class="${cls} ${parsed.align} orn-manual"></div>\n`;
+}
+
 function formatAuthorFooterTag(
 	authorMatch: RegExpMatchArray,
 	customDefinitions: CustomDefinition[],
@@ -806,9 +814,13 @@ export function parseTxtToChapters(
 		headingBoxLineIndex = 0;
 	};
 	const closeWrapBox = () => {
-		if (wrapBoxLineIndex > 0 && currentChapter) {
+		if (wrapBoxLineIndex === 0 && pendingWrapPrefixHtml.length > 0) {
+			const activeChapter = ensureChapterOpen();
+			activeChapter.html += `<div class="wrap-box-outer">\n  <div class="wrap-box ${wrapBoxTemplate.className}">\n    <div class="wrap-box-inner">\n${pendingWrapPrefixHtml.join('')}    </div>\n  </div>\n</div>\n`;
+		} else if (wrapBoxLineIndex > 0 && currentChapter) {
 			currentChapter.html += `    </div>\n  </div>\n</div>\n`;
 		}
+		pendingWrapPrefixHtml = [];
 		isInsideWrapBox = false;
 		wrapBoxLineIndex = 0;
 	};
@@ -819,6 +831,7 @@ export function parseTxtToChapters(
 	let headingBoxLineIndex = 0;
 	let isInsideWrapBox = false;
 	let wrapBoxLineIndex = 0;
+	let pendingWrapPrefixHtml: string[] = [];
 	let isInsideNewBlock = false;
 	let isInsideNewCenterBlock = false;
 	let isInsideInfoBlock = false;
@@ -875,8 +888,25 @@ export function parseTxtToChapters(
 				}
 				const activeChapter = ensureChapterOpen();
 				activeChapter.html += `<div class="wrap-box-outer">\n  <div class="wrap-box ${wrapBoxTemplate.className}">\n    <div class="wrap-box-inner">\n`;
+				if (pendingWrapPrefixHtml.length > 0) {
+					activeChapter.html += pendingWrapPrefixHtml.join('');
+					pendingWrapPrefixHtml = [];
+				}
 				return activeChapter;
 			};
+
+			const wrapDecorHtml =
+				tryRenderLineBreakerLine(stripped, options.lineBreakerId, '      ') ??
+				tryRenderManualOrnamentLine(stripped, '      ');
+			if (wrapDecorHtml !== null) {
+				if (wrapBoxLineIndex === 0) {
+					pendingWrapPrefixHtml.push(wrapDecorHtml);
+				} else {
+					ensureChapterOpen().html += wrapDecorHtml;
+				}
+				lineIdx++;
+				continue;
+			}
 
 			const wrapHeadingMatch = stripped.match(/^(@{1,2})(!)?(t|p)?\s+(.+)$/);
 			if (wrapHeadingMatch) {
@@ -968,6 +998,15 @@ export function parseTxtToChapters(
 
 		if (isInsideHeadingBox) {
 			if (stripped === '') {
+				lineIdx++;
+				continue;
+			}
+
+			const manualOrnHtml =
+				headingBoxLineIndex >= 1 ? tryRenderManualOrnamentLine(stripped, '    ') : null;
+			if (manualOrnHtml !== null) {
+				ensureChapterOpen().html += manualOrnHtml;
+				headingBoxLineIndex++;
 				lineIdx++;
 				continue;
 			}
@@ -1135,6 +1174,13 @@ export function parseTxtToChapters(
 				continue;
 			}
 
+			const blockManualOrnHtml = tryRenderManualOrnamentLine(stripped, '  ');
+			if (blockManualOrnHtml !== null) {
+				ensureChapterOpen().html += blockManualOrnHtml;
+				lineIdx++;
+				continue;
+			}
+
 			const quoteMatch = stripped.match(/^~(t|p)?\s+(.+)$/);
 			if (quoteMatch) {
 				const activeChapter = ensureChapterOpen();
@@ -1260,6 +1306,7 @@ export function parseTxtToChapters(
 		if (/^\[wrap\]$/i.test(stripped)) {
 			isInsideWrapBox = true;
 			wrapBoxLineIndex = 0;
+			pendingWrapPrefixHtml = [];
 			lineIdx++;
 			continue;
 		}
@@ -1404,6 +1451,13 @@ export function parseTxtToChapters(
 				const activeChapter = ensureChapterOpen();
 				activeChapter.html += illustResult.html;
 			}
+			lineIdx++;
+			continue;
+		}
+
+		const manualOrnHtml = tryRenderManualOrnamentLine(stripped, '');
+		if (manualOrnHtml !== null) {
+			ensureChapterOpen().html += manualOrnHtml;
 			lineIdx++;
 			continue;
 		}

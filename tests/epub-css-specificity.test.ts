@@ -215,8 +215,16 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			}
 		];
 		const ornaments: OrnamentsConfig = {
-			chapterOrnament: { file: new File([''], 'orn1.png'), previewUrl: 'blob:orn1' },
-			subchapterOrnament: { file: new File([''], 'orn2.png'), previewUrl: 'blob:orn2' }
+			chapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn1.png',
+				mimeType: 'image/png'
+			},
+			subchapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn2.png',
+				mimeType: 'image/png'
+			}
 		};
 
 		const css = getDynamicCss(chapters, ornaments);
@@ -239,7 +247,6 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			}
 		];
 		const fonts: EpubFontsConfig = {
-			bodyFont: 'Bookerly',
 			h1Font: 'absolute-regular',
 			h2Font: 'absolute-regular',
 			h2SubFont: 'Bookerly',
@@ -249,8 +256,16 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			jacketFont: 'default'
 		};
 		const ornaments: OrnamentsConfig = {
-			chapterOrnament: { file: new File([''], 'orn1.png'), previewUrl: 'blob:orn1' },
-			subchapterOrnament: { file: new File([''], 'orn2.png'), previewUrl: 'blob:orn2' }
+			chapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn1.png',
+				mimeType: 'image/png'
+			},
+			subchapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn2.png',
+				mimeType: 'image/png'
+			}
 		};
 
 		const finalCss = prepareFinalCss(chapters, undefined, fonts, ornaments);
@@ -283,7 +298,6 @@ describe('EPUB CSS Specificity & Calibre Quality Enforcement', () => {
 			}
 		];
 		const fonts: EpubFontsConfig = {
-			bodyFont: 'Bookerly',
 			h1Font: 'default',
 			h2Font: 'Minh-Tu',
 			h2SubFont: 'default',
@@ -457,7 +471,7 @@ describe('EPUB 3 Accessibility & WAI-ARIA Calibre Compliance', () => {
 				html: '<h1 class="main-chap">Chương 1</h1>'
 			}
 		];
-		const navHtml = buildNavXhtml({ language: 'vi' }, chapters);
+		const navHtml = buildNavXhtml({ title: 'My Book', author: 'Author', language: 'vi' }, chapters);
 		expect(navHtml).toContain('<nav epub:type="toc" role="doc-toc" id="toc">');
 	});
 
@@ -526,6 +540,7 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			templateId: 1,
 			title: 'Title',
 			author: 'Author',
+			translator: '',
 			originalTitle: '',
 			publisher: '',
 			distributor: ''
@@ -766,8 +781,16 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			dropcapFont: 'Bookerly'
 		};
 		const ornaments: OrnamentsConfig = {
-			chapterOrnament: { fileName: 'orn1.png', mimeType: 'image/png', data: new Uint8Array([1]) },
-			subchapterOrnament: { fileName: 'orn2.png', mimeType: 'image/png', data: new Uint8Array([1]) }
+			chapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn1.png',
+				mimeType: 'image/png'
+			},
+			subchapterOrnament: {
+				blob: new Blob([new Uint8Array([1])]),
+				fileName: 'orn2.png',
+				mimeType: 'image/png'
+			}
 		};
 
 		const css = prepareFinalCss(chapters, undefined, fonts, ornaments);
@@ -816,6 +839,8 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 			expect(wrapCss).toContain('max-width: 100%;');
 			expect(wrapCss).toContain('border-top-left-radius:');
 			expect(wrapCss).toContain('border-bottom-right-radius:');
+			expect(wrapCss).toContain('.wrap-box-outer .wrap-box .wrap-box-inner {');
+			expect(wrapCss).toContain('word-break: break-word;');
 			expect(wrapCss).toContain('.wrap-box-outer .wrap-box .wrap-box-inner a {');
 			expect(wrapCss).toContain('color: inherit;');
 			expect(wrapCss).not.toContain('min-width:');
@@ -836,5 +861,27 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		const css7 = prepareFinalCss(chapters, undefined, { ...fonts, wrapBoxId: 7 }, ornaments);
 		expect(css7).not.toContain('.wrap-box-1 {');
 		expect(css7).not.toContain('.wrap-box-9 {');
+
+		// Wrap box with line-breaker inside emits tailored .line-breaker-N rules with ascending specificity
+		const wrapWithBreaker: EpubChapterItem[] = [
+			{
+				xmlId: 'ch1',
+				fileName: 'chap_01',
+				title: 'Chương 1',
+				html: '<div class="wrap-box-outer"><div class="wrap-box wrap-box-1"><div class="wrap-box-inner"><h1 class="main-chap center">Chương 1</h1><div class="line-breaker-3" aria-hidden="true"><svg viewBox="0 0 320 26"></svg></div></div></div></div>',
+				features: { hasHeadings: true }
+			}
+		];
+		const wrapBreakerCss = prepareFinalCss(
+			wrapWithBreaker,
+			undefined,
+			{ ...fonts, wrapBoxId: 2, lineBreakerId: 11 },
+			ornaments
+		);
+		expect(wrapBreakerCss).toContain(
+			'.wrap-box-outer .wrap-box .wrap-box-inner .line-breaker-11 {'
+		);
+		expect(wrapBreakerCss).not.toContain('.line-breaker-3');
+		expect(findDescendingSpecificityErrors(wrapBreakerCss)).toEqual([]);
 	});
 });

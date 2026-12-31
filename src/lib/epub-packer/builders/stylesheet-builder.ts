@@ -133,14 +133,15 @@ export function getDynamicCss(
 		}
 	}
 
+	let activeBreakerIds: number[] = [];
 	if (hasCenterPage) css += '\n' + centerPageCss;
 	if (hasBreaks) css += '\n' + breaksCss;
 	if (hasLineBreaker) {
-		const targetIds =
+		activeBreakerIds =
 			lineBreakerId !== undefined
 				? [getLineBreakerTemplate(lineBreakerId).id]
 				: Array.from(detectedBreakerIds).sort((a, b) => a - b);
-		for (const id of targetIds) {
+		for (const id of activeBreakerIds) {
 			css += '\n' + getLineBreakerCss(id);
 		}
 	}
@@ -159,7 +160,7 @@ export function getDynamicCss(
 					? Array.from(detectedWrapBoxIds).sort((a, b) => a - b)
 					: [getWrapBoxTemplate().id];
 		for (const id of targetWrapIds) {
-			css += '\n' + getWrapBoxCss(id);
+			css += '\n' + getWrapBoxCss(id, activeBreakerIds);
 		}
 	}
 

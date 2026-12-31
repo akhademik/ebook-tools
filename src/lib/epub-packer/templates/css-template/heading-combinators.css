@@ -13,3 +13,8 @@ h1.main-chap + h2.side-chap {
 .heading-box .heading-box-title + .heading-box-title {
 	margin-top: 0.45em !important;
 }
+
+.heading-box .hb-body .chapter-ornament,
+.heading-box .hb-body .subchapter-ornament {
+	margin: 0.55em auto 0.25em auto;
+}

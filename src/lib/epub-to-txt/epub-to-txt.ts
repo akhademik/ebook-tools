@@ -856,6 +856,12 @@ function convertHeadingBoxDom(el: DomElementNode, ctx?: InlineRenderContext): Ex
 					const hPrefix = isHeadingExcludedFromToc(child.rawAttrs, child, ctx) ? '@!' : '@';
 					const title = renderInlineFromElement(child, false, ctx).replace(/\n+/g, ' ').trim();
 					if (title) lines.push(`${hPrefix} ${title}`);
+				} else if (
+					child.tag === 'div' &&
+					hasClass(child, 'orn-manual') &&
+					hasAnyClass(child, ['chapter-ornament', 'subchapter-ornament'])
+				) {
+					lines.push(formatManualOrnamentTag(child));
 				} else {
 					trailingNodes.push(child);
 				}
@@ -948,6 +954,13 @@ function convertWrapBoxDom(el: DomElementNode, ctx?: InlineRenderContext): Extra
 	for (const child of innerEl.children) {
 		if (child.type !== 'element') continue;
 		if (hasAnyClass(child, ['chapter-ornament', 'subchapter-ornament'])) {
+			if (hasClass(child, 'orn-manual')) {
+				lines.push(formatManualOrnamentTag(child));
+			}
+			continue;
+		}
+		if (isLineBreakerElement(child)) {
+			lines.push('___');
 			continue;
 		}
 		if (child.tag === 'h1' || child.tag === 'h2') {
@@ -1107,6 +1120,13 @@ function convertPoemDom(el: DomElementNode, ctx?: InlineRenderContext): string {
 				}
 				continue;
 			}
+			if (child.tag === 'div' && hasAnyClass(child, ['chapter-ornament', 'subchapter-ornament'])) {
+				flushInline();
+				if (hasClass(child, 'orn-manual')) {
+					outLines.push(formatManualOrnamentTag(child));
+				}
+				continue;
+			}
 			if (child.tag === 'div' && hasClass(child, 'stanza')) {
 				flushInline();
 				const stanzaLines: string[] = [];
@@ -1210,6 +1230,16 @@ function convertLetterDom(el: DomElementNode, ctx?: InlineRenderContext): string
 				continue;
 			}
 			if (child.tag === 'script' || child.tag === 'style' || child.tag === 'noscript') {
+				continue;
+			}
+			if (child.tag === 'div' && hasAnyClass(child, ['chapter-ornament', 'subchapter-ornament'])) {
+				flushInline();
+				if (hasClass(child, 'orn-manual')) {
+					items.push({
+						kind: 'block',
+						text: formatManualOrnamentTag(child)
+					});
+				}
 				continue;
 			}
 			if (child.tag === 'div' && hasClass(child, 'poem')) {
@@ -1338,7 +1368,13 @@ function renderTableRowDom(tr: DomElementNode, ctx?: InlineRenderContext): strin
 }
 
 const TXT_SYNTAX_LINE_COLLISION_RE =
-	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|heading-box|wrap|info)\]$)/iu;
+	/^(?:@{1,2}(?:!)?(?:t|p)?\s+|[~>](?:t|p|c)?\s+|#{1,3}$|___$|\[orn-@{1,2}(?:t|p)?\]$|\[[^\]\n]{1,2}\]\s+|\[\/?(?:new|new:center|poem|letter|letter-box|heading-box|wrap|info)\]$)/iu;
+
+function formatManualOrnamentTag(node: DomElementNode): string {
+	const base = hasClass(node, 'chapter-ornament') ? 'orn-@@' : 'orn-@';
+	const suffix = hasClass(node, 'left') ? 't' : hasClass(node, 'right') ? 'p' : '';
+	return `[${base}${suffix}]`;
+}
 
 function escapeProseTxtSyntaxLines(text: string): string {
 	if (!text) return '';
@@ -1496,6 +1532,14 @@ function renderNodesToSegments(
 			continue;
 		}
 		if (tag === 'div' && hasAnyClass(node, ['chapter-ornament', 'subchapter-ornament'])) {
+			if (hasClass(node, 'orn-manual')) {
+				flushInlineBuffer();
+				dropcapState.afterAutoDropcapTrigger = false;
+				outSegments.push({
+					kind: 'block',
+					text: formatManualOrnamentTag(node)
+				});
+			}
 			continue;
 		}
 

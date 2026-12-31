@@ -227,10 +227,26 @@ const WRAP_BOX_DIV_REGEX =
 
 /**
  * Builds the shared layout + inner typography reset CSS + specific selected wrap-box style.
- * Selector specificities strictly exceed earlier base/headings/quotes/ornaments layers.
+ * Selector specificities strictly exceed earlier base/headings/quotes/ornaments/line-breaker layers.
  */
-export function getWrapBoxCss(id?: number): string {
+export function getWrapBoxCss(id?: number, lineBreakerIds?: number[]): string {
 	const tpl = getWrapBoxTemplate(id);
+	const lineBreakerRules = (lineBreakerIds ?? []).flatMap((lbId) => [
+		`.wrap-box-outer .wrap-box .wrap-box-inner .line-breaker-${lbId} {`,
+		'\twidth: 85%;',
+		'\tmargin: 0.55em auto;',
+		'}',
+		'',
+		`.wrap-box-outer .wrap-box .wrap-box-inner .line-breaker-${lbId}:first-child {`,
+		'\tmargin-top: 0;',
+		'}',
+		'',
+		`.wrap-box-outer .wrap-box .wrap-box-inner .line-breaker-${lbId}:last-child {`,
+		'\tmargin-bottom: 0;',
+		'}',
+		''
+	]);
+
 	return [
 		'.wrap-box-outer {',
 		'\twidth: 100%;',
@@ -249,6 +265,10 @@ export function getWrapBoxCss(id?: number): string {
 		`\t${tpl.innerCss}`,
 		'}',
 		'',
+		'.wrap-box-outer .wrap-box .wrap-box-inner {',
+		'\tword-break: break-word;',
+		'}',
+		'',
 		'.wrap-box-outer .wrap-box .wrap-box-inner .chapter-ornament {',
 		'\tmargin: 0.55em auto 0.25em auto;',
 		'}',
@@ -262,6 +282,12 @@ export function getWrapBoxCss(id?: number): string {
 		'\tmargin-top: 0;',
 		'}',
 		'',
+		'.wrap-box-outer .wrap-box .wrap-box-inner .chapter-ornament:last-child,',
+		'.wrap-box-outer .wrap-box .wrap-box-inner .subchapter-ornament:last-child {',
+		'\tmargin-bottom: 0;',
+		'}',
+		'',
+		...lineBreakerRules,
 		'.wrap-box-outer .wrap-box .wrap-box-inner h1.main-chap {',
 		'\tmargin: 0.35em 0 0;',
 		'\tline-height: 1.3;',
