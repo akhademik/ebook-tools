@@ -857,7 +857,14 @@ describe('CSS Comment Stripping Verification (Zero Comments in Final EPUB)', () 
 		expect(css6).not.toContain('#5a5a62');
 		expect(css6).not.toContain('color: #ffffff;');
 
-		// Mẫu 10-13 render round (50%) and arch (50% 50% 1.1em 1.1em) wrap templates
+		// Mẫu 10-13 render round (50%) and arch (50% 50% 1.1em 1.1em) wrap templates with larger top/bottom padding and centered footer
+		for (const roundId of [10, 11, 12, 13]) {
+			const roundCss = getWrapBoxCss(roundId);
+			expect(roundCss).toContain('padding: 2.4em ');
+			expect(roundCss).toContain(
+				`.wrap-box-outer .wrap-box-${roundId} .wrap-box-inner blockquote footer {\n\ttext-align: center;\n}`
+			);
+		}
 		expect(getWrapBoxCss(10)).toContain('border-radius: 50%;');
 		expect(getWrapBoxCss(11)).toContain('border: 1.5px dashed;');
 		expect(getWrapBoxCss(12)).toContain('border-radius: 50% 50% 1.1em 1.1em;');

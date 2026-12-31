@@ -2,6 +2,7 @@
 import type { WrapBoxTemplate } from '$lib/types';
 
 export const DEFAULT_WRAP_BOX_ID = 1;
+export const ROUND_WRAP_BOX_IDS = new Set([10, 11, 12, 13]);
 
 function buildCornerRadiusProps(radius: [string] | [string, string, string, string]): string[] {
 	const [tl, tr = tl, br = tl, bl = tr] = radius;
@@ -222,7 +223,7 @@ export const WRAP_BOXES: WrapBoxTemplate[] = [
 			['50%']
 		),
 		innerCss: buildInnerProps(
-			['padding: 1.25em 2.35em;', 'border: 1.5px solid;', 'background: transparent;'],
+			['padding: 2.4em 2.35em;', 'border: 1.5px solid;', 'background: transparent;'],
 			['50%']
 		)
 	},
@@ -236,7 +237,7 @@ export const WRAP_BOXES: WrapBoxTemplate[] = [
 		),
 		innerCss: buildInnerProps(
 			[
-				'padding: 1.25em 2.35em;',
+				'padding: 2.4em 2.35em;',
 				'border: 1.5px dashed;',
 				'background-color: rgba(128, 128, 128, 0.08);'
 			],
@@ -253,7 +254,7 @@ export const WRAP_BOXES: WrapBoxTemplate[] = [
 		),
 		innerCss: buildInnerProps(
 			[
-				'padding: 1.1em 2.1em 0.85em;',
+				'padding: 2.4em 2.1em;',
 				'border: 1.2px solid;',
 				'background-color: rgba(128, 128, 128, 0.06);'
 			],
@@ -269,7 +270,7 @@ export const WRAP_BOXES: WrapBoxTemplate[] = [
 			['50%']
 		),
 		innerCss: buildInnerProps(
-			['padding: 1.15em 2.25em;', 'border: 0;', 'background-color: rgba(128, 128, 128, 0.12);'],
+			['padding: 2.4em 2.25em;', 'border: 0;', 'background-color: rgba(128, 128, 128, 0.12);'],
 			['50%']
 		)
 	}
@@ -423,6 +424,14 @@ export function getWrapBoxCss(id?: number, lineBreakerIds?: number[]): string {
 		'\tcolor: inherit;',
 		'}',
 		'',
+		...(ROUND_WRAP_BOX_IDS.has(tpl.id)
+			? [
+					`.wrap-box-outer .${tpl.className} .wrap-box-inner blockquote footer {`,
+					'\ttext-align: center;',
+					'}',
+					''
+				]
+			: []),
 		'.wrap-box-outer .wrap-box .wrap-box-inner a {',
 		'\tcolor: inherit;',
 		'}'

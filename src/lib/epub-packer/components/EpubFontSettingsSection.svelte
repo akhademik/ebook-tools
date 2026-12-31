@@ -2,7 +2,11 @@
 	import FontSelect from '$lib/components/FontSelect.svelte';
 	import { findFont } from '$lib/epub-packer/templates/fonts';
 	import { getLineBreakerTemplate, LINE_BREAKERS } from '$lib/epub-packer/templates/line-breakers';
-	import { getWrapBoxTemplate, WRAP_BOXES } from '$lib/epub-packer/templates/wrap-boxes';
+	import {
+		getWrapBoxTemplate,
+		ROUND_WRAP_BOX_IDS,
+		WRAP_BOXES
+	} from '$lib/epub-packer/templates/wrap-boxes';
 	import type { EpubState } from '../epub-state.svelte';
 
 	interface Props {
@@ -175,7 +179,9 @@
 									class="text-sm sm:text-base block"
 									style="font-family: {quoteAuthorFontInfo
 										? `"${quoteAuthorFontInfo.id}", "${quoteAuthorFontInfo.cssFamily}", "${quoteAuthorFontInfo.name}", sans-serif`
-										: `'Bookerly', serif`}; text-align: right;"
+										: `'Bookerly', serif`}; text-align: {ROUND_WRAP_BOX_IDS.has(selectedWrapBox.id)
+										? 'center'
+										: 'right'};"
 								>
 									— Leonardo da Vinci
 								</footer>

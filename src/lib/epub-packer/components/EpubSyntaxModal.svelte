@@ -320,7 +320,9 @@
 										bên trong và tự động Dropcap đoạn văn ngay dưới <code>[/wrap]</code>.<br />
 										• <strong>Quy tắc lồng khối:</strong> Có thể đặt ở cấp gốc hoặc trong
 										<code>[new]</code> / <code>[new:center]</code>; không lồng với các khối hộp
-										khác.
+										khác.<br />
+										• <strong>Lưu ý mẫu tròn/vòm (Mẫu 10–13):</strong> Chỉ dành cho nội dung ngắn; trên
+										máy đọc không hỗ trợ bo góc, khung sẽ hiển thị thành hình chữ nhật.
 									</span>
 								</td>
 							</tr>

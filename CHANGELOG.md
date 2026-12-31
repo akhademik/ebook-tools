@@ -4,6 +4,23 @@ Tài liệu lưu trữ toàn bộ lịch sử phát triển, cập nhật tính 
 
 ---
 
+## 2026-12-31 (Tinh Chỉnh Padding & Căn Giữa Footer Cho `[wrap]` Mẫu 10–13, Bỏ Qua `[orn-*]` Trước `[new]` & Dọn `TASK.MD`)
+
+- Thêm/sửa:
+  - **CSS & Preview `[wrap]` (`src/lib/epub-packer/templates/wrap-boxes.ts`, `src/lib/epub-packer/components/EpubFontSettingsSection.svelte`)**:
+    - Tăng padding trên/dưới lên `2.4em` cho `Mẫu 10, 11, 12, 13` (tròn/vòm) để tiêu đề không sát đỉnh vòm và đoạn trích 4–6 dòng trên màn hình hẹp ~300px không đè viền.
+    - Bổ sung `.wrap-box-outer .wrap-box-{10..13} .wrap-box-inner blockquote footer { text-align: center; }` trong `getWrapBoxCss()` (duy trì non-descending specificity `(0,3,2)`) và đồng bộ căn giữa `footer` trong preview UI của `EpubFontSettingsSection.svelte` qua `ROUND_WRAP_BOX_IDS`.
+  - **Parser & Tài liệu (`src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`, `TASK.MD`)**:
+    - Mở rộng `shouldIgnoreManualOrnamentAboveHeading()` để bỏ qua luôn `[orn-...]` đặt ở đầu file trước `[new]` / `[new:center]`, tránh sinh trang `"Chương 1"` chỉ có hoa văn.
+    - Bổ sung ghi chú trong `EpubSyntaxModal.svelte` và `docs/txt-syntax-guide.html` (card `3.3b` + bảng mục 5): `Mẫu 10–13` chỉ dành cho nội dung ngắn và tự chuyển về hình chữ nhật trên máy đọc không hỗ trợ `border-radius`.
+    - Gỡ file ghi chú tạm `TASK.MD` khỏi repository.
+  - **Kiểm thử (`tests/epub-css-specificity.test.ts`, `tests/epub-parser.test.ts`)**:
+    - Xác nhận `padding: 2.4em`, rule `text-align: center;` cho `blockquote footer` của `Mẫu 10–13`, không vi phạm CSS specificity, và kiểm thử bỏ qua `[orn-@@]` ở đầu file trước `[new]`.
+- Kết quả pipeline: format ✅ | format:check ✅ | lint ✅ (0 errors, 3 pre-existing warnings) | check ✅ (0 errors, 0 warnings) | test ✅ (577/577 pass, 24 files) | knip ✅ | build ✅ | tsc test files ✅ | e2e ⚠️ (thiếu binary Chromium của Playwright) | graphify: 5350 nodes, 12110 edges, 287 communities (0 import cycles).
+- File chính bị ảnh hưởng: `src/lib/epub-packer/templates/wrap-boxes.ts`, `src/lib/epub-packer/components/EpubFontSettingsSection.svelte`, `src/lib/epub-packer/parser/txt-parser.ts`, `src/lib/epub-packer/components/EpubSyntaxModal.svelte`, `docs/txt-syntax-guide.html`, `tests/epub-css-specificity.test.ts`, `tests/epub-parser.test.ts`, `TASK.MD` (deleted), `README.md`, `CHANGELOG.md`.
+
+---
+
 ## 2026-12-31 (Thêm 4 Mẫu `[wrap]` Tròn/Vòm `Mẫu 10–13` & Chỉnh Tương Phản `Mẫu 6` Cho Máy Đọc Sách)
 
 - Thêm/sửa:

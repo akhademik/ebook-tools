@@ -3387,6 +3387,16 @@ Chú thích:
 							false
 						);
 
+						// Top-level [orn-@@] before [new] or [new:center] is also ignored without creating blank Chương 1
+						const beforeNewChaps = parseTxtToChapters(
+							'[orn-@@]\n[new]\n@@ Trang Bìa\nNội dung.\n[/new]',
+							{},
+							'Sách'
+						);
+						expect(beforeNewChaps).toHaveLength(1);
+						expect(beforeNewChaps[0].title).toBe('Trang Bìa');
+						expect(beforeNewChaps[0].html).not.toContain('orn-manual');
+
 						// Even when validateSyntax is false, [orn-@] in [heading-box] no longer produces mismatched </div>
 						const fallbackHeadingBoxChaps = parseTxtToChapters(
 							'[heading-box]\n@@ Nhãn\n[orn-@]\n@ Tiêu đề\n[/heading-box]\nNội dung.',

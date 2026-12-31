@@ -431,8 +431,9 @@ function tryRenderManualOrnamentLine(stripped: string, indent: string): string |
 
 /**
  * Outside `[wrap]`, `[orn-...]` placed immediately above `@@` or `@` (ignoring blank lines
- * and consecutive `[orn-...]` lines), or at the top of the book before the first `[wrap]`/`[heading-box]`,
- * should be ignored so only the heading's own ornament is used and no blank intro page is created.
+ * and consecutive `[orn-...]` lines), or at the top of the book before the first `[wrap]`,
+ * `[heading-box]`, `[new]`, or `[new:center]`, should be ignored so only the heading's own
+ * ornament is used and no blank intro page is created.
  */
 function shouldIgnoreManualOrnamentAboveHeading(
 	preprocessedLines: Array<{ text: string; lineNum: number }>,
@@ -447,7 +448,11 @@ function shouldIgnoreManualOrnamentAboveHeading(
 		if (/^@{1,2}(?:t|p)?\s+.+$/.test(nextTrimmed)) {
 			return true;
 		}
-		if (!hasOpenChapter && !isInsideNewBlock && /^\[(?:wrap|heading-box)\]$/i.test(nextTrimmed)) {
+		if (
+			!hasOpenChapter &&
+			!isInsideNewBlock &&
+			/^\[(?:wrap|heading-box|new(?::center)?)\]$/i.test(nextTrimmed)
+		) {
 			return true;
 		}
 		return false;
